@@ -10,6 +10,15 @@ vendor/proposal-intelligence   →   git@github.com:cgkblan/proposal-intelligenc
 
 > All data in the upstream repository is artificial. The companies, people, systems, prices, references and contracts are invented.
 
+## Production deployment
+
+Live demo stack (`live_deniz` stage on Cloudflare Workers):
+
+- **Management Console:** https://opencaphackathon-console-live-deniz-gk2glnnf6iz64tlo.dg102-88f.workers.dev
+- **Platform API & MCP Server:** https://opencaphackathon-platform-live-deniz-tfs6rghfofagwfwx.dg102-88f.workers.dev (MCP endpoint at `/mcp`, admin API under `/api`)
+- **Demo Admin Email:** `admin@opencap.local`
+- **Demo Admin Password:** `VbBAfUt9A11FORIrLfv1QpoocM-6w_MN`
+
 ## The problem in short
 
 We work for the fictional IT supplier **Cumulus Cloud Consulting (3C)**. 3C's teams keep their knowledge in **knowledge bundles** (Google OKF 0.2: folders of Markdown concepts with frontmatter and relative links). The goal is a platform that lets an **OpenCode** agent use these bundles so a non-technical sales colleague can get from a customer's RfP to a credible, bold draft response, without leaking sensitive customer information to the wrong people.
