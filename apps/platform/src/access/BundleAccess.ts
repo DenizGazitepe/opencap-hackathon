@@ -415,22 +415,40 @@ export class BundleAccess extends Context.Service<
 					const path = yield* normalizeBundleFilePath(rawPath);
 					const access = yield* currentAccess;
 					yield* requireBundle(access, bundleId, "open", true);
-					if (!access.unrestricted) {
-						const level = isConceptFile(path)
-							? yield* conceptLevel(bundleId, path)
-							: undefined;
-						const decision = readDecision(access.rules, bundleId, path, level);
-						yield* record(access, {
-							action: "open",
-							bundleId,
-							conceptId: isConceptFile(path) ? conceptIdFor(bundleId, path) : null,
-							decision,
-						});
-						if (!decision.allowed) {
-							return yield* new BundleFileNotFound({ bundleId, path });
-						}
-					}
-					return yield* service.readFile(bundleId, path);
+					if (access.unrestricted) return yield* service.readFile(bundleId, path);
+					const concept = isConceptFile(path);
+					const deny = (decision: Decision) =>
+						Effect.andThen(
+							record(access, {
+								action: "open",
+								bundleId,
+								conceptId: concept ? conceptIdFor(bundleId, path) : null,
+								decision,
+							}),
+							Effect.fail(new BundleFileNotFound({ bundleId, path })),
+						);
+					const level = concept ? yield* conceptLevel(bundleId, path) : undefined;
+					const indexed = readDecision(access.rules, bundleId, path, level);
+					if (!indexed.allowed) return yield* deny(indexed);
+					const file = yield* service.readFile(bundleId, path);
+					// The index can lag the stored object (a write in flight, or a
+					// failed reindex), so the level in the bytes served must pass too.
+					const decision = concept
+						? decide(
+								access.rules,
+								bundleId,
+								parseOkfDocument(path, file.content).sensitivity,
+								"read",
+							)
+						: indexed;
+					if (!decision.allowed) return yield* deny(decision);
+					yield* record(access, {
+						action: "open",
+						bundleId,
+						conceptId: concept ? conceptIdFor(bundleId, path) : null,
+						decision,
+					});
+					return file;
 				}),
 
 				writeFile: Effect.fn("BundleAccess.writeFile")(function* (

@@ -146,8 +146,11 @@ export class AccessLogEntry extends Schema.Class<AccessLogEntry, { readonly bran
 
 const Id = Schema.NonEmptyString;
 
-/** A bundle id such as `portfolio/cloud`, split into its two path segments. */
-const BundlePath = { group: BundleGroup, name: Id };
+/**
+ * A bundle id such as `portfolio/cloud`, split into its two path segments.
+ * The name is one segment, so no bundle's storage prefix holds another bundle.
+ */
+const BundlePath = { group: BundleGroup, name: Id.check(Schema.isPattern(/^[^/]+$/)) };
 
 const FileQuery = { path: Id };
 

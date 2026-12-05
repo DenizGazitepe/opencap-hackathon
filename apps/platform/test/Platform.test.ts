@@ -12,6 +12,7 @@ import { AuthSession } from "@opencap/auth";
 import { bundles, concepts, Db } from "@opencap/db";
 import { DbTest, LocalD1 } from "@opencap/db/testing";
 import { BundleStore } from "@opencap/storage";
+import { eq } from "drizzle-orm";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -768,6 +769,18 @@ layer(TestLayer, { timeout: 60_000 })("Platform access", (it) => {
 				assert.notInclude(denied, "SECRET");
 				assert.notInclude(denied, "Price pressure");
 			}
+
+			// The stored bytes decide too, when the index lags behind them.
+			const db = yield* Db;
+			yield* db
+				.update(concepts)
+				.set({ sensitivity: "public" })
+				.where(eq(concepts.id, "account/ferrostahl/commercial/risks"));
+			assert.notInclude(toolError(yield* read("commercial/risks.md")), "SECRET");
+			yield* db
+				.update(concepts)
+				.set({ sensitivity: "confidential" })
+				.where(eq(concepts.id, "account/ferrostahl/commercial/risks"));
 
 			// The same token gets the same answers from the HTTP routes.
 			const http = (path: string) =>
