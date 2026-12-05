@@ -11,7 +11,7 @@ export default class Platform extends Cloudflare.Worker<Platform>()(
 	},
 	Effect.gen(function* () {
 		return {
-			// Built once per isolate. The layer only fails on a stateful protocol, a bug.
+			// Build the router and register the bundled skills once per isolate.
 			fetch: yield* HttpRouter.toHttpEffect(McpLive).pipe(Effect.orDie),
 		};
 	}),
