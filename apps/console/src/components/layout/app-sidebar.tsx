@@ -60,7 +60,7 @@ export function AppSidebar() {
 				<div className="flex items-center gap-2 overflow-hidden">
 					<span
 						aria-hidden
-						className="grid size-(--h-chip) shrink-0 place-items-center rounded-xs bg-primary text-2xs font-semibold text-on-light"
+						className="grid size-(--h-chip) shrink-0 place-items-center rounded-xs bg-primary text-2xs font-semibold text-on-primary"
 					>
 						OC
 					</span>

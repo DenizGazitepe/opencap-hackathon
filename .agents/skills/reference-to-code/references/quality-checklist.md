@@ -24,7 +24,8 @@ Walk this list before finishing any frontend change. Every "no" is a bug.
 - [ ] Hover, focus-visible, active/pressed, selected and disabled are all distinct and visible.
 - [ ] Focus is visible on every interactive element (`--ring-focus`), keyboard order follows reading order, dialogs trap focus and restore it on close.
 - [ ] Status is never conveyed by color alone (tag text or icon accompanies it).
-- [ ] Contrast: body text (`--ink`, `--ink-2`) on `--canvas` meets WCAG AA; `--ink-3` only for non-essential meta.
+- [ ] Contrast: body text (`--ink`, `--ink-2`) on `--canvas` meets WCAG AA in both themes; `--ink-3` only for non-essential meta.
+- [ ] Checked in the light and the dark theme (toggle in the top bar); no color is hard-coded for one theme only.
 
 ## Motion
 

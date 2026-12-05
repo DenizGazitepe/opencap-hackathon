@@ -1,10 +1,25 @@
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en">
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-		<meta name="color-scheme" content="dark" />
+		<meta name="color-scheme" content="dark light" />
 		<title>OpenCap Console</title>
+		<script>
+			// Apply the saved theme before first paint (see src/shared/theme.ts).
+			(function () {
+				var preference = "system";
+				try {
+					preference = localStorage.getItem("opencap:theme") || "system";
+				} catch (error) {}
+				var light =
+					preference === "light" ||
+					(preference === "system" &&
+						matchMedia("(prefers-color-scheme: light)").matches);
+				document.documentElement.dataset.theme = light ? "light" : "dark";
+				document.documentElement.classList.toggle("dark", !light);
+			})();
+		</script>
 	</head>
 	<body>
 		<div id="root"></div>

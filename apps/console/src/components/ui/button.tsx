@@ -13,7 +13,7 @@ const buttonVariants = cva(
 	{
 		variants: {
 			variant: {
-				primary: "rounded-full bg-primary text-on-light hover:bg-primary-hover",
+				primary: "rounded-full bg-primary text-on-primary hover:bg-primary-hover",
 				secondary: "rounded-sm bg-surface text-ink shadow-hairline hover:bg-surface-3",
 				ghost: "rounded-sm text-ink-2 hover:bg-surface-2 hover:text-ink",
 				destructive: "rounded-sm bg-danger-bg text-danger hover:bg-danger-bg/80",

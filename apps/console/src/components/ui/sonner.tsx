@@ -6,12 +6,14 @@ import {
 	TriangleAlertIcon,
 } from "lucide-react";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
+import { useTheme } from "@/shared/theme";
 
 /** Toasts as small glass panels (component-specs: Toast). */
 function Toaster(props: ToasterProps) {
+	const { resolved } = useTheme();
 	return (
 		<Sonner
-			theme="dark"
+			theme={resolved}
 			position="bottom-right"
 			gap={8}
 			icons={{
@@ -29,7 +31,7 @@ function Toaster(props: ToasterProps) {
 					title: "font-medium",
 					description: "mt-0.5 text-xs text-ink-2",
 					actionButton:
-						"ml-auto h-(--h-control-sm) rounded-full bg-primary px-2.5 text-xs font-medium text-on-light",
+						"ml-auto h-(--h-control-sm) rounded-full bg-primary px-2.5 text-xs font-medium text-on-primary",
 				},
 			}}
 			{...props}

@@ -122,3 +122,15 @@ See [motion-guidelines](motion-guidelines.md). Tokens: `--dur-press` 150ms, `--d
 | `--w-content`, `--w-prose`, `--w-dialog`, `--w-sheet`, `--w-toast` | 1200px, 72ch, 480px, 440px, 340px                            | D                                             | Layout widths                                                       |
 | `--dialog-top`, `--h-dialog-max`                                   | 14vh, 76vh                                                   | D                                             | Dialog position and height                                          |
 | `--h-switch`, `--w-switch`                                         | 18px, 30px                                                   | D                                             | Switch track                                                        |
+
+## Light theme
+
+`:root[data-theme="light"]` in `tokens.css` overrides the color, glass and shadow tokens; sizes, type, radii and motion are shared. The reference has **no light product UI**, so every light value is **derived**:
+
+- Ink: the dark ladder mirrored onto white, as black alphas of `#0e0f11` (the extracted `.btn` text color): .96 / .72 / .54 / .38.
+- Surfaces and rules: black alphas a step lighter than the dark ladder (.03 / .05 / .08; rules .09 / .13 / .16) so hairlines stay visible on white.
+- Primary: the white pill becomes a black pill (`--primary: #0e0f11`, `--on-primary: #fff`). Use `text-on-primary` on `bg-primary`, never `text-on-light`.
+- Semantic colors keep their hues but are darkened to read on white (`--blue #2456d6`, `--ok #17803d`, `--wait #8f5600`, `--danger #c4321f`); their `-bg` tints keep the .13–.2 alphas.
+- Glass and shadows: a near-opaque white glass and softer drop shadows.
+
+Theme selection: `src/shared/theme.ts` (preference `system` | `light` | `dark`, saved as `localStorage["opencap:theme"]`; `system` follows `prefers-color-scheme`). An inline script in `index.html` applies it before first paint.

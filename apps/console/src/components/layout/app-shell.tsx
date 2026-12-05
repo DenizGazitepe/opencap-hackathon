@@ -9,6 +9,7 @@ import { api } from "@/shared/api";
 import { pageEnter } from "@/shared/motion";
 import { AppSidebar } from "./app-sidebar";
 import { Breadcrumbs } from "./breadcrumbs";
+import { ThemeToggle } from "./theme-toggle";
 
 /** Sidebar, top bar with breadcrumbs, and the scrollable main content area. */
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -42,6 +43,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 								</TooltipContent>
 							</Tooltip>
 						) : null}
+						<ThemeToggle />
 					</div>
 				</header>
 				<motion.div

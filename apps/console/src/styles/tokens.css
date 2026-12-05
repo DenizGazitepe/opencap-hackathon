@@ -15,9 +15,10 @@
 	--on-light: #0e0f11;
 	--on-accent: #fff;
 
-	/* Primary action (the white pill button) */
+	/* Primary action (the white pill button; black in the light theme) */
 	--primary: #fff;
 	--primary-hover: rgba(255, 255, 255, 0.9);
+	--on-primary: #0e0f11;
 
 	/* Surfaces and lines */
 	--canvas: #101014;
@@ -122,6 +123,54 @@
 	--ease: ease;
 	--ease-out: ease-out;
 	--ease-in-out: ease-in-out;
+}
+
+/*
+ * Light theme. The reference has no light product UI, so every value here is
+ * derived: the dark ink ladder mirrored onto white (black alphas instead of
+ * white ones), the white primary pill turned black, and semantic colors
+ * darkened until they read on white. Set by data-theme on <html>.
+ */
+:root[data-theme="light"] {
+	color-scheme: light;
+
+	--ink: rgba(14, 15, 17, 0.96);
+	--ink-2: rgba(14, 15, 17, 0.72);
+	--ink-3: rgba(14, 15, 17, 0.54);
+	--ink-4: rgba(14, 15, 17, 0.38);
+
+	--primary: #0e0f11;
+	--primary-hover: rgba(14, 15, 17, 0.84);
+	--on-primary: #fff;
+
+	--canvas: #fff;
+	--canvas-sunken: #f7f7f8;
+	--surface: rgba(14, 15, 17, 0.03);
+	--surface-2: rgba(14, 15, 17, 0.05);
+	--surface-3: rgba(14, 15, 17, 0.08);
+	--rule: rgba(14, 15, 17, 0.09);
+	--rule-strong: rgba(14, 15, 17, 0.13);
+	--rule-control: rgba(14, 15, 17, 0.16);
+	--glass:
+		linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(255, 255, 255, 0.86)),
+		rgba(255, 255, 255, 0.6);
+	--scrim: rgba(14, 15, 17, 0.28);
+
+	--accent: #3b74f5;
+	--blue: #2456d6;
+	--blue-bg: rgba(77, 132, 255, 0.13);
+	--row-active: rgba(77, 132, 255, 0.08);
+	--ok: #17803d;
+	--ok-bg: rgba(48, 209, 88, 0.14);
+	--wait: #8f5600;
+	--wait-bg: rgba(255, 184, 64, 0.2);
+	--danger: #c4321f;
+	--danger-bg: rgba(255, 99, 82, 0.13);
+
+	--shadow-panel:
+		inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 30px 70px -30px rgba(14, 15, 17, 0.22),
+		0 8px 20px -10px rgba(14, 15, 17, 0.12);
+	--shadow-hairline: inset 0 0 0 1px rgba(14, 15, 17, 0.07);
 }
 
 @media (prefers-reduced-motion: reduce) {

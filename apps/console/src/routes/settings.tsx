@@ -3,7 +3,9 @@ import { PlugIcon, ServerIcon, SlidersHorizontalIcon } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { KeyValue, KeyValueList, Panel, PanelHeader } from "@/components/panel";
 import { Badge } from "@/components/ui/badge";
+import { FilterTabs } from "@/components/data-table/toolbar";
 import { api } from "@/shared/api";
+import { useTheme } from "@/shared/theme";
 
 export const Route = createFileRoute("/settings")({
 	staticData: { crumb: "Settings" },
@@ -63,7 +65,9 @@ function SettingsPage() {
 				<Panel>
 					<PanelHeader icon={SlidersHorizontalIcon} title="Interface" />
 					<KeyValueList>
-						<KeyValue label="Theme">Dark</KeyValue>
+						<KeyValue label="Theme">
+							<ThemeSetting />
+						</KeyValue>
 						<KeyValue label="Motion">
 							Follows the system's reduced-motion setting
 						</KeyValue>
@@ -78,5 +82,21 @@ function SettingsPage() {
 				</Panel>
 			</div>
 		</>
+	);
+}
+
+function ThemeSetting() {
+	const { preference, setPreference } = useTheme();
+	return (
+		<FilterTabs
+			label="Theme"
+			value={preference}
+			onChange={setPreference}
+			options={[
+				{ value: "system", label: "System" },
+				{ value: "light", label: "Light" },
+				{ value: "dark", label: "Dark" },
+			]}
+		/>
 	);
 }
