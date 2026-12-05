@@ -1,4 +1,5 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
+import { D1Database } from "@opencap/db/D1Database";
 import * as Alchemy from "alchemy";
 import * as Effect from "effect/Effect";
 
@@ -8,5 +9,8 @@ export default Alchemy.Stack(
 		providers: Cloudflare.providers(),
 		state: Cloudflare.state(),
 	},
-	Effect.succeed({}),
+	Effect.gen(function* () {
+		const database = yield* D1Database;
+		return { databaseName: database.databaseName };
+	}),
 );

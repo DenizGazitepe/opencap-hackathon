@@ -22,7 +22,15 @@
 		"plugins": [
 			{
 				"name": "@effect/language-service",
-				"allowedUnstableApis": ["effect/http", "effect/http-api"]
+				"allowedUnstableApis": [
+					"effect/http",
+					"effect/http-api",
+					"effect/FileSystem",
+					"effect/Path",
+					"@effect/sql-d1",
+					"@effect/platform-node",
+					"@effect/vitest"
+				]
 			}
 		]
 	}
