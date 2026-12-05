@@ -87,9 +87,11 @@ test("the seeded sync completes", async ({ page }) => {
 });
 
 test("closes the mobile sidebar after navigating", async ({ browser }) => {
-	const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+	const context = await browser.newContext({
+		viewport: { width: 390, height: 844 },
+	});
 	const page = await context.newPage();
-	await page.goto("http://localhost:5173/");
+	await page.goto("/");
 	await page.getByRole("button", { name: "Toggle Sidebar" }).click();
 	const mobileSidebar = page.locator("[data-mobile=true]");
 	await expect(mobileSidebar).toBeVisible();

@@ -64,9 +64,12 @@ test("shows a not-found state for unknown routes", async ({ page }) => {
 });
 
 test("renders final states with reduced motion", async ({ browser }) => {
-	const context = await browser.newContext({ reducedMotion: "reduce", colorScheme: "dark" });
+	const context = await browser.newContext({
+		reducedMotion: "reduce",
+		colorScheme: "dark",
+	});
 	const page = await context.newPage();
-	await page.goto("http://localhost:5173/bundles");
+	await page.goto("/bundles");
 	await expect(page.getByRole("table", { name: "Knowledge bundles" })).toBeVisible();
 	const duration = await page.evaluate(() =>
 		getComputedStyle(document.documentElement).getPropertyValue("--dur-ui").trim(),
