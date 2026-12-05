@@ -32,7 +32,7 @@ The five tasks (full details in [`vendor/proposal-intelligence/challenge/README.
 | ------------------------------- | --------------------------------------------------------------------------------------------- |
 | `vendor/proposal-intelligence/` | Upstream challenge repo (submodule): `challenge/`, `bundles/`, `solution/`. Read-only for us. |
 | `evidence/`                     | _(to come)_ One subfolder per task, T1–T5                                                     |
-| `apps/`                         | Deployable workspaces (Cloudflare Workers, websites). Empty for now.                          |
+| `apps/`                         | Deployable workspaces (Cloudflare Workers, websites). `apps/pitch`: Slidev pitch deck.        |
 | `packages/`                     | Shared library workspaces. Empty for now.                                                     |
 | `alchemy.run.ts`                | The single Alchemy stack that deploys every app to Cloudflare                                 |
 
