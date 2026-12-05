@@ -1,26 +1,47 @@
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { BookOpenIcon, PencilIcon, ShieldIcon, UserIcon, UserXIcon } from "lucide-react";
+import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
+import {
+	ActivityIcon,
+	BookOpenIcon,
+	KeyRoundIcon,
+	PencilIcon,
+	PlusIcon,
+	ShieldIcon,
+	Trash2Icon,
+	UserIcon,
+	UserXIcon,
+} from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
+import { DetailSkeleton } from "@/components/detail-skeleton";
 import { PageHeader } from "@/components/layout/page-header";
 import { KeyValue, KeyValueList, Panel, PanelHeader } from "@/components/panel";
 import { EmptyState, ErrorState } from "@/components/states";
 import { UserAvatar } from "@/components/ui/avatar";
-import { DetailSkeleton } from "@/components/detail-skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogFooter,
+	DialogHeader,
+	DialogTitle,
+} from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import { AccessLogList } from "@/features/access/access-log-list";
+import { AccessRuleFormDialog } from "@/features/access/access-rule-form-dialog";
 import { AccessRulesList } from "@/features/access/access-rules-list";
 import { type AccessRule, allowedLevels, sensitivityLevels } from "@/features/access/model";
-import { accessRulesQuery } from "@/features/access/queries";
+import { accessLogQuery, accessRulesQuery, useDeleteAccessRule } from "@/features/access/queries";
 import { bundlesQuery } from "@/features/bundles/queries";
 import { useTeamName } from "@/features/teams/queries";
+import { AgentSessionDialog } from "@/features/users/agent-session-dialog";
 import { roleLabel, type User } from "@/features/users/model";
-import { userQuery, useUpdateUser } from "@/features/users/queries";
+import { useDeleteUser, userQuery, useUpdateUser } from "@/features/users/queries";
 import { UserFormDialog } from "@/features/users/user-form-dialog";
 import { UserStatusBadge } from "@/features/users/user-status-badge";
-import { isNotFound } from "@/shared/api";
+import { api, isNotFound } from "@/shared/api";
 import { formatDate, formatRelative } from "@/shared/format";
 
 export const Route = createFileRoute("/users/$userId")({
@@ -49,12 +70,21 @@ const rulesFor = (user: User, rules: ReadonlyArray<AccessRule>) =>
 
 function UserPage() {
 	const { userId } = Route.useParams();
+	const navigate = useNavigate();
 	const { data: user } = useSuspenseQuery(userQuery(userId));
 	const rules = useQuery(accessRulesQuery());
+	const log = useQuery(accessLogQuery({ userId }));
 	const bundles = useQuery(bundlesQuery());
 	const teamName = useTeamName();
 	const update = useUpdateUser();
+	const deleteUser = useDeleteUser();
+	const deleteRule = useDeleteAccessRule();
 	const [editOpen, setEditOpen] = useState(false);
+	const [tokenOpen, setTokenOpen] = useState(false);
+	const [deleteOpen, setDeleteOpen] = useState(false);
+	const [ruleDialogOpen, setRuleDialogOpen] = useState(false);
+	const [editingRule, setEditingRule] = useState<AccessRule | undefined>(undefined);
+	const [deletingRuleId, setDeletingRuleId] = useState<number | null>(null);
 
 	const matching = useMemo(() => rulesFor(user, rules.data ?? []), [user, rules.data]);
 	const allowed = useMemo(
@@ -65,6 +95,28 @@ function UserPage() {
 			}),
 		[bundles.data, matching],
 	);
+
+	const handleDeleteUser = () => {
+		deleteUser.mutate(user.id, {
+			onSuccess: () => {
+				toast.success(`Deleted ${user.name}`);
+				setDeleteOpen(false);
+				void navigate({ to: "/users", replace: true });
+			},
+			onError: (error) =>
+				toast.error("Could not delete user", { description: error.message }),
+		});
+	};
+
+	const handleDeleteRule = (rule: AccessRule) => {
+		setDeletingRuleId(rule.id);
+		deleteRule.mutate(rule.id, {
+			onSuccess: () => toast.success(`Removed rule #${rule.id}`),
+			onError: (error) =>
+				toast.error("Could not delete rule", { description: error.message }),
+			onSettled: () => setDeletingRuleId(null),
+		});
+	};
 
 	const toggleSuspended = () => {
 		const status = user.status === "suspended" ? "active" : "suspended";
@@ -105,13 +157,27 @@ function UserPage() {
 				description={user.email}
 				actions={
 					<>
+						<Button variant="ghost" onClick={() => setTokenOpen(true)}>
+							<KeyRoundIcon />
+							Issue agent token
+						</Button>
+						{api.mode === "mock" ? (
+							<Button
+								variant="ghost"
+								onClick={toggleSuspended}
+								disabled={update.isPending}
+							>
+								<UserXIcon />
+								{user.status === "suspended" ? "Reactivate" : "Suspend"}
+							</Button>
+						) : null}
 						<Button
 							variant="ghost"
-							onClick={toggleSuspended}
-							disabled={update.isPending}
+							onClick={() => setDeleteOpen(true)}
+							disabled={deleteUser.isPending}
 						>
-							<UserXIcon />
-							{user.status === "suspended" ? "Reactivate" : "Suspend"}
+							<Trash2Icon />
+							Delete
 						</Button>
 						<Button
 							variant="primary"
@@ -139,6 +205,13 @@ function UserPage() {
 						</KeyValue>
 						<KeyValue label="Last active">{formatRelative(user.lastActiveAt)}</KeyValue>
 						<KeyValue label="Member since">{formatDate(user.createdAt)}</KeyValue>
+						{user.hasPassword === undefined ? null : (
+							<KeyValue label="Password">
+								<Badge tone={user.hasPassword ? "ok" : "neutral"}>
+									{user.hasPassword ? "Set" : "Not set"}
+								</Badge>
+							</KeyValue>
+						)}
 						<KeyValue label="User id">
 							<span className="text-ink-2">{user.id}</span>
 						</KeyValue>
@@ -220,7 +293,23 @@ function UserPage() {
 						</p>
 					</Panel>
 					<Panel>
-						<PanelHeader icon={ShieldIcon} title="Matching access rules" />
+						<PanelHeader
+							icon={ShieldIcon}
+							title="Matching access rules"
+							actions={
+								<Button
+									size="sm"
+									variant="ghost"
+									onClick={() => {
+										setEditingRule(undefined);
+										setRuleDialogOpen(true);
+									}}
+								>
+									<PlusIcon />
+									Add rule
+								</Button>
+							}
+						/>
 						{rules.isError ? (
 							<ErrorState
 								title="Could not load access rules"
@@ -234,12 +323,70 @@ function UserPage() {
 								isLoading={rules.isPending}
 								teamName={(id) => teamName(id)}
 								emptyHint="No rule mentions this user, their team or their role."
+								onEdit={(rule) => {
+									setEditingRule(rule);
+									setRuleDialogOpen(true);
+								}}
+								onDelete={handleDeleteRule}
+								deletingId={deletingRuleId}
+							/>
+						)}
+					</Panel>
+					<Panel>
+						<PanelHeader icon={ActivityIcon} title="Recent access log">
+							<span className="text-2xs text-ink-3 tabular-nums">
+								{log.data?.length ?? 0}
+							</span>
+						</PanelHeader>
+						{log.isError ? (
+							<ErrorState
+								title="Could not load access log"
+								error={log.error}
+								onRetry={() => void log.refetch()}
+								className="py-8"
+							/>
+						) : (
+							<AccessLogList
+								entries={log.data ?? []}
+								isLoading={log.isPending}
+								emptyHint="No agent access decisions for this user in the recent platform log window."
 							/>
 						)}
 					</Panel>
 				</div>
 			</div>
 			<UserFormDialog open={editOpen} onOpenChange={setEditOpen} user={user} />
+			<AgentSessionDialog open={tokenOpen} onOpenChange={setTokenOpen} user={user} />
+			<AccessRuleFormDialog
+				open={ruleDialogOpen}
+				onOpenChange={setRuleDialogOpen}
+				rule={editingRule}
+				defaults={{ subjectKind: "user", subjectId: user.id }}
+			/>
+			<Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+				<DialogContent>
+					<DialogHeader>
+						<DialogTitle>Delete {user.name}?</DialogTitle>
+						<DialogDescription>
+							This removes the user and invalidates their sessions. Access rules
+							referencing this user id remain until removed.
+						</DialogDescription>
+					</DialogHeader>
+					<DialogFooter>
+						<Button type="button" variant="ghost" onClick={() => setDeleteOpen(false)}>
+							Cancel
+						</Button>
+						<Button
+							type="button"
+							variant="primary"
+							disabled={deleteUser.isPending}
+							onClick={handleDeleteUser}
+						>
+							{deleteUser.isPending ? "Deleting…" : "Delete user"}
+						</Button>
+					</DialogFooter>
+				</DialogContent>
+			</Dialog>
 		</>
 	);
 }

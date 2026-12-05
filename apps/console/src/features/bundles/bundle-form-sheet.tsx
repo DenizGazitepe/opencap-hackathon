@@ -23,6 +23,7 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { teamsQuery } from "@/features/teams/queries";
+import { api } from "@/shared/api";
 import type { Bundle, BundleGroup, BundleInput } from "./model";
 import { useRegisterBundle, useUpdateBundle } from "./queries";
 
@@ -42,7 +43,7 @@ const toInput = (bundle: Bundle | undefined): BundleInput => ({
 
 const groupOf = (id: string): BundleGroup => (id.startsWith("account/") ? "account" : "portfolio");
 
-function validate(input: BundleInput) {
+function validate(input: BundleInput, requireSource: boolean) {
 	return {
 		id: ID_PATTERN.test(input.id) ? null : "Use account/<name> or portfolio/<name>, lowercase.",
 		title: input.title.trim().length === 0 ? "Give the bundle a short title." : null,
@@ -51,9 +52,11 @@ function validate(input: BundleInput) {
 				? "Describe the bundle in a sentence; agents use it to choose bundles."
 				: null,
 		repository:
-			input.source.repository.trim().length === 0 ? "Enter the Git repository." : null,
+			requireSource && input.source.repository.trim().length === 0
+				? "Enter the Git repository."
+				: null,
 		path:
-			input.source.path.trim().length === 0
+			requireSource && input.source.path.trim().length === 0
 				? "Enter the bundle folder in the repository."
 				: null,
 	};
@@ -109,7 +112,8 @@ function BundleForm({
 	const register = useRegisterBundle();
 	const update = useUpdateBundle();
 	const pending = register.isPending || update.isPending;
-	const errors = validate(input);
+	const showMockFields = api.mode === "mock";
+	const errors = validate(input, showMockFields);
 	const shown = submitted
 		? errors
 		: { id: null, title: null, description: null, repository: null, path: null };
@@ -187,7 +191,7 @@ function BundleForm({
 						onChange={(event) => set("description", event.target.value)}
 					/>
 				</FormField>
-				<div className="grid grid-cols-2 gap-3">
+				<div className={showMockFields ? "grid grid-cols-2 gap-3" : undefined}>
 					<FormField id="bundle-owner" label="Owner team">
 						<Select
 							items={ownerItems}
@@ -208,76 +212,90 @@ function BundleForm({
 							</SelectContent>
 						</Select>
 					</FormField>
-					<FormField id="bundle-domains" label="Knowledge domains" hint="Comma separated">
-						<Input
+					{showMockFields ? (
+						<FormField
 							id="bundle-domains"
-							value={input.domains.join(", ")}
-							onChange={(event) =>
-								set(
-									"domains",
-									event.target.value
-										.split(",")
-										.map((domain) => domain.trimStart()),
-								)
-							}
-							onBlur={() =>
-								set(
-									"domains",
-									input.domains
-										.map((domain) => domain.trim())
-										.filter((domain) => domain !== ""),
-								)
-							}
-						/>
-					</FormField>
+							label="Knowledge domains"
+							hint="Comma separated"
+						>
+							<Input
+								id="bundle-domains"
+								value={input.domains.join(", ")}
+								onChange={(event) =>
+									set(
+										"domains",
+										event.target.value
+											.split(",")
+											.map((domain) => domain.trimStart()),
+									)
+								}
+								onBlur={() =>
+									set(
+										"domains",
+										input.domains
+											.map((domain) => domain.trim())
+											.filter((domain) => domain !== ""),
+									)
+								}
+							/>
+						</FormField>
+					) : null}
 				</div>
 
-				<p className="eyebrow mt-2">Source</p>
-				<FormField id="bundle-repository" label="Git repository" error={shown.repository}>
-					<Input
-						id="bundle-repository"
-						placeholder="github.com/org/repo"
-						value={input.source.repository}
-						aria-invalid={shown.repository !== null}
-						onChange={(event) => setSource("repository", event.target.value)}
-					/>
-				</FormField>
-				<div className="grid grid-cols-[1fr_120px] gap-3">
-					<FormField id="bundle-path" label="Folder" error={shown.path}>
-						<Input
-							id="bundle-path"
-							placeholder="bundles/portfolio/security"
-							value={input.source.path}
-							aria-invalid={shown.path !== null}
-							onChange={(event) => setSource("path", event.target.value)}
-						/>
-					</FormField>
-					<FormField id="bundle-ref" label="Ref">
-						<Input
-							id="bundle-ref"
-							value={input.source.ref}
-							onChange={(event) => setSource("ref", event.target.value)}
-						/>
-					</FormField>
-				</div>
+				{showMockFields ? (
+					<>
+						<p className="eyebrow mt-2">Source</p>
+						<FormField
+							id="bundle-repository"
+							label="Git repository"
+							error={shown.repository}
+						>
+							<Input
+								id="bundle-repository"
+								placeholder="github.com/org/repo"
+								value={input.source.repository}
+								aria-invalid={shown.repository !== null}
+								onChange={(event) => setSource("repository", event.target.value)}
+							/>
+						</FormField>
+						<div className="grid grid-cols-[1fr_120px] gap-3">
+							<FormField id="bundle-path" label="Folder" error={shown.path}>
+								<Input
+									id="bundle-path"
+									placeholder="bundles/portfolio/security"
+									value={input.source.path}
+									aria-invalid={shown.path !== null}
+									onChange={(event) => setSource("path", event.target.value)}
+								/>
+							</FormField>
+							<FormField id="bundle-ref" label="Ref">
+								<Input
+									id="bundle-ref"
+									value={input.source.ref}
+									onChange={(event) => setSource("ref", event.target.value)}
+								/>
+							</FormField>
+						</div>
 
-				<p className="eyebrow mt-2">MCP</p>
-				<label
-					htmlFor="bundle-mcp"
-					className="flex items-center justify-between gap-3 rounded-callout bg-surface px-2.5 py-2 shadow-hairline"
-				>
-					<span className="flex flex-col">
-						<span className="text-base text-ink">Expose to agents</span>
-						<span className="text-2xs text-ink-3">
-							Users can select it for their session; access rules still apply.
-						</span>
-					</span>
-					<Switch
-						id="bundle-mcp"
-						checked={input.mcpEnabled}
-						onCheckedChange={(checked) => set("mcpEnabled", checked)}
-					/>
-				</label>
+						<p className="eyebrow mt-2">MCP</p>
+						<label
+							htmlFor="bundle-mcp"
+							className="flex items-center justify-between gap-3 rounded-callout bg-surface px-2.5 py-2 shadow-hairline"
+						>
+							<span className="flex flex-col">
+								<span className="text-base text-ink">Expose to agents</span>
+								<span className="text-2xs text-ink-3">
+									Users can select it for their session; access rules still apply.
+								</span>
+							</span>
+							<Switch
+								id="bundle-mcp"
+								checked={input.mcpEnabled}
+								onCheckedChange={(checked) => set("mcpEnabled", checked)}
+							/>
+						</label>
+					</>
+				) : null}
 			</SheetBody>
 			<SheetFooter>
 				<Button type="button" variant="ghost" onClick={onDone}>

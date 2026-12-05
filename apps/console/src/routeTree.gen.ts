@@ -10,7 +10,9 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AccessRouteImport } from './routes/access'
 import { Route as BundlesRouteRouteImport } from './routes/bundles/route'
+import { Route as LoginRouteImport } from './routes/login'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as UsersRouteRouteImport } from './routes/users/route'
 import { Route as BundlesIndexRouteImport } from './routes/bundles/index'
@@ -23,9 +25,19 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AccessRoute = AccessRouteImport.update({
+  id: '/access',
+  path: '/access',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BundlesRouteRoute = BundlesRouteRouteImport.update({
   id: '/bundles',
   path: '/bundles',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SettingsRoute = SettingsRouteImport.update({
@@ -63,6 +75,8 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/bundles': typeof BundlesRouteRouteWithChildren
   '/users': typeof UsersRouteRouteWithChildren
+  '/access': typeof AccessRoute
+  '/login': typeof LoginRoute
   '/settings': typeof SettingsRoute
   '/bundles/$bundleId': typeof BundlesBundleIdRoute
   '/users/$userId': typeof UsersUserIdRoute
@@ -71,6 +85,8 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/access': typeof AccessRoute
+  '/login': typeof LoginRoute
   '/settings': typeof SettingsRoute
   '/bundles/$bundleId': typeof BundlesBundleIdRoute
   '/users/$userId': typeof UsersUserIdRoute
@@ -82,6 +98,8 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/bundles': typeof BundlesRouteRouteWithChildren
   '/users': typeof UsersRouteRouteWithChildren
+  '/access': typeof AccessRoute
+  '/login': typeof LoginRoute
   '/settings': typeof SettingsRoute
   '/bundles/$bundleId': typeof BundlesBundleIdRoute
   '/users/$userId': typeof UsersUserIdRoute
@@ -94,6 +112,8 @@ export interface FileRouteTypes {
     | '/'
     | '/bundles'
     | '/users'
+    | '/access'
+    | '/login'
     | '/settings'
     | '/bundles/$bundleId'
     | '/users/$userId'
@@ -102,6 +122,8 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/access'
+    | '/login'
     | '/settings'
     | '/bundles/$bundleId'
     | '/users/$userId'
@@ -112,6 +134,8 @@ export interface FileRouteTypes {
     | '/'
     | '/bundles'
     | '/users'
+    | '/access'
+    | '/login'
     | '/settings'
     | '/bundles/$bundleId'
     | '/users/$userId'
@@ -123,6 +147,8 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   BundlesRouteRoute: typeof BundlesRouteRouteWithChildren
   UsersRouteRoute: typeof UsersRouteRouteWithChildren
+  AccessRoute: typeof AccessRoute
+  LoginRoute: typeof LoginRoute
   SettingsRoute: typeof SettingsRoute
 }
 
@@ -135,11 +161,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/access': {
+      id: '/access'
+      path: '/access'
+      fullPath: '/access'
+      preLoaderRoute: typeof AccessRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/bundles': {
       id: '/bundles'
       path: '/bundles'
       fullPath: '/bundles'
       preLoaderRoute: typeof BundlesRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/settings': {
@@ -219,6 +259,8 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   BundlesRouteRoute: BundlesRouteRouteWithChildren,
   UsersRouteRoute: UsersRouteRouteWithChildren,
+  AccessRoute: AccessRoute,
+  LoginRoute: LoginRoute,
   SettingsRoute: SettingsRoute,
 }
 export const routeTree = rootRouteImport

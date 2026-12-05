@@ -51,6 +51,19 @@ export const useUpdateBundle = () =>
 		api.updateBundle(id, input),
 	);
 
+export function useDeleteBundle() {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: (id: string) => api.deleteBundle(id),
+		onSuccess: (_data, id) => {
+			queryClient.removeQueries({ queryKey: bundleKeys.detail(id) });
+			queryClient.removeQueries({ queryKey: bundleKeys.files(id) });
+			queryClient.removeQueries({ queryKey: [...bundleKeys.all, "file", id] });
+			return queryClient.invalidateQueries({ queryKey: bundleKeys.list() });
+		},
+	});
+}
+
 export const useSyncBundle = () => useBundleMutation((id: string) => api.syncBundle(id));
 
 export const useSetBundleEnabled = () =>

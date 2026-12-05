@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { ChevronsUpDownIcon, LogOutIcon, SettingsIcon, UserIcon } from "lucide-react";
 import { UserAvatar } from "@/components/ui/avatar";
 import {
@@ -19,12 +19,23 @@ import {
 } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { roleLabel } from "@/features/users/model";
-import { meQuery } from "@/features/users/queries";
+import { meQuery, useLogout } from "@/features/users/queries";
 
 export function UserMenu() {
 	const { data: me } = useQuery(meQuery());
+	const logout = useLogout();
+	const navigate = useNavigate();
 	const { isMobile, setOpenMobile } = useSidebar();
 	const closeMobile = () => isMobile && setOpenMobile(false);
+
+	const handleSignOut = () => {
+		closeMobile();
+		logout.mutate(undefined, {
+			onSettled: () => {
+				void navigate({ to: "/login", replace: true });
+			},
+		});
+	};
 
 	return (
 		<SidebarMenu>
@@ -79,7 +90,7 @@ export function UserMenu() {
 							Settings
 						</DropdownMenuLinkItem>
 						<DropdownMenuSeparator />
-						<DropdownMenuItem disabled>
+						<DropdownMenuItem disabled={logout.isPending} onClick={handleSignOut}>
 							<LogOutIcon />
 							Sign out
 						</DropdownMenuItem>

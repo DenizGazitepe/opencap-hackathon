@@ -1,5 +1,7 @@
+import type { AccessLogEntry, AccessRule } from "@/features/access/model";
 import type { Bundle, BundleFile, BundleInput, BundleStatus } from "@/features/bundles/model";
-import type { User, UserInput } from "@/features/users/model";
+import type { Team } from "@/features/teams/model";
+import type { IssuedAgentSession, User, UserInput } from "@/features/users/model";
 import { ApiError, type ConsoleApi } from "@/shared/api/console-api";
 import { seedAccessRules, seedBundles, seedTeams, seedUsers } from "./fixtures";
 import type { MockMethod, MockOptions } from "./options";
@@ -67,16 +69,25 @@ function withOptions(api: ConsoleApi, options: MockOptions): ConsoleApi {
 		};
 	return {
 		mode: api.mode,
+		isAuthenticated: api.isAuthenticated,
+		login: wrap("login", api.login),
+		logout: wrap("logout", api.logout),
 		me: wrap("me", api.me),
 		listUsers: wrap("listUsers", api.listUsers),
 		getUser: wrap("getUser", api.getUser),
 		createUser: wrap("createUser", api.createUser),
 		updateUser: wrap("updateUser", api.updateUser),
+		deleteUser: wrap("deleteUser", api.deleteUser),
+		issueSession: wrap("issueSession", api.issueSession),
+		revokeSession: wrap("revokeSession", api.revokeSession),
 		listTeams: wrap("listTeams", api.listTeams),
+		putTeam: wrap("putTeam", api.putTeam),
+		deleteTeam: wrap("deleteTeam", api.deleteTeam),
 		listBundles: wrap("listBundles", api.listBundles),
 		getBundle: wrap("getBundle", api.getBundle),
 		registerBundle: wrap("registerBundle", api.registerBundle),
 		updateBundle: wrap("updateBundle", api.updateBundle),
+		deleteBundle: wrap("deleteBundle", api.deleteBundle),
 		setBundleEnabled: wrap("setBundleEnabled", api.setBundleEnabled),
 		syncBundle: wrap("syncBundle", api.syncBundle),
 		listBundleFiles: wrap("listBundleFiles", api.listBundleFiles),
@@ -84,6 +95,10 @@ function withOptions(api: ConsoleApi, options: MockOptions): ConsoleApi {
 		putBundleFile: wrap("putBundleFile", api.putBundleFile),
 		deleteBundleFile: wrap("deleteBundleFile", api.deleteBundleFile),
 		listAccessRules: wrap("listAccessRules", api.listAccessRules),
+		createAccessRule: wrap("createAccessRule", api.createAccessRule),
+		updateAccessRule: wrap("updateAccessRule", api.updateAccessRule),
+		deleteAccessRule: wrap("deleteAccessRule", api.deleteAccessRule),
+		listAccessLog: wrap("listAccessLog", api.listAccessLog),
 	};
 }
 
@@ -93,7 +108,48 @@ function createStore(): ConsoleApi {
 	const users = seedUsers(now);
 	const bundles = seedBundles(now);
 	const rules = seedAccessRules();
-	const meId = "u-ines";
+	let nextRuleId = Math.max(0, ...rules.map((rule) => rule.id)) + 1;
+	const accessLog: Array<AccessLogEntry> = [
+		{
+			id: 1,
+			sessionId: "sess-mock-ferrostahl",
+			userId: "u-amira",
+			action: "open",
+			bundleId: "account/ferrostahl",
+			conceptId: "account/ferrostahl/overview/summary",
+			decision: "allowed",
+			ruleId: 3,
+			reason: "Ferrostahl account team reads all Ferrostahl concepts",
+			createdAt: new Date(now - 12 * 60_000),
+		},
+		{
+			id: 2,
+			sessionId: "sess-mock-alutech",
+			userId: "u-leonie",
+			action: "open",
+			bundleId: "account/ferrostahl",
+			conceptId: "account/ferrostahl/commercial/pricing",
+			decision: "denied",
+			ruleId: 5,
+			reason: "AluTech team cannot read internal or confidential Ferrostahl content",
+			createdAt: new Date(now - 5 * 60_000),
+		},
+		{
+			id: 3,
+			sessionId: "sess-mock-alutech",
+			userId: "u-leonie",
+			action: "select_bundles",
+			bundleId: "account/alutech",
+			conceptId: null,
+			decision: "allowed",
+			ruleId: 4,
+			reason: "AluTech account team reads all AluTech concepts",
+			createdAt: new Date(now - 2 * 60_000),
+		},
+	];
+	const activeSessions = new Set<string>(["sess-mock-ferrostahl", "sess-mock-alutech"]);
+	let signedIn = true;
+	let meId = "u-ines";
 
 	const findUser = (id: string) => {
 		const user = users.find((candidate) => candidate.id === id);
@@ -181,7 +237,26 @@ function createStore(): ConsoleApi {
 	};
 	return {
 		mode: "mock",
-		me: async () => respond(findUser(meId)),
+		isAuthenticated: () => signedIn,
+		login: async (email, password) => {
+			await delay(LATENCY_MS);
+			if (password.trim().length === 0) {
+				throw new ApiError(401, "Invalid email or password");
+			}
+			const found =
+				users.find((u) => u.email === normalizeEmail(email) && u.isAdmin) ?? findUser(meId);
+			meId = found.id;
+			signedIn = true;
+			return structuredClone(found);
+		},
+		logout: async () => {
+			await delay(LATENCY_MS);
+			signedIn = false;
+		},
+		me: async () => {
+			if (!signedIn) throw new ApiError(401, "Unauthorized");
+			return respond(findUser(meId));
+		},
 
 		listUsers: async () => respond(users),
 		getUser: async (id) => {
@@ -197,6 +272,7 @@ function createStore(): ConsoleApi {
 					name: "",
 					email: "",
 					isAdmin: input.role === "admin",
+					hasPassword: input.password !== undefined && input.password.length > 0,
 					role: null,
 					teamId: null,
 					status: "invited",
@@ -212,10 +288,63 @@ function createStore(): ConsoleApi {
 			await delay(LATENCY_MS);
 			const user = findUser(id);
 			ensureUniqueEmail(input.email, user.id);
+			if (input.password !== undefined && input.password.length > 0) {
+				user.hasPassword = true;
+			}
 			return structuredClone(applyUser(user, input));
+		},
+		deleteUser: async (id) => {
+			await delay(LATENCY_MS);
+			const idx = users.findIndex((user) => user.id === id);
+			if (idx === -1) throw new ApiError(404, `User ${id} not found`);
+			users.splice(idx, 1);
+		},
+		issueSession: async (userId, lifetimeHours = 24): Promise<IssuedAgentSession> => {
+			await delay(LATENCY_MS);
+			findUser(userId);
+			const sessionId = `sess-${crypto.randomUUID().slice(0, 8)}`;
+			activeSessions.add(sessionId);
+			return {
+				token: `oc_mock_${crypto.randomUUID().replaceAll("-", "")}`,
+				sessionId,
+				userId,
+				expiresAt: new Date(Date.now() + lifetimeHours * 3_600_000),
+			};
+		},
+		revokeSession: async (sessionId) => {
+			await delay(LATENCY_MS);
+			if (!activeSessions.delete(sessionId)) {
+				throw new ApiError(404, `Session ${sessionId} not found`);
+			}
 		},
 
 		listTeams: async () => respond(teams),
+		putTeam: async (id, input) => {
+			await delay(LATENCY_MS);
+			const existing = teams.find((team) => team.id === id);
+			if (existing !== undefined) {
+				existing.name = input.name.trim();
+				existing.description = input.description?.trim() || null;
+				return structuredClone(existing);
+			}
+			const created: Team = {
+				id,
+				name: input.name.trim(),
+				description: input.description?.trim() || null,
+				createdAt: new Date(),
+			};
+			teams.push(created);
+			return structuredClone(created);
+		},
+		deleteTeam: async (id) => {
+			await delay(LATENCY_MS);
+			if (bundles.some((bundle) => bundle.ownerTeam === id)) {
+				throw new ApiError(409, `Team ${id} still owns bundles`);
+			}
+			const idx = teams.findIndex((team) => team.id === id);
+			if (idx === -1) throw new ApiError(404, `Team ${id} not found`);
+			teams.splice(idx, 1);
+		},
 
 		listBundles: async () => respond(bundles),
 		getBundle: async (id) => {
@@ -262,6 +391,13 @@ function createStore(): ConsoleApi {
 		updateBundle: async (id, input) => {
 			await delay(LATENCY_MS);
 			return structuredClone(refreshStatus(applyBundle(findBundle(id), input)));
+		},
+		deleteBundle: async (id) => {
+			await delay(LATENCY_MS);
+			const idx = bundles.findIndex((bundle) => bundle.id === id);
+			if (idx === -1) throw new ApiError(404, `Bundle ${id} not found`);
+			bundles.splice(idx, 1);
+			bundleFiles.delete(id);
 		},
 		setBundleEnabled: async (id, enabled) => {
 			await delay(LATENCY_MS);
@@ -315,5 +451,50 @@ function createStore(): ConsoleApi {
 		},
 
 		listAccessRules: async () => respond(rules),
+		createAccessRule: async (input) => {
+			await delay(LATENCY_MS);
+			const created: AccessRule = {
+				id: nextRuleId++,
+				subjectKind: input.subjectKind,
+				subjectId: input.subjectKind === "everyone" ? null : input.subjectId,
+				bundlePattern: input.bundlePattern.trim(),
+				sensitivity: input.sensitivity,
+				effect: input.effect,
+				reason: input.reason.trim(),
+				createdAt: new Date(),
+			};
+			rules.push(created);
+			return structuredClone(created);
+		},
+		updateAccessRule: async (ruleId, input) => {
+			await delay(LATENCY_MS);
+			const existing = rules.find((rule) => rule.id === ruleId);
+			if (existing === undefined) throw new ApiError(404, `Rule ${ruleId} not found`);
+			Object.assign(existing, {
+				subjectKind: input.subjectKind,
+				subjectId: input.subjectKind === "everyone" ? null : input.subjectId,
+				bundlePattern: input.bundlePattern.trim(),
+				sensitivity: input.sensitivity,
+				effect: input.effect,
+				reason: input.reason.trim(),
+			});
+			return structuredClone(existing);
+		},
+		deleteAccessRule: async (ruleId) => {
+			await delay(LATENCY_MS);
+			const idx = rules.findIndex((rule) => rule.id === ruleId);
+			if (idx === -1) throw new ApiError(404, `Rule ${ruleId} not found`);
+			rules.splice(idx, 1);
+		},
+		listAccessLog: async (filter) => {
+			const filtered = accessLog.filter(
+				(entry) =>
+					(filter?.userId === undefined || entry.userId === filter.userId) &&
+					(filter?.sessionId === undefined || entry.sessionId === filter.sessionId),
+			);
+			return respond(
+				filtered.toSorted((a, b) => b.createdAt.getTime() - a.createdAt.getTime()),
+			);
+		},
 	};
 }

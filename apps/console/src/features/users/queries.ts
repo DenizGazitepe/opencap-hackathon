@@ -47,3 +47,48 @@ export function useUpdateUser() {
 		},
 	});
 }
+
+export function useDeleteUser() {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: (id: string) => api.deleteUser(id),
+		onSuccess: (_data, id) => {
+			queryClient.removeQueries({ queryKey: userKeys.detail(id) });
+			return queryClient.invalidateQueries({ queryKey: userKeys.list() });
+		},
+	});
+}
+
+export function useIssueSession() {
+	return useMutation({
+		mutationFn: ({ userId, lifetimeHours }: { userId: string; lifetimeHours?: number }) =>
+			api.issueSession(userId, lifetimeHours),
+	});
+}
+
+export function useRevokeSession() {
+	return useMutation({
+		mutationFn: (sessionId: string) => api.revokeSession(sessionId),
+	});
+}
+
+export function useLogin() {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: ({ email, password }: { email: string; password: string }) =>
+			api.login(email, password),
+		onSuccess: (user) => {
+			queryClient.setQueryData(userKeys.me(), user);
+		},
+	});
+}
+
+export function useLogout() {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: () => api.logout(),
+		onSuccess: () => {
+			queryClient.clear();
+		},
+	});
+}

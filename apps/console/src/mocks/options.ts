@@ -1,6 +1,6 @@
 import type { ConsoleApi } from "@/shared/api/console-api";
 
-export type MockMethod = Exclude<keyof ConsoleApi, "mode">;
+export type MockMethod = Exclude<keyof ConsoleApi, "mode" | "isAuthenticated">;
 
 /**
  * Test and demo knobs for the mock adapter, read from

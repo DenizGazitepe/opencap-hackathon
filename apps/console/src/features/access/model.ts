@@ -1,7 +1,37 @@
-import type { accessRules, Sensitivity } from "@opencap/db";
+import type { accessRules, RuleEffect, Sensitivity, SubjectKind } from "@opencap/db";
 
 /** One row of the access policy, exactly as stored in `@opencap/db` (`access_rules` table). */
 export type AccessRule = typeof accessRules.$inferSelect;
+
+export type AccessRuleInput = {
+	subjectKind: SubjectKind;
+	subjectId: string | null;
+	bundlePattern: string;
+	sensitivity: Sensitivity | null;
+	effect: RuleEffect;
+	reason: string;
+};
+
+export type AccessLogEntry = {
+	id: number;
+	sessionId: string;
+	userId: string;
+	action: string;
+	bundleId: string | null;
+	conceptId: string | null;
+	decision: "allowed" | "denied";
+	ruleId: number | null;
+	reason: string;
+	createdAt: Date;
+};
+
+export const subjectKinds = [
+	"everyone",
+	"team",
+	"role",
+	"user",
+] as const satisfies ReadonlyArray<SubjectKind>;
+export const ruleEffects = ["allow", "deny"] as const satisfies ReadonlyArray<RuleEffect>;
 
 export function describeSubject(rule: AccessRule, names: { team: (id: string) => string }) {
 	const id = rule.subjectId ?? "";

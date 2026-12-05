@@ -39,6 +39,8 @@ export type User = Omit<UserRow, "passwordHash"> & {
 	status: UserStatus;
 	/** PROVISIONAL: derived from `sessions.last_active_at` once exposed. */
 	lastActiveAt: Date | null;
+	/** Whether the user has a password set for console sign-in. */
+	hasPassword?: boolean;
 };
 
 export type UserInput = {
@@ -48,6 +50,16 @@ export type UserInput = {
 	role: string | null;
 	teamId: string | null;
 	status: UserStatus;
+	/** Optional new password when creating or updating a user. */
+	password?: string;
+};
+
+/** A newly minted agent session and its one-time bearer token. */
+export type IssuedAgentSession = {
+	token: string;
+	sessionId: string;
+	userId: string;
+	expiresAt: Date | null;
 };
 
 export function isUserRole(value: string | null): value is UserRole {

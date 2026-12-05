@@ -1,13 +1,15 @@
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, notFound } from "@tanstack/react-router";
+import { createFileRoute, notFound, useNavigate } from "@tanstack/react-router";
 import {
 	BookOpenIcon,
 	CircleAlertIcon,
 	GitBranchIcon,
 	PencilIcon,
 	PlugIcon,
+	PlusIcon,
 	RefreshCwIcon,
 	ShieldIcon,
+	Trash2Icon,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useMemo, useState } from "react";
@@ -18,14 +20,28 @@ import { KeyValue, KeyValueList, Panel, PanelHeader } from "@/components/panel";
 import { ErrorState } from "@/components/states";
 import { Badge, Chip } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogFooter,
+	DialogHeader,
+	DialogTitle,
+} from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
+import { AccessRuleFormDialog } from "@/features/access/access-rule-form-dialog";
 import { AccessRulesList } from "@/features/access/access-rules-list";
-import { patternCovers } from "@/features/access/model";
-import { accessRulesQuery } from "@/features/access/queries";
+import { type AccessRule, patternCovers } from "@/features/access/model";
+import { accessRulesQuery, useDeleteAccessRule } from "@/features/access/queries";
 import { BundleFilesPanel } from "@/features/bundles/bundle-files-panel";
 import { BundleFormSheet } from "@/features/bundles/bundle-form-sheet";
 import { BundleStatusBadge } from "@/features/bundles/bundle-status";
-import { bundleQuery, useSetBundleEnabled, useSyncBundle } from "@/features/bundles/queries";
+import {
+	bundleQuery,
+	useDeleteBundle,
+	useSetBundleEnabled,
+	useSyncBundle,
+} from "@/features/bundles/queries";
 import { useTeamName } from "@/features/teams/queries";
 import { api, isNotFound } from "@/shared/api";
 import {
@@ -53,18 +69,47 @@ export const Route = createFileRoute("/bundles/$bundleId")({
 
 function BundlePage() {
 	const { bundleId } = Route.useParams();
+	const navigate = useNavigate();
 	const { data: bundle } = useSuspenseQuery(bundleQuery(bundleId));
 	const rules = useQuery(accessRulesQuery());
 	const teamName = useTeamName();
 	const sync = useSyncBundle();
 	const setEnabled = useSetBundleEnabled();
+	const deleteBundle = useDeleteBundle();
+	const deleteRule = useDeleteAccessRule();
 	const [editOpen, setEditOpen] = useState(false);
+	const [deleteOpen, setDeleteOpen] = useState(false);
+	const [ruleDialogOpen, setRuleDialogOpen] = useState(false);
+	const [editingRule, setEditingRule] = useState<AccessRule | undefined>(undefined);
+	const [deletingRuleId, setDeletingRuleId] = useState<number | null>(null);
 
 	const bundleRules = useMemo(
 		() => (rules.data ?? []).filter((rule) => patternCovers(rule.bundlePattern, bundle.id)),
 		[rules.data, bundle.id],
 	);
 	const syncing = bundle.status === "syncing" || sync.isPending;
+
+	const handleDeleteBundle = () => {
+		deleteBundle.mutate(bundle.id, {
+			onSuccess: () => {
+				toast.success(`Deleted ${bundle.title}`);
+				setDeleteOpen(false);
+				void navigate({ to: "/bundles", replace: true });
+			},
+			onError: (error) =>
+				toast.error("Could not delete bundle", { description: error.message }),
+		});
+	};
+
+	const handleDeleteRule = (rule: AccessRule) => {
+		setDeletingRuleId(rule.id);
+		deleteRule.mutate(rule.id, {
+			onSuccess: () => toast.success(`Removed rule #${rule.id}`),
+			onError: (error) =>
+				toast.error("Could not delete rule", { description: error.message }),
+			onSettled: () => setDeletingRuleId(null),
+		});
+	};
 
 	const startSync = () =>
 		sync.mutate(bundle.id, {
@@ -110,6 +155,14 @@ function BundlePage() {
 								{syncing ? "Syncing" : "Sync now"}
 							</Button>
 						) : null}
+						<Button
+							variant="ghost"
+							onClick={() => setDeleteOpen(true)}
+							disabled={deleteBundle.isPending}
+						>
+							<Trash2Icon />
+							Delete bundle
+						</Button>
 						<Button variant="primary" onClick={() => setEditOpen(true)}>
 							<PencilIcon />
 							Edit
@@ -182,7 +235,23 @@ function BundlePage() {
 						</KeyValueList>
 					</Panel>
 					<Panel>
-						<PanelHeader icon={ShieldIcon} title="Access rules">
+						<PanelHeader
+							icon={ShieldIcon}
+							title="Access rules"
+							actions={
+								<Button
+									size="sm"
+									variant="ghost"
+									onClick={() => {
+										setEditingRule(undefined);
+										setRuleDialogOpen(true);
+									}}
+								>
+									<PlusIcon />
+									Add rule
+								</Button>
+							}
+						>
 							<span className="text-2xs text-ink-3 tabular-nums">
 								{bundleRules.length}
 							</span>
@@ -200,6 +269,12 @@ function BundlePage() {
 								isLoading={rules.isPending}
 								teamName={(id) => teamName(id)}
 								emptyHint="Nobody can read this bundle until a rule allows it."
+								onEdit={(rule) => {
+									setEditingRule(rule);
+									setRuleDialogOpen(true);
+								}}
+								onDelete={handleDeleteRule}
+								deletingId={deletingRuleId}
 							/>
 						)}
 					</Panel>
@@ -270,6 +345,35 @@ function BundlePage() {
 			</div>
 			<BundleFilesPanel bundleId={bundle.id} />
 			<BundleFormSheet open={editOpen} onOpenChange={setEditOpen} bundle={bundle} />
+			<AccessRuleFormDialog
+				open={ruleDialogOpen}
+				onOpenChange={setRuleDialogOpen}
+				rule={editingRule}
+				defaults={{ bundlePattern: bundle.id }}
+			/>
+			<Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+				<DialogContent>
+					<DialogHeader>
+						<DialogTitle>Delete {bundle.title}?</DialogTitle>
+						<DialogDescription>
+							This removes {bundle.id} and its indexed concepts from the platform.
+						</DialogDescription>
+					</DialogHeader>
+					<DialogFooter>
+						<Button type="button" variant="ghost" onClick={() => setDeleteOpen(false)}>
+							Cancel
+						</Button>
+						<Button
+							type="button"
+							variant="primary"
+							disabled={deleteBundle.isPending}
+							onClick={handleDeleteBundle}
+						>
+							{deleteBundle.isPending ? "Deleting…" : "Delete bundle"}
+						</Button>
+					</DialogFooter>
+				</DialogContent>
+			</Dialog>
 		</>
 	);
 }
