@@ -22,7 +22,7 @@ export default defineConfig({
 	options: {
 		typeAware: true,
 	},
-	ignorePatterns: ["vendor/**", "**/.alchemy/**", "**/.wrangler/**"],
+	ignorePatterns: ["vendor/**", "**/.alchemy/**", "**/.wrangler/**", "**/routeTree.gen.ts"],
 	rules: {
 		...mutableRules,
 		"effect/noComments": "off",
