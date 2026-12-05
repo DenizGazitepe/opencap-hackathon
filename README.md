@@ -85,7 +85,7 @@ Install dependencies ([Bun](https://bun.com) 1.4.5, pinned in `package.json`):
 bun install
 ```
 
-How to start the platform will be documented here as it is built.
+To try the proposal skills, bundle chooser MCP App, and Markdown evidence locally, follow the [local MCP test guide](docs/local-mcp.md).
 
 The database is Cloudflare D1 with Drizzle; `bun run dev` creates a local copy and applies the migrations. See [`packages/db`](packages/db/README.md) for the tables and how to change the schema.
 

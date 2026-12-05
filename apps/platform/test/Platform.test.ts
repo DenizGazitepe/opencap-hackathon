@@ -263,6 +263,7 @@ layer(TestLayer, { timeout: 60_000 })("Platform", (it) => {
 					"read_bundle_file",
 					"read_concept",
 					"read_draft",
+					"read_proposal_skill",
 					"report_step",
 					"save_draft",
 					"search_concepts",

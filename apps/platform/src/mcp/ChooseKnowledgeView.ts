@@ -186,17 +186,17 @@ export const chooseKnowledgeView = String.raw`<!doctype html>
 (function () {
 	var nextId = 1, pending = {};
 	function send(msg) { window.parent.postMessage(msg, "*"); }
-	function request(method, params) {
+	function request(method, params, timeout = 20000) {
 		var id = nextId++;
 		send({ jsonrpc: "2.0", id: id, method: method, params: params });
 		return new Promise(function (resolve, reject) {
 			pending[id] = { resolve: resolve, reject: reject };
-			setTimeout(function () { if (pending[id]) { delete pending[id]; reject(new Error("timeout")); } }, 20000);
+			if (timeout) setTimeout(function () { if (pending[id]) { delete pending[id]; reject(new Error("timeout")); } }, timeout);
 		});
 	}
 	function notify(method, params) { send({ jsonrpc: "2.0", method: method, params: params }); }
-	function callTool(name, args) {
-		return request("tools/call", { name: name, arguments: args || {} }).then(function (res) {
+	function callTool(name, args, timeout) {
+		return request("tools/call", { name: name, arguments: args || {} }, timeout).then(function (res) {
 			if (res && res.isError) {
 				var text = res.content && res.content[0] && res.content[0].text;
 				throw new Error("Werkzeug meldet Fehler" + (text ? ": " + text : ""));
@@ -275,7 +275,7 @@ export const chooseKnowledgeView = String.raw`<!doctype html>
 	function level(s) { var l = LEVEL[s]; return l ? '<span class="tag ' + l[1] + '">' + l[0] + "</span>" : ""; }
 
 	var state = null, selected = {}, activity = null, tab = "wissen", openDraft = null, draftCache = {}, seenOpened = {};
-	var pollTimer = null, lastChange = 0, lastSig = "", toast = "", toastErr = false, syncTimer = null, lastToggle = 0;
+	var pollTimer = null, lastChange = 0, lastSig = "", toast = "", toastErr = false, lastToggle = 0, dirty = false, saving = false;
 	/* Why the last poll failed, empty when it worked; and what the host said it supports. */
 	var pollErr = "", hostCaps = null;
 
@@ -327,17 +327,26 @@ export const chooseKnowledgeView = String.raw`<!doctype html>
 			: on ? '<span class="a">' + svg("check") + 'Gew\u00e4hlt</span><span class="b">' + svg("minus") + "Rausnehmen</span>"
 			: svg("plus") + "Hinzuf\u00fcgen";
 		var tag = b.access === "public" ? '<span class="tag">nur \u00f6ffentlich</span>' : b.access !== "full" && b.access !== "none" ? '<span class="tag">nur ' + esc(b.access) + "</span>" : "";
-		return '<button class="r ' + cls + '" data-bundle="' + esc(b.id) + '"' + (locked ? " disabled" : "") + ">" + icon(b.id, locked)
+		return '<button class="r ' + cls + '" data-bundle="' + esc(b.id) + '"' + (locked || saving ? " disabled" : "") + ">" + icon(b.id, locked)
 			+ '<span class="tx"><span class="nm">' + esc(b.name) + " <small>\u00b7 " + esc(b.kind) + "</small>" + tag + '</span><span class="why">' + esc(why) + "</span></span>"
 			+ '<span class="rs">' + st + "</span></button>";
 	}
 
+	function readableBundleIds() {
+		return state.bundles.filter(function (b) { return b.access !== "none"; }).map(function (b) { return b.id; });
+	}
+
+	function sameBundles(left, right) {
+		return left.length === right.length && left.every(function (id) { return right.includes(id); });
+	}
+
 	function wissenPane() {
-		var picked = state.bundles.filter(function (b) { return b.picked || selected[b.id]; });
-		var others = state.bundles.filter(function (b) { return !(b.picked || selected[b.id]); });
+		var picked = state.bundles.filter(function (b) { return selected[b.id]; });
+		var others = state.bundles.filter(function (b) { return !(selected[b.id]); });
 		return '<div class="rows">' + picked.map(bundleRow).join("")
 			+ (others.length ? '<div class="sep">Weiteres Wissen</div>' + others.map(bundleRow).join("") : "") + "</div>"
-			+ '<div class="note">' + svg("shield") + " Was du hier an- oder abw\u00e4hlst, gilt sofort: Der Agent sucht danach nur noch in diesen Bundles. Deine Rechte kommen automatisch aus deiner Anmeldung.</div>";
+			+ '<div class="note">' + svg("shield") + " Speichere deine \u00c4nderungen, damit sie f\u00fcr die weitere Arbeit gelten."
+			+ (dirty || saving ? ' <button id="save-selection"' + (saving ? " disabled" : "") + '>' + (saving ? "Wird gespeichert" : picked.length ? "\u00c4nderungen speichern" : "Alle lesbaren Bundles verwenden") + "</button>" : "") + "</div>";
 	}
 
 	function zugriffePane() {
@@ -456,19 +465,45 @@ export const chooseKnowledgeView = String.raw`<!doctype html>
 	}
 
 	function toggle(id) {
+		if (saving) return;
 		if (selected[id]) delete selected[id]; else selected[id] = true;
-		lastToggle = Date.now();
-		var ids = Object.keys(selected);
-		render();
-		callTool("confirm_knowledge", { bundles: ids })
-			.then(function () { toast = "Auswahl gespeichert."; toastErr = false; render(); })
-			.catch(function () { toast = "Auswahl konnte nicht gespeichert werden."; toastErr = true; render(); });
-		// Several clicks in a row become one message to the agent.
-		clearTimeout(syncTimer);
-		syncTimer = setTimeout(function () {
-			var names = state.bundles.filter(function (b) { return selected[b.id]; }).map(function (b) { return b.name; });
-			say("Ich habe die Wissensauswahl ge\u00e4ndert. Nutze ab jetzt nur diese Bundles: " + (names.join(", ") || "keine") + " (" + Object.keys(selected).join(", ") + ").");
-		}, 1500);
+		dirty = true; toast = ""; render();
+	}
+
+	function saveSelection() {
+		if (!dirty || saving) return;
+		var requested = Object.keys(selected);
+		var reset = requested.length === 0;
+		var loaded = state;
+		saving = true; toast = ""; render();
+		// Keep the write in flight until the host replies. A timeout cannot cancel it.
+		callTool("confirm_knowledge", { bundles: requested }, 0)
+			.then(function (saved) {
+				if (state !== loaded) return;
+				if (!saved || !Array.isArray(saved.selected) || !Array.isArray(saved.rejected) || !Array.isArray(saved.effective)) throw new Error("missing selection");
+				if (!reset && !saved.selected.length) {
+					toast = "Keines der gew\u00e4hlten Bundles ist verf\u00fcgbar.";
+					toastErr = true;
+					return;
+				}
+				var expected = reset ? readableBundleIds() : saved.selected;
+				if (!sameBundles(expected, saved.effective)) {
+					toast = "Die aktive Auswahl wurde parallel ge\u00e4ndert. Aktiv: " + (saved.effective.map(bundleName).join(", ") || "keine Bundles") + ". Pr\u00fcfe deine Auswahl und speichere bei Bedarf erneut.";
+					toastErr = true;
+					return;
+				}
+				selected = Object.fromEntries(saved.effective.map(function (id) { return [id, true]; }));
+				dirty = false;
+				lastToggle = Date.now();
+				var names = saved.effective.map(bundleName);
+				void say(reset ? "Ich habe die Wissensauswahl zur\u00fcckgesetzt. Nutze alle lesbaren Bundles."
+					: "Ich habe die Wissensauswahl ge\u00e4ndert. Nutze ab jetzt nur diese Bundles: " + names.join(", ") + " (" + saved.effective.join(", ") + ").");
+				toast = saved.rejected.length ? "Einige Bundles waren nicht verf\u00fcgbar. Die \u00fcbrigen wurden gespeichert." : "Auswahl gespeichert.";
+			})
+			.catch(function () {
+				if (state === loaded) { toast = "Die App hat das Speichern nicht best\u00e4tigt."; toastErr = true; }
+			})
+			.finally(function () { saving = false; render(); });
 	}
 
 	function stampOf(name) {
@@ -492,24 +527,33 @@ export const chooseKnowledgeView = String.raw`<!doctype html>
 	function poll() {
 		clearTimeout(pollTimer);
 		if (document.visibilityState === "hidden") { pollTimer = setTimeout(poll, 4000); return; }
+		var loaded = state;
 		read("/view/activity", "session_activity", {}).then(function (a) {
+			if (state !== loaded) return;
 			if (!a) throw new Error("die Antwort enthielt keine Daten");
 			if (pollErr) { pollErr = ""; lastSig = ""; }
 			var sig = JSON.stringify([a.steps, a.drafts, a.totals, a.selection]);
+			var selectionChanged = false;
+			if (a.selection && !dirty && !saving && Date.now() - lastToggle > 4000) {
+				var ids = a.selection.length ? a.selection : readableBundleIds();
+				selectionChanged = !sameBundles(ids, Object.keys(selected));
+				if (selectionChanged) selected = Object.fromEntries(ids.map(function (id) { return [id, true]; }));
+			}
 			if (sig !== lastSig) {
 				lastSig = sig; lastChange = Date.now();
 				a.drafts.forEach(function (d) { var c = draftCache[d.name]; if (c && c.stamp !== d.updatedAt) delete draftCache[d.name]; });
-				if (a.selection && a.selection.length && Date.now() - lastToggle > 4000) { selected = {}; a.selection.forEach(function (id) { selected[id] = true; }); }
 				var hadDrafts = activity && activity.drafts.length;
 				activity = a;
 				if (!hadDrafts && a.drafts.length && tab !== "ergebnis") tab = "ergebnis";
 				if (openDraft) loadDraft(openDraft);
 				render();
-			} else if (!activity) { activity = a; render(); }
+			} else if (!activity || selectionChanged) { activity = a; render(); }
 		}).catch(function (err) {
+			if (state !== loaded) return;
 			var next = reason(err);
 			if (next !== pollErr) { pollErr = next; render(); }
 		}).then(function () {
+			if (state !== loaded) return;
 			var idle = Date.now() - lastChange;
 			pollTimer = setTimeout(poll, idle < 60000 ? 1500 : idle < 600000 ? 4000 : 10000);
 		});
@@ -518,12 +562,12 @@ export const chooseKnowledgeView = String.raw`<!doctype html>
 	function load(result) {
 		var data = result && result.structuredContent;
 		if (!data || !data.bundles) return;
-		state = data; selected = {};
+		state = data; selected = {}; dirty = false; toast = "";
 		direct = data.view && data.view.origin && data.view.token ? data.view : null;
 		data.bundles.forEach(function (b) { if (b.picked) selected[b.id] = true; });
 		lastChange = Date.now();
 		render();
-		poll();
+		if (direct) poll();
 	}
 
 	/* ---------- wiring ---------- */
@@ -531,7 +575,8 @@ export const chooseKnowledgeView = String.raw`<!doctype html>
 	document.addEventListener("click", function (e) {
 		var t = e.target.closest("button");
 		if (!t || t.disabled) return;
-		if (t.dataset.bundle) toggle(t.dataset.bundle);
+		if (t.id === "save-selection") saveSelection();
+		else if (t.dataset.bundle) toggle(t.dataset.bundle);
 		else if (t.dataset.tab) { tab = t.dataset.tab; render(); }
 		else if (t.dataset.draft) showDraft(t.dataset.draft);
 		else if (t.dataset.close) { openDraft = null; render(); }
@@ -546,7 +591,7 @@ export const chooseKnowledgeView = String.raw`<!doctype html>
 		input.value = "";
 		say(text);
 	});
-	document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && state) poll(); });
+	document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && direct) poll(); });
 
 	window.addEventListener("message", function (e) {
 		var m = e.data;
