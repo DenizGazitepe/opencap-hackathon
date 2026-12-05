@@ -8,6 +8,7 @@ import {
 	type BundleGroup,
 } from "@opencap/db";
 import { and, asc, eq, inArray } from "drizzle-orm";
+import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -350,24 +351,22 @@ export class BundleService extends Context.Service<
 					const byPath = new Map(bundleConcepts.map((c) => [c.path, c.id]));
 					const byAlias = new Map(bundleAliases.map((a) => [a.alias, a.conceptId]));
 
-					yield* db
-						.insert(conceptLinks)
-						.values(
-							parsed.links.map((link) => {
-								const stem = link.toPath.endsWith(".md")
-									? link.toPath.slice(0, -3)
-									: link.toPath;
-								const toConceptId =
-									byPath.get(link.toPath) ?? byAlias.get(stem) ?? null;
-								return {
-									fromConceptId: id,
-									toPath: link.toPath,
-									toConceptId,
-									label: link.label,
-								};
-							}),
-						)
-						.pipe(Effect.orDie);
+					const linkRows = parsed.links.map((link) => {
+						const stem = link.toPath.endsWith(".md")
+							? link.toPath.slice(0, -3)
+							: link.toPath;
+						const toConceptId = byPath.get(link.toPath) ?? byAlias.get(stem) ?? null;
+						return {
+							fromConceptId: id,
+							toPath: link.toPath,
+							toConceptId,
+							label: link.label,
+						};
+					});
+					// D1 caps bind parameters at 100 per statement; 4 columns * 20 rows = 80 params.
+					yield* Effect.forEach(Arr.chunksOf(linkRows, 20), (chunk) =>
+						db.insert(conceptLinks).values(chunk).pipe(Effect.orDie),
+					);
 				}
 
 				// Re-resolve incoming links for this path, removed aliases, and newly added aliases.
