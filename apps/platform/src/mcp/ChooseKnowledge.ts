@@ -1,11 +1,12 @@
-import { CurrentSession, type Principal } from "@opencap/auth";
+import { type AuthSession, CurrentSession, type Principal } from "@opencap/auth";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
+import { ReadResourceResult, TextResourceContents } from "effect/ai/McpSchema";
 import * as McpServer from "effect/ai/McpServer";
 import * as Tool from "effect/ai/Tool";
 import * as Toolkit from "effect/ai/Toolkit";
-import { Knowledge } from "../knowledge/Knowledge.ts";
+import { type CatalogEntry, Knowledge } from "../knowledge/Knowledge.ts";
 import { chooseKnowledgeView } from "./ChooseKnowledgeView.ts";
 
 /** The MCP Apps view Claude renders inline when `choose_knowledge` runs. */
@@ -33,11 +34,10 @@ const BundleView = Schema.Struct({
 
 const ChooseKnowledge = Tool.make("choose_knowledge", {
 	description:
-		"Selects the knowledge bundles for a task and shows them to the user inline. Call it once at the " +
-		"start of any proposal or RfP task with the bundles that fit (list_bundles shows what exists). " +
-		"Your picks become this session's selection at once, limited to bundles the user may read: do " +
-		"not wait for the user, continue with the task. If the user changes the selection in the view, " +
-		"you get a message; from then on use only the new selection.",
+		"Apply the bundles you chose for the proposal or RfP and show them in the inline app. " +
+		"Use list_bundles to identify relevant bundles the user may read. Your picks take effect immediately. " +
+		"Continue with evidence and the draft in the same turn, even if the app is unavailable. " +
+		"If the user later changes the selection, use the new scope and discard evidence from removed bundles.",
 	parameters: Schema.Struct({
 		task: Schema.String.annotate({
 			description: "The task in a few words, e.g. 'Angebot Ferrostahl SAP-Betrieb'",
@@ -57,7 +57,15 @@ const ChooseKnowledge = Tool.make("choose_knowledge", {
 		bundles: Schema.Array(BundleView),
 	}),
 	dependencies: [CurrentSession],
-}).annotate(Tool.Meta, { ui: { resourceUri: VIEW_URI }, "ui/resourceUri": VIEW_URI });
+})
+	.annotate(Tool.Destructive, false)
+	.annotate(Tool.OpenWorld, false)
+	.annotate(Tool.Meta, {
+		ui: { resourceUri: VIEW_URI },
+		"ui/resourceUri": VIEW_URI,
+		"openai/outputTemplate": VIEW_URI,
+		"openai/ui": { preferredModelDisplayMode: "inline" },
+	});
 
 const ConfirmKnowledge = Tool.make("confirm_knowledge", {
 	description:
@@ -70,61 +78,94 @@ const ConfirmKnowledge = Tool.make("confirm_knowledge", {
 	}),
 	success: Schema.String,
 	dependencies: [CurrentSession],
-});
+})
+	.annotate(Tool.Destructive, false)
+	.annotate(Tool.OpenWorld, false);
 
 export const ChooseKnowledgeToolkit = Toolkit.make(ChooseKnowledge, ConfirmKnowledge);
 
-export const ChooseKnowledgeHandlers = ChooseKnowledgeToolkit.toLayer(
-	Effect.gen(function* () {
-		const knowledge = yield* Knowledge;
-		return {
-			choose_knowledge: ({ task, picks }) =>
-				Effect.gen(function* () {
-					const session = yield* CurrentSession;
-					// The policy wins over the agent: a bundle the user may not read is never picked.
-					const { selected } = yield* knowledge.select(
-						session,
-						picks.map((pick) => pick.bundle),
-					);
-					const catalog = yield* knowledge.catalog(session);
-					return {
-						task,
-						user: describe(session.principal),
-						bundles: catalog.map((bundle) => {
-							const pick = picks.find((p) => p.bundle === bundle.id);
-							return {
-								id: bundle.id,
-								name: bundle.title,
-								kind: bundle.group === "account" ? "Kunde" : "Portfolio",
-								concepts: bundle.readableConcepts,
-								access: bundle.access,
-								picked: selected.includes(bundle.id),
-								reason: pick?.reason,
-							};
-						}),
-					};
-				}),
-			confirm_knowledge: ({ bundles }) =>
-				Effect.gen(function* () {
-					const session = yield* CurrentSession;
-					const { selected, rejected } = yield* knowledge.select(session, bundles);
-					return (
-						`Selection saved: ${selected.join(", ") || "none"}.` +
-						(rejected.length > 0
-							? ` Not available to you or not registered: ${rejected.join(", ")}.`
-							: "")
-					);
-				}),
-		};
-	}),
-);
+type ChooseKnowledgeAccess = {
+	readonly catalog: (
+		session: AuthSession,
+	) => Effect.Effect<
+		ReadonlyArray<Pick<CatalogEntry, "id" | "group" | "title" | "access" | "readableConcepts">>
+	>;
+	readonly select: typeof Knowledge.Service.select;
+};
+
+export const makeChooseKnowledgeHandlers = <R>(
+	access: Effect.Effect<ChooseKnowledgeAccess, never, R>,
+) =>
+	ChooseKnowledgeToolkit.toLayer(
+		Effect.gen(function* () {
+			const knowledge = yield* access;
+			return {
+				choose_knowledge: ({ task, picks }) =>
+					Effect.gen(function* () {
+						const session = yield* CurrentSession;
+						// The policy wins over the agent: a bundle the user may not read is never picked.
+						const { selected } = yield* knowledge.select(
+							session,
+							picks.map((pick) => pick.bundle),
+						);
+						const catalog = yield* knowledge.catalog(session);
+						return {
+							task,
+							user: describe(session.principal),
+							bundles: catalog.map((bundle) => {
+								const pick = picks.find((p) => p.bundle === bundle.id);
+								return {
+									id: bundle.id,
+									name: bundle.title,
+									kind: bundle.group === "account" ? "Kunde" : "Portfolio",
+									concepts: bundle.readableConcepts,
+									access: bundle.access,
+									picked: selected.includes(bundle.id),
+									reason: pick?.reason,
+								};
+							}),
+						};
+					}),
+				confirm_knowledge: ({ bundles }) =>
+					Effect.gen(function* () {
+						const session = yield* CurrentSession;
+						const { selected, rejected } = yield* knowledge.select(session, bundles);
+						return (
+							`Selection saved: ${selected.join(", ") || "none"}.` +
+							(rejected.length > 0
+								? ` Not available to you or not registered: ${rejected.join(", ")}.`
+								: "")
+						);
+					}),
+			};
+		}),
+	);
+
+export const ChooseKnowledgeHandlers = makeChooseKnowledgeHandlers(Knowledge);
 
 export const ChooseKnowledgeView = McpServer.resource({
 	uri: VIEW_URI,
 	name: "Choose knowledge",
 	description: "Inline view to review the knowledge bundles the agent picked.",
 	mimeType: VIEW_MIME_TYPE,
-	content: Effect.succeed(chooseKnowledgeView),
+	content: Effect.succeed(
+		ReadResourceResult.make({
+			contents: [
+				TextResourceContents.make({
+					uri: VIEW_URI,
+					mimeType: VIEW_MIME_TYPE,
+					text: chooseKnowledgeView,
+					_meta: {
+						ui: { csp: { connectDomains: [], resourceDomains: [] } },
+						"openai/ui": {
+							availableDisplayModes: ["inline"],
+							preferredDisplayMode: "inline",
+						},
+					},
+				}),
+			],
+		}),
+	),
 });
 
 export const ChooseKnowledgeLive = Layer.mergeAll(

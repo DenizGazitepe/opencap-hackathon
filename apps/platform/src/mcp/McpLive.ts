@@ -7,7 +7,8 @@ import { ChooseKnowledgeLive } from "./ChooseKnowledge.ts";
 import { HelloHandlers, HelloToolkit } from "./Hello.ts";
 import { Knowledge } from "../knowledge/Knowledge.ts";
 import { KnowledgeToolsLive } from "./KnowledgeTools.ts";
-import { ProposalSkills } from "./ProposalSkills.ts";
+import { proposalInstructions, ProposalSkills } from "./ProposalSkills.ts";
+import { SkillReader } from "./SkillReader.ts";
 import { WhoAmIHandlers, WhoAmIToolkit } from "./WhoAmI.ts";
 
 /**
@@ -19,6 +20,7 @@ import { WhoAmIHandlers, WhoAmIToolkit } from "./WhoAmI.ts";
 export const McpLive = McpServer.layerHttpRequestScoped({
 	name: "opencap-platform",
 	version: "0.0.0",
+	instructions: proposalInstructions,
 	path: "/mcp",
 	protocols: [McpProtocol.v2026_07_28],
 	registrations: Layer.mergeAll(
@@ -29,6 +31,7 @@ export const McpLive = McpServer.layerHttpRequestScoped({
 		McpServer.toolkit(HelloToolkit).pipe(Layer.provide(HelloHandlers)),
 		McpServer.toolkit(WhoAmIToolkit).pipe(Layer.provide(WhoAmIHandlers)),
 		ProposalSkills,
+		SkillReader,
 		ChooseKnowledgeLive,
 		KnowledgeToolsLive,
 	),

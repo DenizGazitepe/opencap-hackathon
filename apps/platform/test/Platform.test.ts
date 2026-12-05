@@ -261,6 +261,7 @@ layer(TestLayer, { timeout: 60_000 })("Platform", (it) => {
 					"list_bundles",
 					"read_bundle_file",
 					"read_concept",
+					"read_proposal_skill",
 					"search_concepts",
 					"whoami",
 					"write_bundle_file",
@@ -360,10 +361,16 @@ layer(TestLayer, { timeout: 60_000 })("Platform", (it) => {
 			const tool = tools.find((t) => t.name === "choose_knowledge");
 			assert.isDefined(tool);
 			assert.deepStrictEqual(tool["_meta"]?.["ui"], { resourceUri: VIEW_URI });
+			assert.deepStrictEqual(tool["_meta"]?.["openai/ui"], {
+				preferredModelDisplayMode: "inline",
+			});
 
 			const view = yield* client.readResource({ uri: VIEW_URI });
 			const content = view.contents[0]!;
 			assert.strictEqual(content.mimeType, "text/html;profile=mcp-app");
+			assert.deepStrictEqual(content["_meta"]?.["ui"], {
+				csp: { connectDomains: [], resourceDomains: [] },
+			});
 			assert.include("text" in content ? content.text : "", "ui/initialize");
 
 			const result = yield* client.callTool({
