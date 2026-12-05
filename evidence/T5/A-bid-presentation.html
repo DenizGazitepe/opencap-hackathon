@@ -266,15 +266,16 @@ const ci=[
 document.getElementById("ci").innerHTML=ci.map(r=>`<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td></tr>`).join("");
 const s=document.querySelector("#tl svg");
 const ev=[["Kick-off","1 Feb",0],["Baseline","26 Feb",0.18],["Gate","5 Mar",0.23],["Regression","23 Apr",0.55],["Rehearsals","to 11 Jun",0.86],["Cut-over","19 Jun",0.9],["Hypercare exit","30 Sep",1]];
-const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(!W)return;const L=24,R=W-24,y=H*0.5,x=f=>L+(R-L)*f*0.82,narrow=W<520;
+const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(!W)return;s.setAttribute("viewBox",`0 0 ${W} ${H}`);const narrow=W<520,L=24,R=W-24,y=H*0.5,x=f=>L+(R-L)*f*(narrow?1:0.82);
 let o=`<line x1="${L}" y1="${y}" x2="${R}" y2="${y}" stroke="var(--ink)" stroke-width="2"/>`;
 o+=`<rect x="${x(0.9)}" y="${y-6}" width="${x(1)-x(0.9)}" height="12" fill="var(--rule)"/>`;
-ev.forEach(([n,d,f],i)=>{const X=x(f),up=i%2===0,key=n==="Gate"||n==="Cut-over";
-if(narrow&&!["Kick-off","Gate","Cut-over","Hypercare exit"].includes(n))return;
+const vis=ev.filter(([n])=>!narrow||["Kick-off","Gate","Cut-over","Hypercare exit"].includes(n));
+vis.forEach(([n,d,f],i)=>{const X=x(f),up=i%2===0,key=n==="Gate"||n==="Cut-over";
 o+=`<circle cx="${X}" cy="${y}" r="${key?7:5}" fill="${key?"var(--brick)":"var(--ink)"}"/>`;
-const ty=up?y-30:y+40;o+=`<text x="${X}" y="${ty}" text-anchor="${f===0?"start":f===1?"end":"middle"}" font-size="13" font-weight="700" fill="var(--ink)">${n}</text><text x="${X}" y="${ty+16}" text-anchor="${f===0?"start":f===1?"end":"middle"}" font-size="13" fill="var(--mute)">${d}</text>`;});
+const a=i===0?"start":i===vis.length-1?"end":"middle",tx=a==="start"?Math.max(X-6,2):a==="end"?Math.min(X+6,W-2):X,ty=up?y-30:y+40;
+o+=`<text x="${tx}" y="${ty}" text-anchor="${a}" font-size="13" font-weight="700" fill="var(--ink)">${n}</text><text x="${tx}" y="${ty+16}" text-anchor="${a}" font-size="13" fill="var(--mute)">${d}</text>`;});
 s.innerHTML=o;};
-const ro=new ResizeObserver(draw);ro.observe(s);
+const ro=new ResizeObserver(draw);ro.observe(s);addEventListener("beforeprint",draw);matchMedia("print").addEventListener("change",draw);
 }
 </script>
 </body>
