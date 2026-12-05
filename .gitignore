@@ -1,0 +1,14 @@
+node_modules/
+dist/
+lib/
+*.tsbuildinfo
+
+.alchemy/
+.wrangler/
+
+.env
+.env.*
+!.env.example
+
+# .claude is a symlink to .agents; keep personal Claude settings out of git
+.agents/settings.local.json

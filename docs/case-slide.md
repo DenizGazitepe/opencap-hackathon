@@ -1,6 +1,6 @@
 # Case #1 – Proposal Intelligence (Kai Blankenhorn, Capgemini)
 
-*Quelle: Case-Folie aus der Vorstellung der Aufgabe.*
+_Quelle: Case-Folie aus der Vorstellung der Aufgabe._
 
 ## Problem Context
 
@@ -27,12 +27,12 @@ Baut eine Plattform, auf der Wissens-Bundles registriert werden können. Von dor
 
 ## Evaluation Criteria
 
-| Gewicht | Kriterium | Frage |
-|---|---|---|
-| 30 % | **Angebot** | Mutiges Angebot, das das Portfolio gut einsetzt |
-| 30 % | **Plattform** | Wie werden die Bundles angeboten, wie einfach lassen sie sich nutzen? |
-| 10 % | **Zugriff** | Wie wird die Sichtbarkeit von Informationen gesteuert und durchgesetzt? |
-| 10 % | **Skills** | Wie gut werden die Bundles im Chat kombiniert? |
-| 10 % | **Pitch** | – |
+| Gewicht | Kriterium     | Frage                                                                   |
+| ------- | ------------- | ----------------------------------------------------------------------- |
+| 30 %    | **Angebot**   | Mutiges Angebot, das das Portfolio gut einsetzt                         |
+| 30 %    | **Plattform** | Wie werden die Bundles angeboten, wie einfach lassen sie sich nutzen?   |
+| 10 %    | **Zugriff**   | Wie wird die Sichtbarkeit von Informationen gesteuert und durchgesetzt? |
+| 10 %    | **Skills**    | Wie gut werden die Bundles im Chat kombiniert?                          |
+| 10 %    | **Pitch**     | –                                                                       |
 
 > Hinweis: Die Gewichte auf der Folie summieren sich nur auf 90 %. Offene Frage an die Veranstalter, ob ein Kriterium fehlt.

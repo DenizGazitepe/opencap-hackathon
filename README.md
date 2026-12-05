@@ -16,22 +16,25 @@ We work for the fictional IT supplier **Cumulus Cloud Consulting (3C)**. 3C's te
 
 The five tasks (full details in [`vendor/proposal-intelligence/challenge/README.md`](vendor/proposal-intelligence/challenge/README.md)):
 
-| # | Build | Demo |
-|---|---|---|
-| T1 | A platform to register knowledge bundles (full-text search, link navigation, open by concept ID) | Architecture, principles, adding a bundle; all nine bundles registered |
-| T2 | A UI / agent-facing interface to pick bundles and connect them to a local OpenCode agent, with no CLI, config or restart | Search an RfP topic, find the bundle, connect the agent, ask a question |
-| T3 | A skill that combines knowledge across bundles into a sourced recommendation | "What are our USPs for the Ferrostahl RfP, and what should be our strategy?" |
-| T4 | Access management enforced at the data/tool layer, policy as data, per-session access log | Shown implicitly in T5 (Ferrostahl vs. AluTech personas, probes, prompt injection) |
-| T5 | A complete proposal for the Ferrostahl RfP: bid presentation (HTML), internal bid note, source map, plus an AluTech negative-control run | Results and reasoning steps |
+| #   | Build                                                                                                                                    | Demo                                                                               |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| T1  | A platform to register knowledge bundles (full-text search, link navigation, open by concept ID)                                         | Architecture, principles, adding a bundle; all nine bundles registered             |
+| T2  | A UI / agent-facing interface to pick bundles and connect them to a local OpenCode agent, with no CLI, config or restart                 | Search an RfP topic, find the bundle, connect the agent, ask a question            |
+| T3  | A skill that combines knowledge across bundles into a sourced recommendation                                                             | "What are our USPs for the Ferrostahl RfP, and what should be our strategy?"       |
+| T4  | Access management enforced at the data/tool layer, policy as data, per-session access log                                                | Shown implicitly in T5 (Ferrostahl vs. AluTech personas, probes, prompt injection) |
+| T5  | A complete proposal for the Ferrostahl RfP: bid presentation (HTML), internal bid note, source map, plus an AluTech negative-control run | Results and reasoning steps                                                        |
 
 **Hard rules:** never leak confidential Ferrostahl content to an AluTech persona (or vice versa), and no hard-coded answers, personas or test strings in prompts, skills or code.
 
 ## Repository layout
 
-| Path | Contents |
-|---|---|
+| Path                            | Contents                                                                                      |
+| ------------------------------- | --------------------------------------------------------------------------------------------- |
 | `vendor/proposal-intelligence/` | Upstream challenge repo (submodule): `challenge/`, `bundles/`, `solution/`. Read-only for us. |
-| `evidence/` | *(to come)* One subfolder per task, T1–T5 |
+| `evidence/`                     | _(to come)_ One subfolder per task, T1–T5                                                     |
+| `apps/`                         | Deployable workspaces (Cloudflare Workers, websites). Empty for now.                          |
+| `packages/`                     | Shared library workspaces. Empty for now.                                                     |
+| `alchemy.run.ts`                | The single Alchemy stack that deploys every app to Cloudflare                                 |
 
 ## Getting started
 
@@ -49,4 +52,33 @@ Pull upstream bundle/challenge updates (facilitators may change the data during 
 git submodule update --remote vendor/proposal-intelligence
 ```
 
+Install dependencies ([Bun](https://bun.com) 1.4.5, pinned in `package.json`):
+
+```sh
+bun install
+```
+
 How to start the platform will be documented here as it is built.
+
+## Monorepo and tooling
+
+A Bun workspace with TypeScript, [Effect](https://effect.website) 4 and [Alchemy](https://alchemy.run) 2 on Cloudflare.
+
+- **Workspaces:** `apps/*` and `packages/*`. Shared dependency versions live in the root `package.json` catalog; reference them from a workspace with `"effect": "catalog:"`, and depend on sibling workspaces with `"workspace:*"`.
+- **TypeScript:** every workspace `tsconfig.json` extends `tsconfig.base.json` (strict, `module: Preserve`, `.ts` import extensions, Effect language service plugin) and sets `"composite": true`, `"emitDeclarationOnly": true` and `"outDir": "lib"`. Add each new workspace to `references` in the root `tsconfig.json` so `bun run typecheck` (`bun check -b`) includes it.
+- **Infrastructure:** one stack in `alchemy.run.ts` with the Cloudflare providers and the Cloudflare state store. Each app exports its Worker (`Cloudflare.Worker<Self>()(...)`) and lists `alchemy`, `@alchemy.run/cloudflare` and `effect` as its own dependencies. The root depends on the app with `"workspace:*"` and `yield*`s the Worker in the stack, so apps can pass each other's outputs (URLs, bindings) without deploy ordering.
+
+| Command             | What it does                                                                                         |
+| ------------------- | ---------------------------------------------------------------------------------------------------- |
+| `bun check`         | Runs format check, lint and type check in parallel (the same as CI)                                  |
+| `bun run fix`       | Applies lint fixes, then formats                                                                     |
+| `bun fmt`           | Formats with Bun's formatter, configured in `oxfmt.config.ts` (tabs, width 4, sorted `package.json`) |
+| `bun run lint`      | oxlint with the Effect rules from `@effect/tsgo` (type-aware) and `oxlint-plugin-effect`             |
+| `bun run typecheck` | Type checks every workspace with `bun check -b`                                                      |
+| `bun run plan`      | Previews the Alchemy deployment                                                                      |
+| `bun run deploy`    | Deploys the stack to Cloudflare (`bun run destroy` tears it down)                                    |
+| `bun run dev`       | Runs the stack locally with live reload                                                              |
+
+Cloudflare credentials: run `bunx alchemy profile edit --add Cloudflare` once locally. To deploy from CI, Alchemy reads `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` from the environment (the CI workflow here only runs `bun check`). The first Alchemy command (even `plan`) on an account without a state store deploys the shared `alchemy-state-store` Worker there.
+
+For Effect diagnostics in the editor, use `@effect/tsgo` as the TypeScript language server (`bunx effect-tsgo setup`).
