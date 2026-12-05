@@ -203,7 +203,7 @@ class: oc oc-dark
 <simple-icons-bun class="oc-stack-logo" role="img" aria-label="Bun" />
 <simple-icons-oxc class="oc-stack-logo" role="img" aria-label="oxlint" />
 <simple-icons-vitest class="oc-stack-logo" role="img" aria-label="Vitest" />
-<lucide-flask-conical class="oc-stack-logo" role="img" aria-label="Alchemy" />
+<svg class="oc-stack-logo" role="img" aria-label="Alchemy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5" /><path d="M12 21.125 L4.0975 7.4375 L19.9025 7.4375 Z" /><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none" /></svg>
 <simple-icons-cloudflare class="oc-stack-logo" role="img" aria-label="Cloudflare" />
 </div>
 
