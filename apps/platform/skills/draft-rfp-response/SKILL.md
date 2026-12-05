@@ -8,7 +8,7 @@ description: Use when a sales colleague needs a complete RfP response, customer-
 ## Build the evidence
 
 1. Use the supplied RfP. If it is missing, ask for it before drafting a complete response. Preserve its requirement IDs and assign stable IDs where it has none. Give every requirement an explicit position such as meets, conditional, gap, or clarification needed.
-2. Apply `recommend-bid-strategy`, which loads `select-knowledge-bundles` before retrieving evidence. Seek distinct account, delivery, operations, and commercial perspectives where relevant and available. Record missing evidence when the permitted selection cannot support a position.
+2. Send requirement topics to the connected proposal MCP server so it can select eligible bundles and retrieve evidence in the authenticated session. Seek distinct account, delivery, operations, and commercial perspectives where relevant and available. Use the bid strategy workflow when it is available. Record missing evidence when the permitted selection cannot support a position.
 3. For each requirement, record the proposed response, supporting concept IDs, assumptions, dependencies, and any approvals still needed. Track supplied RfP sections separately from concept citations. A user-provided estimate is an assumption until verified. Identify which claims can be disclosed to the customer before drafting the presentation. Keep internal-only or unclear material out of external content.
 
 ## Produce the requested draft artifacts
