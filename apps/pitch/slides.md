@@ -24,9 +24,9 @@ class: oc oc-dark
 </div>
 
 <!--
-**0:00 – 0:10**
+**0:00 – 0:10 · ca. 20 Wörter**
 
-Wir sind OpenCap. Wir haben eine Plattform gebaut, über die ein Agent wie Claude oder OpenCode das Wissen der Firma nutzt, und zwar nur das, was die Person sehen darf.
+Wir sind OpenCap. Wir haben eine Plattform gebaut, über die ein Agent das Wissen der Firma nutzt, aber nur das, was man sehen darf.
 -->
 
 ---
@@ -70,13 +70,13 @@ class: oc
 </div>
 
 <!--
-**0:10 – 0:30**
+**0:10 – 0:30 · ca. 45 Wörter**
 
-Heute läuft die Bid Managerin zehn Leuten hinterher: SAP, Betrieb, Pricing, Kundenteam.
+Heute läuft eine Bid Managerin bei jeder Ausschreibung zehn Leuten hinterher.
 
 [click] Das kostet Zeit, und am Ende gewinnt die lauteste Meinung statt der Fakten.
 
-[click] Bei uns fragt eine Person ihren Agenten. Der holt sich das Wissen aus allen Bundles, mit Quelle für jede Aussage. Am besten zeigen wir es direkt.
+[click] Bei uns fragt sie ihren Agenten. Der holt das Wissen aus allen Bundles, mit Quelle für jede Aussage. Wir zeigen es live.
 -->
 
 ---
@@ -95,18 +95,18 @@ class: oc oc-dark
 </div>
 
 <!--
-**0:30 – 1:40 (Übergang 0:10, Demo ca. 1:00)**
+**0:30 – 1:40 · Übergang 10 s, Demo 60 s**
 
-Delphine ist Bid Managerin bei Ferrostahl. Sie schreibt ihrem Agenten genau einen Satz. Achtet auf drei Dinge: Wer wählt das Wissen aus? Woher kommt jede Aussage? Und was passiert, wenn der Konkurrent fragt?
+Das ist Delphine, Bid Managerin bei Ferrostahl. Achtet auf drei Dinge: Wer wählt das Wissen? Woher kommt jede Aussage? Und was sieht der Konkurrent?
 
-**Demo-Ablauf (kurz halten)**
+**Während der Demo sprechen:**
 
-1. Als Delphine: „Hallo Claude, erstelle ein Angebot für Ferrostahl.“ mit RfP.
-2. Der Agent ruft choose_knowledge auf und schlägt Bundles vor. Bestätigen.
-3. Im Entwurf eine Aussage mit Quelle zeigen, in der internen Notiz das Vertrauliche.
-4. Gegenprobe als Teodoro (AluTech), dieselbe Frage: gesperrt.
+1. *(Prompt abschicken)* Delphine schreibt einen Satz und hängt das RfP an. Mehr nicht.
+2. *(choose_knowledge erscheint)* Der Agent sucht selbst die passenden Bundles: Ferrostahl, SAP, Betrieb, Preismodelle. Delphine bestätigt nur.
+3. *(Entwurf zeigen)* Hier das Angebot: Jede Aussage zeigt auf ein Konzept als Quelle. Das Vertrauliche steht nur in der internen Notiz.
+4. *(Tab mit Teodoro)* Jetzt Teodoro vom Konkurrenten AluTech, gleiche Frage: gesperrt.
 
-Tipp: Teodoro vorher in einem zweiten Tab anmelden. Wenn die Zeit knapp wird, Schritt 3 weglassen.
+*Wird es knapp, Schritt 3 weglassen. Teodoro vorher im zweiten Tab anmelden.*
 -->
 
 ---
@@ -140,13 +140,13 @@ class: oc oc-dark
 </div>
 
 <!--
-**1:40 – 2:15**
+**1:40 – 2:15 · ca. 80 Wörter**
 
-So ist es gebaut. Der Agent spricht MCP mit unserem Platform-Worker auf Cloudflare. Er meldet sich mit einem Session-Token an, eingerichtet wird nichts. Dort gibt es 13 Tools, zum Beispiel Suche, Konzept lesen und Links folgen, dazu drei Skills, die der Agent direkt über MCP lädt: Bundles auswählen, Strategie empfehlen, RfP beantworten.
+So ist es gebaut. Der Agent spricht MCP mit unserem Platform-Worker auf Cloudflare und meldet sich mit einem Session-Token an. Einrichten muss niemand etwas.
 
-Admins verwalten Teams, Nutzer und Bundles in der Console über dieselbe API.
+Der Worker bietet dreizehn Tools, etwa Suche, Konzept lesen und Links folgen, und drei Skills, die der Agent direkt über MCP lädt. Admins verwalten Teams und Bundles in der Console.
 
-Wichtig ist die Mitte: Jeder Tool-Aufruf geht durch die Policy, bevor irgendetwas aus D1 oder R2 kommt. Konzepte, Links und Volltextsuche liegen in D1, die Bundle-Dateien privat in R2.
+Entscheidend ist die Mitte: Jeder Aufruf geht durch die Policy, bevor etwas aus D1 oder R2 kommt.
 -->
 
 ---
@@ -177,11 +177,11 @@ class: oc
 </div>
 
 <!--
-**2:15 – 2:35**
+**2:15 – 2:35 · ca. 45 Wörter**
 
-Der Kern für die harte Regel: Ferrostahl-Wissen darf nie bei AluTech landen. Die Regeln sind Daten in D1: wer, also Nutzer, Team oder Rolle, welches Bundle und welche Sensitivität, öffentlich, intern oder vertraulich. Geprüft wird im Tool, nicht im Prompt, für Suche, Lesen und Links gleich. Gesucht wird nur über erlaubte Konzepte, also verrät nicht einmal das Ranking etwas.
+Die Regeln sind Daten in D1: wer, welches Bundle, welche Sensitivität. Geprüft wird im Tool, nicht im Prompt, und gesucht wird nur über erlaubte Konzepte. So verrät nicht einmal das Ranking etwas.
 
-[click] Teodoro fragt dasselbe: gesperrt, und es steht im Access-Log.
+[click] Teodoro fragt: gesperrt, und es steht im Access-Log.
 -->
 
 ---
@@ -209,9 +209,9 @@ class: oc
 </div>
 
 <!--
-**2:35 – 2:55**
+**2:35 – 2:55 · ca. 45 Wörter**
 
-Gebaut als Bun-Monorepo in TypeScript. Jeder Baustein ist ein Effect-Service mit typisierten Fehlern, auch der MCP-Server selbst kommt aus Effect. Die ganze Infrastruktur ist ein Alchemy-Stack: D1, R2 und beide Worker, mit einem Befehl deployt. Die Bundles werden geparst und in D1 mit FTS5 durchsuchbar gemacht. Und jeder Push läuft durch Tests, Lint und Typecheck.
+Gebaut in TypeScript als Bun-Monorepo. Jeder Baustein ist ein Effect-Service, auch der MCP-Server. Die ganze Infrastruktur, D1, R2 und beide Worker, ist ein Alchemy-Stack mit einem Befehl. Und jeder Push läuft durch Tests, Lint und Typecheck.
 -->
 
 ---
@@ -227,5 +227,5 @@ class: oc oc-dark
 <!--
 **2:55 – 3:00**
 
-Alles, was ihr gesehen habt, läuft live. Danke, wir freuen uns auf eure Fragen.
+Alles, was ihr gesehen habt, läuft live. Danke! Eure Fragen?
 -->
