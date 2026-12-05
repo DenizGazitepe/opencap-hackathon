@@ -32,7 +32,7 @@ Use Bun for everything: `bun install`, `bun add`, `bunx`. Never use npm, pnpm, y
 - `bun check`: format check, lint and type check in parallel. Run it before you finish any change; CI runs the same.
 - `bun run fix`: lint fixes, then formatting.
 - `bun fmt`: formats (tabs, width 4, sorted `package.json`; see `oxfmt.config.ts`).
-- `bun run lint`: oxlint with the Effect rules (`oxlint.config.ts`).
+- `bun run lint`: oxlint with the Effect rules (`oxlint.config.ts`). In `apps/console` it also runs `@shadcn/lint` (design-system rules), `better-tailwindcss` and the TanStack Query and Router plugins. Fix their errors; treat `shadcn/*` warnings as design-system debt and do not add new ones.
 - `bun run typecheck`: `bun check -b` over every referenced workspace.
 - `bun run test`: Vitest in every workspace that has a `test` script. CI runs it too.
 - Database schema changes: edit `packages/db/src/schema.ts`, then run `bun run generate --name <change>` in `packages/db` and commit the migration (see `packages/db/README.md`).
