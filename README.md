@@ -33,7 +33,7 @@ The five tasks (full details in [`vendor/proposal-intelligence/challenge/README.
 | `vendor/proposal-intelligence/` | Upstream challenge repo (submodule): `challenge/`, `bundles/`, `solution/`. Read-only for us. |
 | `evidence/`                     | _(to come)_ One subfolder per task, T1–T5                                                     |
 | `apps/`                         | Deployable workspaces (Cloudflare Workers, websites). `apps/pitch`: Slidev pitch deck.        |
-| `packages/`                     | Shared library workspaces. Empty for now.                                                     |
+| `packages/`                     | Shared library workspaces. `packages/db`: D1 schema, migrations and the `Db` Effect service.  |
 | `alchemy.run.ts`                | The single Alchemy stack that deploys every app to Cloudflare                                 |
 
 ## Getting started
@@ -60,6 +60,8 @@ bun install
 
 How to start the platform will be documented here as it is built.
 
+The database is Cloudflare D1 with Drizzle; `bun run dev` creates a local copy and applies the migrations. See [`packages/db`](packages/db/README.md) for the tables and how to change the schema.
+
 ## Monorepo and tooling
 
 A Bun workspace with TypeScript, [Effect](https://effect.website) 4 and [Alchemy](https://alchemy.run) 2 on Cloudflare.
@@ -75,6 +77,7 @@ A Bun workspace with TypeScript, [Effect](https://effect.website) 4 and [Alchemy
 | `bun fmt`           | Formats with Bun's formatter, configured in `oxfmt.config.ts` (tabs, width 4, sorted `package.json`) |
 | `bun run lint`      | oxlint with the Effect rules from `@effect/tsgo` (type-aware) and `oxlint-plugin-effect`             |
 | `bun run typecheck` | Type checks every workspace with `bun check -b`                                                      |
+| `bun run test`      | Runs every workspace's tests (Vitest with `@effect/vitest`)                                          |
 | `bun run plan`      | Previews the Alchemy deployment                                                                      |
 | `bun run deploy`    | Deploys the stack to Cloudflare (`bun run destroy` tears it down)                                    |
 | `bun run dev`       | Runs the stack locally with live reload                                                              |

@@ -1,0 +1,29 @@
+{
+	"name": "@opencap/db",
+	"private": true,
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts",
+		"./D1Database": "./src/D1Database.ts"
+	},
+	"scripts": {
+		"generate": "drizzle-kit generate",
+		"test": "vitest run"
+	},
+	"dependencies": {
+		"@alchemy.run/cloudflare": "catalog:",
+		"@effect/sql-d1": "catalog:",
+		"alchemy": "catalog:",
+		"drizzle-orm": "catalog:",
+		"effect": "catalog:"
+	},
+	"devDependencies": {
+		"@alchemy.run/cloudflare-runtime": "catalog:",
+		"@cloudflare/workers-types": "catalog:",
+		"@effect/platform-node": "catalog:",
+		"@effect/vitest": "catalog:",
+		"@types/bun": "catalog:",
+		"drizzle-kit": "catalog:",
+		"vitest": "catalog:"
+	}
+}
