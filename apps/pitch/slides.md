@@ -21,6 +21,7 @@ class: oc oc-dark
 <div class="oc-abs oc-lead oc-rise" style="--i: 1; top: 330px; left: 64px; font-size: 24px">Firmenwissen für Vertriebs-Agenten, über MCP und mit Zugriffskontrolle.</div>
 <div class="oc-footer oc-rise" style="--i: 3">
 <span>OpenCap · 5. Dezember 2026</span>
+<span class="oc-display" style="color: var(--oc-sky)">AI Hackathon · START Stuttgart × Capgemini</span>
 </div>
 
 <!--
@@ -223,6 +224,10 @@ class: oc oc-dark
 <div class="oc-kicker oc-rise">Danke</div>
 <div class="oc-abs oc-hero oc-rise" style="--i: 1; top: 200px; left: 64px">Fragen?</div>
 <div class="oc-abs oc-lead oc-rise" style="--i: 2; top: 280px; left: 64px; width: 721px">Platform und Console laufen live auf Cloudflare.</div>
+<div class="oc-footer oc-rise" style="--i: 4">
+<span>OpenCap · 5. Dezember 2026</span>
+<span class="oc-display" style="color: var(--oc-sky)">AI Hackathon · START Stuttgart × Capgemini</span>
+</div>
 
 <!--
 **2:55 – 3:00**
