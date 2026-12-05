@@ -18,16 +18,15 @@ class: oc oc-dark
 <img src="/logo-white.png" alt="" style="width: 112px; height: 132px" />
 <span class="oc-hero" style="font-size: 128px; line-height: 1">OpenCap</span>
 </div>
-<div class="oc-abs oc-lead oc-rise" style="--i: 1; top: 330px; left: 64px; font-size: 24px">Unsere Angebote sind no cap: Jede Aussage hat eine Quelle.</div>
+<div class="oc-abs oc-lead oc-rise" style="--i: 1; top: 330px; left: 64px; font-size: 24px">Firmenwissen für Vertriebs-Agenten, über MCP und mit Zugriffskontrolle.</div>
 <div class="oc-footer oc-rise" style="--i: 3">
 <span>OpenCap · 5. Dezember 2026</span>
-<span class="oc-display" style="color: var(--oc-sky)">fr fr · on god</span>
 </div>
 
 <!--
-**0:20**
+**0:00 – 0:10**
 
-Kurze Frage an euch: Wer hat schon mal zehn Leute nach einer Info gefragt und elf Meinungen bekommen? *(Pause, Hände abwarten.)* Genau. Wir sind OpenCap, und bei uns gilt: no cap. Jede Aussage in unseren Angeboten hat eine Quelle.
+Wir sind OpenCap. Wir haben eine Plattform gebaut, über die ein Agent wie Claude oder OpenCode das Wissen der Firma nutzt, und zwar nur das, was die Person sehen darf.
 -->
 
 ---
@@ -66,95 +65,88 @@ class: oc
 <img src="/logo-navy.png" alt="" style="width: 58px; height: 68px" />
 <div>
 <div class="oc-solution-name">OpenCap</div>
-<div class="oc-solution-sub">Ein Satz rein. Angebot in Minuten.</div>
+<div class="oc-solution-sub">Ein Agent fragt alle Bundles, mit Quelle.</div>
 </div>
 </div>
 
 <!--
-**0:40**
+**0:10 – 0:30**
 
-So läuft es heute: Eine Ausschreibung kommt rein, und die Bid Managerin läuft zehn Leuten hinterher: SAP, Betrieb, Pricing, Kundenteam. Jeder hat eine eigene Meinung.
+Heute läuft die Bid Managerin zehn Leuten hinterher: SAP, Betrieb, Pricing, Kundenteam.
 
-[click] Das kostet Wochen und macht ineffizient. Am Ende gewinnt die lauteste Meinung, und beim Preis wird verschenkt, was drin wäre. Die Aufgabe sagt es selbst: Experten sind knapp, die Zeit ist kurz.
+[click] Das kostet Zeit, und am Ende gewinnt die lauteste Meinung statt der Fakten.
 
-[click] Mit OpenCap fragt eine Person, einmal. Und nach Minuten steht der Entwurf.
+[click] Bei uns fragt eine Person ihren Agenten. Der holt sich das Wissen aus allen Bundles, mit Quelle für jede Aussage. Am besten zeigen wir es direkt.
 -->
 
 ---
 
 ```yaml
-class: oc
+class: oc oc-dark
 ```
 
-<div class="oc-kicker oc-rise">Unsere Lösung</div>
-<div class="oc-title oc-rise" style="--i: 1">Ein Satz rein. Fertiges Angebot raus.</div>
-<div class="oc-prompt oc-rise" style="--i: 2"><span class="oc-type">„Angebot für Ferrostahl, hier ist das RfP.“</span></div>
-<div class="oc-outputs">
-<div class="oc-output oc-rise" style="--i: 10"><lucide-presentation class="oc-icon" />A · Angebot für den Kunden</div>
-<div class="oc-output oc-rise" style="--i: 11"><lucide-lock class="oc-icon" />B · Sicher: nur berechtigte Bundles</div>
-<div class="oc-output oc-rise" style="--i: 12"><lucide-link class="oc-icon" />C · Quelle für jede Aussage</div>
+<div class="oc-kicker oc-rise oc-live"><span class="oc-live-dot"></span>Live-Demo</div>
+<div class="oc-abs oc-hero oc-rise" style="--i: 1; top: 132px; right: 64px; left: 64px; font-size: 46px; line-height: 1.12; text-align: center">„Hallo Claude, erstelle ein Angebot für Ferrostahl.“</div>
+<div class="oc-abs oc-rise" style="--i: 2; top: 256px; right: 64px; left: 64px; color: var(--oc-mist); font-size: 16px; text-align: center">Delphine Achterberg · Bid Managerin · Team Ferrostahl</div>
+<div class="oc-watch">
+<div class="oc-watch-card oc-rise" style="--i: 6"><lucide-bot class="oc-icon" /><div class="oc-watch-title">Agent wählt die Bundles</div><div class="oc-watch-text">Sucht passend zum RfP, Delphine bestätigt nur</div></div>
+<div class="oc-watch-card oc-rise" style="--i: 7"><lucide-link class="oc-icon" /><div class="oc-watch-title">Jede Aussage mit Quelle</div><div class="oc-watch-text">Angebot, interne Notiz und Source Map</div></div>
+<div class="oc-watch-card oc-rise" style="--i: 8"><lucide-lock class="oc-icon" /><div class="oc-watch-title">Gegenprobe</div><div class="oc-watch-text">Teodoro von AluTech fragt dasselbe: gesperrt</div></div>
 </div>
-<div class="oc-gif oc-rise" style="--i: 4"><img src="/sales-team.gif" alt="Das Vertriebsteam jubelt am Laptop" /></div>
-<div class="oc-abs oc-rise" style="--i: 5; top: 401px; left: 573px; color: var(--oc-ink); font-size: 12px">Der Vertrieb, wenn das Angebot in Minuten steht.</div>
 
 <!--
-**0:30**
+**0:30 – 1:40 (Übergang 0:10, Demo ca. 1:00)**
 
-Der Vertriebler schreibt genau einen Satz: „Angebot für Ferrostahl, hier ist das RfP.“ Heraus kommen drei Dinge:
+Delphine ist Bid Managerin bei Ferrostahl. Sie schreibt ihrem Agenten genau einen Satz. Achtet auf drei Dinge: Wer wählt das Wissen aus? Woher kommt jede Aussage? Und was passiert, wenn der Konkurrent fragt?
 
-- A, das Angebot für den Kunden.
-- B, und das ist uns wichtig: Es ist sicher, denn der Agent nutzt nur Wissen, für das man berechtigt ist.
-- C, eine Quelle für jede Aussage.
+**Demo-Ablauf (kurz halten)**
 
-Fakten statt Meinungen. *(Aufs GIF zeigen.)* Und so sieht der Vertrieb aus, wenn das Angebot in Minuten steht.
+1. Als Delphine: „Hallo Claude, erstelle ein Angebot für Ferrostahl.“ mit RfP.
+2. Der Agent ruft choose_knowledge auf und schlägt Bundles vor. Bestätigen.
+3. Im Entwurf eine Aussage mit Quelle zeigen, in der internen Notiz das Vertrauliche.
+4. Gegenprobe als Teodoro (AluTech), dieselbe Frage: gesperrt.
+
+Tipp: Teodoro vorher in einem zweiten Tab anmelden. Wenn die Zeit knapp wird, Schritt 3 weglassen.
 -->
 
 ---
 
 ```yaml
-class: oc
+class: oc oc-dark
 ```
 
-<div class="oc-kicker oc-rise">Ein Tag mit Delphine, Bid Managerin</div>
-<div class="oc-title oc-rise" style="--i: 1">„Hallo Claude, erstelle ein Angebot für Ferrostahl“</div>
-<div class="oc-questions" style="top: 170px">
-<div class="oc-card oc-question oc-rise" style="--i: 2">
-<lucide-compass class="oc-icon" />
-<div class="oc-question-title">Wo fange ich an?</div>
-<div class="oc-before" style="--i: 0">E-Mails an zehn Teams</div>
-<div class="oc-after">Entwurf am ersten Tag</div>
+<div class="oc-kicker oc-rise">Architektur</div>
+<div class="oc-title oc-rise" style="--i: 1">Ein Worker, eine Policy, jedes Tool</div>
+<div class="oc-arch">
+<div class="oc-arch-col">
+<div class="oc-node oc-rise" style="--i: 2"><lucide-bot class="oc-icon" /><div class="oc-node-title">Agent</div><div class="oc-node-text">Claude, OpenCode: MCP mit Session-Token</div></div>
+<div class="oc-node oc-rise" style="--i: 3"><lucide-layout-dashboard class="oc-icon" /><div class="oc-node-title">Console</div><div class="oc-node-text">Admin: Teams, Nutzer, Bundles, Sessions</div></div>
 </div>
-<div class="oc-card oc-question oc-rise" style="--i: 3">
-<lucide-badge-check class="oc-icon" />
-<div class="oc-question-title">Schon mal gemacht?</div>
-<div class="oc-before" style="--i: 1">Suche in Ordnern</div>
-<div class="oc-after">Referenz mit Quelle</div>
+<div class="oc-arch-arrows"><span class="oc-pop" style="--i: 4"><lucide-arrow-right class="oc-icon" /></span><span class="oc-pop" style="--i: 5"><lucide-arrow-right class="oc-icon" /></span></div>
+<div class="oc-worker oc-rise" style="--i: 6">
+<div class="oc-worker-head"><simple-icons-cloudflare class="oc-icon" />Platform · Cloudflare Worker</div>
+<div class="oc-worker-row"><lucide-plug class="oc-icon" /><div><b>/mcp</b>13 Tools und 3 Skills für den Agenten</div></div>
+<div class="oc-worker-row"><lucide-key-round class="oc-icon" /><div><b>/api</b>Admin-API mit Bearer-Sessions</div></div>
+<div class="oc-worker-row oc-worker-policy"><lucide-shield-check class="oc-icon" /><div><b>Policy</b>prüft jeden Aufruf und loggt ihn</div></div>
 </div>
-<div class="oc-card oc-question oc-rise" style="--i: 4">
-<lucide-sparkles class="oc-icon" />
-<div class="oc-question-title">Optimierte Angebote erstellen</div>
-<div class="oc-before" style="--i: 2">Alte Angebote kopieren</div>
-<div class="oc-after">Passgenau für Ferrostahl</div>
+<div class="oc-arch-arrows"><span class="oc-pop" style="--i: 8"><lucide-arrow-right class="oc-icon" /></span><span class="oc-pop" style="--i: 9"><lucide-arrow-right class="oc-icon" /></span></div>
+<div class="oc-arch-col">
+<div class="oc-node oc-rise" style="--i: 10"><lucide-database class="oc-icon" /><div class="oc-node-title">D1</div><div class="oc-node-text">Konzepte, Links, Regeln, Log, FTS5-Suche</div></div>
+<div class="oc-node oc-rise" style="--i: 11"><lucide-archive class="oc-icon" /><div class="oc-node-title">R2</div><div class="oc-node-text">Bundle-Dateien (OKF 0.2), privat</div></div>
 </div>
 </div>
-<div class="oc-abs oc-panel oc-rise" style="--i: 6; top: 350px; left: 64px; width: 832px; height: 58px">
-<lucide-message-circle class="oc-icon" />
-<div>
-<div>„Ich nutze: Ferrostahl, SAP, Operations, Commercial Models. Passt das?“</div>
-<div style="color: var(--oc-mist); font-size: 12px">Völlig autonom im Normalfall. Volle Kontrolle, wenn nötig.</div>
-</div>
+<div class="oc-tools oc-rise" style="--i: 13">
+<span class="oc-tool">search_concepts</span><span class="oc-tool">read_concept</span><span class="oc-tool">follow_links</span><span class="oc-tool">choose_knowledge</span><span class="oc-tool">access_log</span><span>und 8 weitere</span>
 </div>
 
 <!--
-**0:30**
+**1:40 – 2:15**
 
-Ein Tag mit Delphine, Bid Managerin bei Ferrostahl.
+So ist es gebaut. Der Agent spricht MCP mit unserem Platform-Worker auf Cloudflare. Er meldet sich mit einem Session-Token an, eingerichtet wird nichts. Dort gibt es 13 Tools, zum Beispiel Suche, Konzept lesen und Links folgen, dazu drei Skills, die der Agent direkt über MCP lädt: Bundles auswählen, Strategie empfehlen, RfP beantworten.
 
-- Wo fange ich an? Statt E-Mails an zehn Teams hat sie am ersten Tag einen Entwurf.
-- Haben wir das schon mal gemacht? Statt in Ordnern zu suchen, bekommt sie die passende Referenz mit Quelle.
-- Und statt alte Angebote zu kopieren, bekommt sie eines, das passgenau auf Ferrostahl zugeschnitten ist.
+Admins verwalten Teams, Nutzer und Bundles in der Console über dieselbe API.
 
-Einrichten muss sie nichts. Der Agent sagt nur: „Ich nutze Ferrostahl, SAP, Operations, Commercial Models. Passt das?“ Völlig autonom im Normalfall, volle Kontrolle, wenn nötig.
+Wichtig ist die Mitte: Jeder Tool-Aufruf geht durch die Policy, bevor irgendetwas aus D1 oder R2 kommt. Konzepte, Links und Volltextsuche liegen in D1, die Bundle-Dateien privat in R2.
 -->
 
 ---
@@ -164,7 +156,7 @@ class: oc
 ```
 
 <div class="oc-kicker oc-rise">Berechtigungen</div>
-<div class="oc-title oc-rise" style="--i: 1">Ein Ausweis statt ein Filter</div>
+<div class="oc-title oc-rise" style="--i: 1">Policy als Daten, geprüft im Tool</div>
 <div class="oc-grid oc-rise" style="--i: 2">
 <div class="oc-head"></div>
 <div class="oc-head"><lucide-server class="oc-icon" />Ferrostahl</div>
@@ -185,39 +177,28 @@ class: oc
 </div>
 
 <!--
-**0:30**
+**2:15 – 2:35**
 
-Jetzt die heikle Frage: 3C betreut Ferrostahl und gleichzeitig den Konkurrenten AluTech. Wie verhindern wir Leaks?
+Der Kern für die harte Regel: Ferrostahl-Wissen darf nie bei AluTech landen. Die Regeln sind Daten in D1: wer, also Nutzer, Team oder Rolle, welches Bundle und welche Sensitivität, öffentlich, intern oder vertraulich. Geprüft wird im Tool, nicht im Prompt, für Suche, Lesen und Links gleich. Gesucht wird nur über erlaubte Konzepte, also verrät nicht einmal das Ranking etwas.
 
-Unsere Berechtigung funktioniert wie ein Ausweis. Er legt beim Login fest, welche Räume man betreten darf. Delphine sieht Ferrostahl komplett, von AluTech nur Öffentliches. Bei Teodoro von AluTech ist es genau umgekehrt.
-
-Dieselbe Frage: Delphine erfährt, dass sieben Stakeholder die Migration für gescheitert halten. Das landet nur in der internen Notiz, nie im Angebot.
-
-[click] Teodoro fragt dasselbe: gesperrt.
+[click] Teodoro fragt dasselbe: gesperrt, und es steht im Access-Log.
 -->
 
 ---
 
 ```yaml
-class: oc oc-dark
+class: oc
 ```
 
 <div class="oc-kicker oc-rise">Wie wir es gebaut haben</div>
-<div class="oc-title oc-rise" style="--i: 1">Architektur</div>
-<div class="oc-flow">
-<div class="oc-node oc-rise" style="--i: 2"><lucide-user class="oc-icon" /><div class="oc-node-title">Vertriebler</div><div class="oc-node-text">schreibt einen Satz und gibt das RfP</div></div>
-<div class="oc-flow-arrow oc-pop" style="--i: 3"><lucide-arrow-right class="oc-icon" /></div>
-<div class="oc-node oc-rise" style="--i: 4"><lucide-plug class="oc-icon" /><div class="oc-node-title">MCP</div><div class="oc-node-text">verbindet den Agenten mit dem Wissen</div></div>
-<div class="oc-flow-arrow oc-pop" style="--i: 5"><lucide-arrow-right class="oc-icon" /></div>
-<div class="oc-node oc-rise" style="--i: 6"><lucide-shield-check class="oc-icon" /><div class="oc-node-title">Policy</div><div class="oc-node-text">prüft bei jedem Aufruf den Ausweis und protokolliert ihn</div></div>
-<div class="oc-flow-arrow oc-pop" style="--i: 7"><lucide-arrow-right class="oc-icon" /></div>
-<div class="oc-mcps">
-<div class="oc-node oc-rise" style="--i: 8"><lucide-server class="oc-icon" />Ferrostahl</div>
-<div class="oc-node oc-rise" style="--i: 9"><lucide-server class="oc-icon" />AluTech</div>
-<div class="oc-node oc-rise" style="--i: 10"><lucide-server class="oc-icon" />Portfolio</div>
+<div class="oc-title oc-rise" style="--i: 1">Bun-Monorepo, Effect 4, Alchemy auf Cloudflare</div>
+<div class="oc-build">
+<div class="oc-card oc-build-card oc-rise" style="--i: 2"><simple-icons-effect class="oc-icon" /><div class="oc-build-title">Effect 4</div><div class="oc-build-text">Jeder Baustein ist ein Service mit typisierten Fehlern. Auch MCP-Server und HTTP-API kommen aus Effect.</div></div>
+<div class="oc-card oc-build-card oc-rise" style="--i: 3"><svg class="oc-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5" /><path d="M12 21.125 L4.0975 7.4375 L19.9025 7.4375 Z" /><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none" /></svg><div class="oc-build-title">Alchemy 2</div><div class="oc-build-text">Infrastruktur als TypeScript: ein Stack deployt D1, R2, Platform und Console, pro Stage.</div></div>
+<div class="oc-card oc-build-card oc-rise" style="--i: 4"><lucide-search class="oc-icon" /><div class="oc-build-title">Suche in D1</div><div class="oc-build-text">OKF-Bundles werden geparst, Konzepte, Links und Aliase indexiert. Volltextsuche mit FTS5 und bm25.</div></div>
+<div class="oc-card oc-build-card oc-rise" style="--i: 5"><lucide-check-check class="oc-icon" /><div class="oc-build-title">Qualität</div><div class="oc-build-text">Vitest, oxlint mit Effect-Regeln und tsgo-Typecheck. CI prüft jeden Push.</div></div>
 </div>
-</div>
-<div class="oc-stack oc-rise" style="--i: 13">
+<div class="oc-stack oc-rise" style="--i: 8; color: var(--oc-navy)">
 <simple-icons-typescript class="oc-stack-logo" role="img" aria-label="TypeScript" />
 <simple-icons-effect class="oc-stack-logo" role="img" aria-label="Effect-TS" />
 <simple-icons-bun class="oc-stack-logo" role="img" aria-label="Bun" />
@@ -228,46 +209,9 @@ class: oc oc-dark
 </div>
 
 <!--
-**0:25**
+**2:35 – 2:55**
 
-Unter der Haube ist es einfach: Der Vertriebler schreibt seinen Satz. Über MCP, den offenen Standard für Agenten-Tools, holt sich der Agent das Wissen. Bei jedem Aufruf prüft die Policy den Ausweis und protokolliert ihn, und weder Nutzer noch Agent können sie ändern. Dahinter hat jeder Kunde seinen eigenen Server. Das ist kein Filter, der hoffentlich hält, sondern eine Tür, die zu ist.
-
-Gebaut mit TypeScript und Effect auf Bun, getestet mit Vitest, mit Alchemy als Infrastruktur-Code auf Cloudflare deployt.
-
-*Optional (die Aufgabe verlangt die drei größten Schwächen):* Ehrlich gesagt: Es fehlt noch ein echtes Login mit SSO, wir sind nur so gut wie die gepflegten Bundles, und Kosten und Pricing sind noch offen.
--->
-
----
-
-```yaml
-class: oc oc-dark
-```
-
-<div class="oc-kicker oc-rise oc-live"><span class="oc-live-dot"></span>Live-Demo</div>
-<div class="oc-abs oc-hero oc-rise" style="--i: 1; top: 150px; right: 64px; left: 64px; font-size: 64px; text-align: center">Null Klicks. Volle Kontrolle.</div>
-<div class="oc-abs oc-rise" style="--i: 2; top: 238px; right: 64px; left: 64px; color: var(--oc-mist); font-size: 16px; text-align: center">Delphine Achterberg · Bid Managerin · Team Ferrostahl</div>
-<div class="oc-watch">
-<div class="oc-watch-card oc-rise" style="--i: 6"><lucide-bot class="oc-icon" /><div class="oc-watch-title">Agent wählt selbst</div><div class="oc-watch-text">Passendes Wissen zum RfP, nur bestätigen</div></div>
-<div class="oc-watch-card oc-rise" style="--i: 7"><lucide-id-card class="oc-icon" /><div class="oc-watch-title">Ausweis regelt Zugriff</div><div class="oc-watch-text">AluTech nur öffentlich</div></div>
-<div class="oc-watch-card oc-rise" style="--i: 8"><lucide-lock class="oc-icon" /><div class="oc-watch-title">Gegenprobe</div><div class="oc-watch-text">Teodoro fragt dasselbe und bekommt „gesperrt“</div></div>
-</div>
-<div class="oc-footer oc-rise" style="--i: 9">
-<span class="oc-display" style="margin-left: auto; color: var(--oc-sky)">no cap, alles live</span>
-</div>
-
-<!--
-**0:15 Übergang, danach ca. 1:30 Demo**
-
-Achtet auf drei Dinge: Wer wählt das Wissen aus? Was darf Delphine sehen? Und was passiert, wenn der Konkurrent fragt? Wir zeigen’s live.
-
-**Demo-Ablauf**
-
-1. Als Delphine anmelden. Tippen: „Angebot für Ferrostahl, hier ist das RfP.“
-2. Der Agent schlägt das Wissen vor: Ferrostahl, SAP, Operations, Commercial Models. Kurz bestätigen.
-3. A, B und C zeigen: im Angebot eine Aussage mit Quelle anklicken, in der internen Notiz das Vertrauliche zeigen.
-4. Gegenprobe: Als Teodoro (AluTech) dieselbe Frage stellen. Ergebnis: gesperrt.
-
-Tipp: Teodoro vorher in einem zweiten Browser-Tab anmelden.
+Gebaut als Bun-Monorepo in TypeScript. Jeder Baustein ist ein Effect-Service mit typisierten Fehlern, auch der MCP-Server selbst kommt aus Effect. Die ganze Infrastruktur ist ein Alchemy-Stack: D1, R2 und beide Worker, mit einem Befehl deployt. Die Bundles werden geparst und in D1 mit FTS5 durchsuchbar gemacht. Und jeder Push läuft durch Tests, Lint und Typecheck.
 -->
 
 ---
@@ -277,14 +221,11 @@ class: oc oc-dark
 ```
 
 <div class="oc-kicker oc-rise">Danke</div>
-<div class="oc-abs oc-hero oc-rise" style="--i: 1; top: 200px; left: 64px; width: 772px">Öfter gewinnen, mit dem Wissen, das schon da ist.</div>
-<div class="oc-abs oc-lead oc-rise" style="--i: 2; top: 319px; left: 64px; width: 721px">Wir ersetzen den Raum voller Experten durch eine Antwort, der alle vertrauen.</div>
-<div class="oc-footer oc-rise" style="--i: 4">
-<span style="margin-left: auto">Vielen Dank!</span>
-</div>
+<div class="oc-abs oc-hero oc-rise" style="--i: 1; top: 200px; left: 64px">Fragen?</div>
+<div class="oc-abs oc-lead oc-rise" style="--i: 2; top: 280px; left: 64px; width: 721px">Platform und Console laufen live auf Cloudflare.</div>
 
 <!--
-**0:20**
+**2:55 – 3:00**
 
-Zum Schluss: Wir helfen dem Vertrieb, öfter zu gewinnen, mit dem Wissen, das schon da ist. Wir ersetzen den Raum voller Experten durch eine Antwort, der alle vertrauen. Vielen Dank, wir freuen uns auf eure Fragen.
+Alles, was ihr gesehen habt, läuft live. Danke, wir freuen uns auf eure Fragen.
 -->
