@@ -1,80 +1,26 @@
-import {
-	AdminAuthorization,
-	Bundle,
-	BundleFile,
-	BundleFileSummary,
-	IssuedSession,
-	PlatformApi,
-	SessionAuthorization,
-	Team,
-	User,
-} from "@opencap/api";
-import { Auth, CurrentSession, type IssuedSession as IssuedSessionWithSecret } from "@opencap/auth";
-import { Db, teams, users } from "@opencap/db";
-import {
-	type BundleFileContent,
-	type BundleFileEntry,
-	type BundleRow,
-	BundleService,
-} from "@opencap/storage";
-import { asc, eq } from "drizzle-orm";
-import * as DateTime from "effect/DateTime";
+import { AdminAuthorization, PlatformApi, SessionAuthorization } from "@opencap/api";
+import { Auth, CurrentSession } from "@opencap/auth";
+import { accessLog, accessRules, Db, teams, users } from "@opencap/db";
+import { BundleService } from "@opencap/storage";
+import { and, asc, eq } from "drizzle-orm";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as Redacted from "effect/Redacted";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 import * as HttpApiError from "effect/http-api/HttpApiError";
+import { BundleAccess } from "../access/BundleAccess.ts";
 import { AdminBootstrap } from "../auth/AdminBootstrap.ts";
-
-const toTeam = (row: typeof teams.$inferSelect) =>
-	new Team({ id: row.id, name: row.name, description: row.description });
-
-const toUser = (row: typeof users.$inferSelect) =>
-	new User({
-		id: row.id,
-		name: row.name,
-		role: row.role,
-		teamId: row.teamId,
-		email: row.email,
-		isAdmin: row.isAdmin,
-		hasPassword: row.passwordHash !== null,
-	});
-
-const toBundle = (row: BundleRow) =>
-	new Bundle({
-		id: row.id,
-		group: row.group,
-		title: row.title,
-		description: row.description,
-		ownerTeam: row.ownerTeam,
-		okfVersion: row.okfVersion,
-		conceptCount: row.conceptCount,
-		sizeBytes: row.sizeBytes,
-		registeredAt: DateTime.fromDateUnsafe(row.registeredAt),
-		updatedAt: DateTime.fromDateUnsafe(row.updatedAt),
-	});
-
-const toBundleFileSummary = (entry: BundleFileEntry) =>
-	new BundleFileSummary({
-		path: entry.path,
-		sizeBytes: entry.sizeBytes,
-		etag: entry.etag,
-		updatedAt: entry.updatedAt,
-	});
-
-const toBundleFile = (file: BundleFileContent) =>
-	new BundleFile({
-		path: file.path,
-		content: file.content,
-		sizeBytes: file.sizeBytes,
-		etag: file.etag,
-		updatedAt: file.updatedAt,
-	});
-
-const toIssued = (issued: IssuedSessionWithSecret) =>
-	new IssuedSession({ token: Redacted.value(issued.token), session: issued.session });
+import {
+	toAccessLogEntry,
+	toAccessRule,
+	toBundle,
+	toBundleFile,
+	toBundleFileSummary,
+	toIssued,
+	toTeam,
+	toUser,
+} from "./convert.ts";
 
 /** Fails with an empty 404 when an update or delete matched no row. */
 const requireRow = (rows: ReadonlyArray<{ readonly id: string }>) =>
@@ -299,6 +245,69 @@ const AdminGroupLive = HttpApiBuilder.group(
 					return yield* Effect.asVoid(auth.revokeSession(params.sessionId));
 				}),
 			)
+			.handle("listAccessRules", () =>
+				db
+					.select()
+					.from(accessRules)
+					.orderBy(asc(accessRules.id))
+					.pipe(
+						Effect.map((rows) => rows.map(toAccessRule)),
+						Effect.orDie,
+					),
+			)
+			.handle(
+				"createAccessRule",
+				Effect.fn("PlatformApi.createAccessRule")(function* ({ payload }) {
+					if ((payload.subjectKind === "everyone") !== (payload.subjectId === null)) {
+						return yield* new HttpApiError.BadRequest();
+					}
+					const [row] = yield* db
+						.insert(accessRules)
+						.values({
+							subjectKind: payload.subjectKind,
+							subjectId: payload.subjectId,
+							bundlePattern: payload.bundlePattern,
+							sensitivity: payload.sensitivity,
+							effect: payload.effect,
+							permission: payload.permission ?? "read",
+							reason: payload.reason,
+						})
+						.returning()
+						.pipe(Effect.orDie);
+					return toAccessRule(row!);
+				}),
+			)
+			.handle(
+				"deleteAccessRule",
+				Effect.fn("PlatformApi.deleteAccessRule")(function* ({ params }) {
+					const rows = yield* db
+						.delete(accessRules)
+						.where(eq(accessRules.id, params.ruleId))
+						.returning({ id: accessRules.id })
+						.pipe(Effect.orDie);
+					return yield* rows.length === 0 ? notFound() : Effect.void;
+				}),
+			)
+			.handle("listAccessLog", ({ query }) =>
+				db
+					.select()
+					.from(accessLog)
+					.where(
+						and(
+							query.sessionId === undefined
+								? undefined
+								: eq(accessLog.sessionId, query.sessionId),
+							query.userId === undefined
+								? undefined
+								: eq(accessLog.userId, query.userId),
+						),
+					)
+					.orderBy(asc(accessLog.id))
+					.pipe(
+						Effect.map((rows) => rows.map(toAccessLogEntry)),
+						Effect.orDie,
+					),
+			)
 			.handle("listBundles", () =>
 				bundleService.listBundles.pipe(Effect.map((rows) => rows.map(toBundle))),
 			)
@@ -344,64 +353,73 @@ const AdminGroupLive = HttpApiBuilder.group(
 	}),
 );
 
+const notFound = () => Effect.fail(new HttpApiError.NotFound());
+const badRequest = () => Effect.fail(new HttpApiError.BadRequest());
+const forbidden = () => Effect.fail(new HttpApiError.Forbidden());
+
+/**
+ * The bundle routes for any signed-in session. They go through
+ * `BundleAccess`, so an agent token gets the same view here as over MCP.
+ */
 const BundlesGroupLive = HttpApiBuilder.group(
 	PlatformApi,
 	"bundles",
 	Effect.fn("BundlesGroupLive")(function* (handlers) {
-		const bundleService = yield* BundleService;
+		const access = yield* BundleAccess;
 		return handlers
 			.handle("list", () =>
-				bundleService.listBundles.pipe(Effect.map((rows) => rows.map(toBundle))),
-			)
-			.handle("get", ({ params }) =>
-				bundleService.getBundle(`${params.group}/${params.name}`).pipe(
-					Effect.map(toBundle),
-					Effect.catchTag("BundleNotFound", () =>
-						Effect.fail(new HttpApiError.NotFound()),
-					),
+				access.listBundles.pipe(
+					Effect.map((visible) => visible.map((entry) => toBundle(entry.row))),
 				),
 			)
+			.handle("get", ({ params }) =>
+				access
+					.getBundle(`${params.group}/${params.name}`)
+					.pipe(Effect.map(toBundle), Effect.catchTag("BundleNotFound", notFound)),
+			)
 			.handle("listFiles", ({ params }) =>
-				bundleService.listFiles(`${params.group}/${params.name}`).pipe(
+				access.listFiles(`${params.group}/${params.name}`).pipe(
 					Effect.map((files) => files.map(toBundleFileSummary)),
 					Effect.catchTags({
-						BundleNotFound: () => Effect.fail(new HttpApiError.NotFound()),
+						BundleNotFound: notFound,
 						StorageError: (error) => Effect.die(error),
 					}),
 				),
 			)
 			.handle("getFile", ({ params, query }) =>
-				bundleService.readFile(`${params.group}/${params.name}`, query.path).pipe(
+				access.readFile(`${params.group}/${params.name}`, query.path).pipe(
 					Effect.map(toBundleFile),
 					Effect.catchTags({
-						BundleNotFound: () => Effect.fail(new HttpApiError.NotFound()),
-						BundleFileNotFound: () => Effect.fail(new HttpApiError.NotFound()),
-						InvalidBundlePath: () => Effect.fail(new HttpApiError.BadRequest()),
+						BundleNotFound: notFound,
+						BundleFileNotFound: notFound,
+						InvalidBundlePath: badRequest,
 						StorageError: (error) => Effect.die(error),
 					}),
 				),
 			)
 			.handle("putFile", ({ params, query, payload }) =>
-				bundleService
+				access
 					.writeFile(`${params.group}/${params.name}`, query.path, payload.content, {
 						createOnly: payload.createOnly,
 					})
 					.pipe(
 						Effect.map(toBundleFile),
 						Effect.catchTags({
-							BundleNotFound: () => Effect.fail(new HttpApiError.NotFound()),
+							BundleNotFound: notFound,
 							BundleFileAlreadyExists: () => Effect.fail(new HttpApiError.Conflict()),
-							InvalidBundlePath: () => Effect.fail(new HttpApiError.BadRequest()),
+							InvalidBundlePath: badRequest,
+							WriteDenied: forbidden,
 							StorageError: (error) => Effect.die(error),
 						}),
 					),
 			)
 			.handle("deleteFile", ({ params, query }) =>
-				bundleService.deleteFile(`${params.group}/${params.name}`, query.path).pipe(
+				access.deleteFile(`${params.group}/${params.name}`, query.path).pipe(
 					Effect.catchTags({
-						BundleNotFound: () => Effect.fail(new HttpApiError.NotFound()),
-						BundleFileNotFound: () => Effect.fail(new HttpApiError.NotFound()),
-						InvalidBundlePath: () => Effect.fail(new HttpApiError.BadRequest()),
+						BundleNotFound: notFound,
+						BundleFileNotFound: notFound,
+						InvalidBundlePath: badRequest,
+						WriteDenied: forbidden,
 						StorageError: (error) => Effect.die(error),
 					}),
 				),
@@ -409,7 +427,7 @@ const BundlesGroupLive = HttpApiBuilder.group(
 	}),
 );
 
-/** The platform's HTTP API routes. Needs `Auth`, `Db` and `BundleService`. */
+/** The platform's HTTP API routes. Needs `Auth`, `Db`, `BundleService` and `BundleAccess`. */
 export const ApiLive = HttpApiBuilder.layer(PlatformApi).pipe(
 	Layer.provide([AuthGroupLive, AdminGroupLive, BundlesGroupLive]),
 	Layer.provide([AdminAuthorizationLive, SessionAuthorizationLive]),

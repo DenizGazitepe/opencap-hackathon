@@ -1,4 +1,6 @@
 export {
+	AccessLogEntry,
+	AccessRule,
 	AdminAuthorization,
 	AdminGroup,
 	AuthGroup,
@@ -9,7 +11,11 @@ export {
 	BundlesGroup,
 	IssuedSession,
 	PlatformApi,
+	RuleEffect,
+	RulePermission,
+	Sensitivity,
 	SessionAuthorization,
+	SubjectKind,
 	Team,
 	User,
 } from "./Api.ts";

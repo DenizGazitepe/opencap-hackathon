@@ -6,6 +6,7 @@ import * as Layer from "effect/Layer";
 import type * as Scope from "effect/Scope";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpServer from "effect/http/HttpServer";
+import { BundleAccess } from "./access/BundleAccess.ts";
 import { ApiLive } from "./api/ApiLive.ts";
 import { McpLive } from "./mcp/McpLive.ts";
 
@@ -17,7 +18,8 @@ const CorsLive = HttpRouter.cors({
 
 /** Every route of the platform: the admin API under `/api` and MCP at `/mcp`. Needs `Db` and `BundleStore`. */
 export const AppLive = Layer.mergeAll(McpLive, ApiLive, CorsLive).pipe(
-	Layer.provide(BundleService.layer),
+	Layer.provide(BundleAccess.layer),
+	Layer.provideMerge(BundleService.layer),
 	Layer.provide(Auth.layer),
 	// HttpApi asks for file and ETag services it uses only for files, which the API never serves.
 	Layer.provide(HttpServer.layerServices),

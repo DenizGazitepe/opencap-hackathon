@@ -248,6 +248,7 @@ export function seedAccessRules(): Array<AccessRule> {
 		sensitivity: AccessRule["sensitivity"],
 		effect: AccessRule["effect"],
 		reason: string,
+		permission: AccessRule["permission"] = "read",
 	): AccessRule => ({
 		id,
 		subjectKind,
@@ -255,6 +256,7 @@ export function seedAccessRules(): Array<AccessRule> {
 		bundlePattern,
 		sensitivity,
 		effect,
+		permission,
 		reason,
 		createdAt,
 	});

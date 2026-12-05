@@ -1,4 +1,5 @@
 import {
+	type AccessRule as ApiAccessRule,
 	AdminAuthorization,
 	type Bundle as ApiBundle,
 	type BundleFile as ApiBundleFile,
@@ -18,6 +19,7 @@ import * as Redacted from "effect/Redacted";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpApiClient from "effect/http-api/HttpApiClient";
 import * as HttpApiMiddleware from "effect/http-api/HttpApiMiddleware";
+import type { AccessRule } from "@/features/access/model";
 import type { Bundle, BundleFile, BundleFileSummary, BundleInput } from "@/features/bundles/model";
 import type { Team } from "@/features/teams/model";
 import type { User, UserInput } from "@/features/users/model";
@@ -74,6 +76,18 @@ const mapBundleFile = (f: ApiBundleFile): BundleFile => ({
 	sizeBytes: f.sizeBytes,
 	etag: f.etag,
 	updatedAt: DateTime.toDateUtc(f.updatedAt),
+});
+
+const mapAccessRule = (r: ApiAccessRule): AccessRule => ({
+	id: r.id,
+	subjectKind: r.subjectKind,
+	subjectId: r.subjectId,
+	bundlePattern: r.bundlePattern,
+	sensitivity: r.sensitivity,
+	effect: r.effect,
+	permission: r.permission,
+	reason: r.reason,
+	createdAt: DateTime.toDateUtc(r.createdAt),
 });
 
 const mapTeam = (t: ApiTeam): Team => ({
@@ -272,6 +286,9 @@ export function createHttpApi(baseUrl: string): ConsoleApi {
 				client.bundles.deleteFile({ params: splitBundleId(bundleId), query: { path } }),
 			).then(() => undefined),
 
-		listAccessRules: async () => [],
+		listAccessRules: () =>
+			run((client) => client.admin.listAccessRules({})).then((rows) =>
+				rows.map(mapAccessRule),
+			),
 	};
 }

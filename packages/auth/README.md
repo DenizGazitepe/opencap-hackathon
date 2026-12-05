@@ -18,7 +18,7 @@ Sessions and sign-in for the platform, built on Effect's crypto modules (`effect
 - **Bootstrap admin.** `ensureAdmin` creates an admin with a given email and password when the database has no admin at all. The platform runs it before each sign-in with `OPENCAP_ADMIN_EMAIL` and `OPENCAP_ADMIN_PASSWORD`, so a fresh database has a way in. Once any admin exists it does nothing, so renaming or deleting the bootstrap admin does not bring it back.
 - **Lifetimes.** Agent sessions last 30 days and admin sessions 12 hours by default (`Auth.layerWith` takes others). An admin can issue an agent session with a shorter lifetime.
 
-The session's `Principal` (user id, name, role, team, admin flag) is what access checks will use: the platform provides the authenticated `AuthSession` as `CurrentSession`, and the MCP tools read it from there. The agent can never choose who it acts for; identity comes only from the verified token.
+The session's `Principal` (user id, name, role, team, admin flag) is what access checks use ([access policy](../../docs/access-policy.md)): the platform provides the authenticated `AuthSession` as `CurrentSession`, and the MCP tools read it from there. The agent can never choose who it acts for; identity comes only from the verified token.
 
 ## Use it
 

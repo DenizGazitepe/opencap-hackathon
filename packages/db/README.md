@@ -17,7 +17,7 @@ The platform database: a Cloudflare D1 (SQLite) database, modelled with [Drizzle
 - `bundles`: one row per registered OKF bundle (`account/ferrostahl`, `portfolio/cloud`, ...) with description, owner, size and freshness for the picker.
 - `concepts`: one row per concept, keyed `<bundle id>/<path without .md>`, with sensitivity, tags, the full frontmatter as JSON, and the Markdown body. `index.md` and `log.md` are never stored.
 - `concept_links`, `concept_aliases`: relative links between concepts, and old paths from `aliases`.
-- `teams`, `users`, `access_rules`: the access policy as data. A rule matches a user, a team, a role (`users.role`) or everyone, a bundle pattern (`account/ferrostahl`, `portfolio/*` or `*`) and a sensitivity (or all). Access needs an allow rule and no deny rule.
+- `teams`, `users`, `access_rules`: the access policy as data. A rule matches a user, a team, a role (`users.role`) or everyone, a bundle pattern (`account/ferrostahl`, `portfolio/*` or `*`) and a sensitivity (or all), with a `permission` of `read` or `write`. Access needs an allow rule and no deny rule. See [the access policy](../../docs/access-policy.md).
 - `users` also hold sign-in data: `email`, a PHC `password_hash` and `is_admin` for admins who manage bundles, teams and users.
 - `sessions`, `session_bundles`: a signed-in session (`agent` for MCP clients, `admin` for the admin API) and the bundles it has selected. A session stores only the SHA-256 hash of its bearer token, an expiry and an optional revocation time; `@opencap/auth` issues and checks them.
 - `access_log`: one decision per tool call and concept, allowed or denied, with the rule and reason.

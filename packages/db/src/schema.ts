@@ -22,7 +22,20 @@ export type SubjectKind = (typeof subjectKinds)[number];
 export const ruleEffects = ["allow", "deny"] as const;
 export type RuleEffect = (typeof ruleEffects)[number];
 
-export const accessActions = ["list_bundles", "search", "open", "follow_link"] as const;
+/** `read` lets a subject read matching content; `write` also lets it change and delete it. */
+export const rulePermissions = ["read", "write"] as const;
+export type RulePermission = (typeof rulePermissions)[number];
+
+export const accessActions = [
+	"list_bundles",
+	"select_bundles",
+	"list_files",
+	"search",
+	"open",
+	"follow_link",
+	"write",
+	"delete",
+] as const;
 export type AccessAction = (typeof accessActions)[number];
 
 export const accessDecisions = ["allowed", "denied"] as const;
@@ -185,7 +198,8 @@ export const users = sqliteTable(
  * every user whose `users.role` equals `subjectId`, or everyone), bundles by `bundlePattern` (an exact bundle id, a prefix ending
  * in `/*`, or `*`) and one sensitivity level, or every level when null.
  * Enforcement grants access only when an allow rule matches and no deny rule
- * does.
+ * does. An allow rule with `permission` `write` also grants changing content;
+ * a deny rule with `read` takes away both, one with `write` only writing.
  */
 export const accessRules = sqliteTable(
 	"access_rules",
@@ -196,6 +210,7 @@ export const accessRules = sqliteTable(
 		bundlePattern: text("bundle_pattern").notNull().default("*"),
 		sensitivity: text("sensitivity", { enum: sensitivities }),
 		effect: text("effect", { enum: ruleEffects }).notNull(),
+		permission: text("permission", { enum: rulePermissions }).notNull().default("read"),
 		reason: text("reason").notNull(),
 		createdAt: createdAt(),
 	},
@@ -211,6 +226,7 @@ export const accessRules = sqliteTable(
 			sql`sensitivity is null or ${inList("sensitivity", sensitivities)}`,
 		),
 		check("access_rules_effect_check", inList("effect", ruleEffects)),
+		check("access_rules_permission_check", inList("permission", rulePermissions)),
 	],
 );
 

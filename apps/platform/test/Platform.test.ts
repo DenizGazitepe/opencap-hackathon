@@ -1,5 +1,13 @@
 import { assert, layer } from "@effect/vitest";
-import { Bundle, BundleFile, BundleFileSummary, IssuedSession, User } from "@opencap/api";
+import {
+	AccessLogEntry,
+	AccessRule,
+	Bundle,
+	BundleFile,
+	BundleFileSummary,
+	IssuedSession,
+	User,
+} from "@opencap/api";
 import { AuthSession } from "@opencap/auth";
 import { bundles, concepts, Db } from "@opencap/db";
 import { DbTest, LocalD1 } from "@opencap/db/testing";
@@ -18,6 +26,7 @@ import * as HttpEffect from "effect/http/HttpEffect";
 import draftRfpResponse from "../skills/draft-rfp-response/SKILL.md?raw";
 import recommendBidStrategy from "../skills/recommend-bid-strategy/SKILL.md?raw";
 import selectKnowledgeBundles from "../skills/select-knowledge-bundles/SKILL.md?raw";
+import examplePersonas from "../scripts/example-personas.json" with { type: "json" };
 import { makeFetch } from "../src/App.ts";
 
 const origin = "http://platform.test";
@@ -180,6 +189,97 @@ const seedExamples = Effect.fnUntraced(function* (adminToken: string) {
 	return { delphine, teodoro };
 });
 
+/** The example access policy of `example-personas.json`, created through the admin API. */
+const seedPolicy = Effect.fnUntraced(function* (adminToken: string) {
+	for (const rule of examplePersonas.accessRules) {
+		yield* send(
+			request("POST", "/api/admin/access-rules").pipe(HttpClientRequest.bodyJsonUnsafe(rule)),
+			adminToken,
+		).pipe(Effect.flatMap(decode(AccessRule)));
+	}
+});
+
+/** Registers a bundle and uploads its files as the admin. */
+const seedBundle = Effect.fnUntraced(function* (
+	adminToken: string,
+	bundleId: string,
+	ownerTeam: string | null,
+	files: Record<string, string>,
+) {
+	assert.strictEqual(
+		yield* status(
+			request("PUT", `/api/admin/bundles/${bundleId}`).pipe(
+				HttpClientRequest.bodyJsonUnsafe({
+					title: bundleId,
+					description: `Test bundle ${bundleId}`,
+					ownerTeam,
+				}),
+			),
+			adminToken,
+		),
+		200,
+	);
+	for (const [path, content] of Object.entries(files)) {
+		assert.strictEqual(
+			yield* status(
+				request(
+					"PUT",
+					`/api/bundles/${bundleId}/file?path=${encodeURIComponent(path)}`,
+				).pipe(HttpClientRequest.bodyJsonUnsafe({ content })),
+				adminToken,
+			),
+			200,
+		);
+	}
+});
+
+const concept = (title: string, sensitivity: string, body: string) =>
+	`---\ntitle: ${title}\nsensitivity: ${sensitivity}\n---\n\n${body}\n`;
+
+/** Calls MCP tools by name as the session of `token`. */
+const mcpTools = Effect.fnUntraced(function* (token: string) {
+	const client = yield* mcpClient(token);
+	const tools = yield* client.listTools();
+	return (name: string, args: Record<string, string | ReadonlyArray<string>> = {}) => {
+		const tool = tools.find((candidate) => candidate.name === name);
+		assert.isDefined(tool, name);
+		return client.callTool({ tool, arguments: args });
+	};
+});
+
+type ToolResult = Effect.Success<ReturnType<Effect.Success<ReturnType<typeof mcpTools>>>>;
+
+/** The text blocks of a tool result. */
+const resultText = (result: ToolResult) =>
+	result.content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("\n");
+
+/** The structured result of a successful tool call. */
+const toolOk =
+	<S extends Schema.Constraint>(schema: S) =>
+	(result: ToolResult) => {
+		assert.notStrictEqual(result.isError, true, resultText(result));
+		return Schema.decodeUnknownEffect(Schema.toCodecJson(schema))(
+			result.structuredContent,
+		).pipe(Effect.orDie);
+	};
+
+/** The text of a failed tool call. */
+const toolError = (result: ToolResult) => {
+	assert.isTrue(result.isError, "expected the tool call to fail");
+	return resultText(result);
+};
+
+const EligibleBundles = Schema.Struct({
+	bundles: Schema.Array(
+		Schema.Struct({
+			bundle: Bundle,
+			selected: Schema.Boolean,
+			readableSensitivities: Schema.Array(Schema.String),
+			writable: Schema.Boolean,
+		}),
+	),
+});
+
 layer(TestLayer, { timeout: 60_000 })("Platform", (it) => {
 	it.effect("MCP rejects requests without a valid agent session token", () =>
 		Effect.gen(function* () {
@@ -217,6 +317,7 @@ layer(TestLayer, { timeout: 60_000 })("Platform", (it) => {
 					"list_bundle_files",
 					"list_bundles",
 					"read_bundle_file",
+					"select_bundles",
 					"whoami",
 					"write_bundle_file",
 				]);
@@ -432,41 +533,43 @@ layer(TestLayer, { timeout: 60_000 })("Platform", (it) => {
 			const db = yield* Db;
 			const adminToken = yield* login();
 			const sessions = yield* seedExamples(adminToken);
+			yield* seedPolicy(adminToken);
 
 			// Create a bundle via Admin HTTP API.
 			const created = yield* send(
-				request("PUT", "/api/admin/bundles/portfolio/cloud").pipe(
+				request("PUT", "/api/admin/bundles/account/ferrostahl").pipe(
 					HttpClientRequest.bodyJsonUnsafe({
-						title: "3C.Cloud",
-						description: "Cloud portfolio",
+						title: "Ferrostahl",
+						description: "What 3C knows about Ferrostahl",
 						ownerTeam: "ferrostahl",
 					}),
 				),
 				adminToken,
 			).pipe(Effect.flatMap(decode(Bundle)));
-			assert.strictEqual(created.id, "portfolio/cloud");
+			assert.strictEqual(created.id, "account/ferrostahl");
 
 			// Upload a file via HTTP API with createOnly, then verify duplicate create returns 409.
+			const fileUrl = "/api/bundles/account/ferrostahl/file?path=systems%2Fsap-landscape.md";
 			const uploaded = yield* send(
-				request(
-					"PUT",
-					"/api/bundles/portfolio/cloud/file?path=items%2Flanding-zone.md",
-				).pipe(
+				request("PUT", fileUrl).pipe(
 					HttpClientRequest.bodyJsonUnsafe({
-						content: `---\ntitle: Landing Zone\nsensitivity: internal\ntags: [cloud]\n---\n\nInitial content.\n`,
+						content: concept("SAP landscape", "internal", "Initial content."),
 						createOnly: true,
 					}),
 				),
 				adminToken,
 			).pipe(Effect.flatMap(decode(BundleFile)));
-			assert.strictEqual(uploaded.path, "items/landing-zone.md");
+			assert.strictEqual(uploaded.path, "systems/sap-landscape.md");
+
+			// The MCP agent selects the bundle for its session first.
+			const call = yield* mcpTools(sessions.delphine.token);
+			yield* call("select_bundles", { bundleIds: ["account/ferrostahl"] }).pipe(
+				Effect.flatMap(toolOk(Schema.Struct({ selected: Schema.Array(Schema.String) }))),
+			);
 
 			assert.strictEqual(
 				yield* status(
-					request(
-						"PUT",
-						"/api/bundles/portfolio/cloud/file?path=items%2Flanding-zone.md",
-					).pipe(
+					request("PUT", fileUrl).pipe(
 						HttpClientRequest.bodyJsonUnsafe({
 							content: "duplicate",
 							createOnly: true,
@@ -477,111 +580,398 @@ layer(TestLayer, { timeout: 60_000 })("Platform", (it) => {
 				409,
 			);
 
-			// Signed-in agent sessions can read/write bundle files over HTTP; anonymous gets 401.
+			// The agent session reads its selected bundle over HTTP; anonymous gets 401.
 			assert.strictEqual(
-				yield* status(
-					request(
-						"GET",
-						"/api/bundles/portfolio/cloud/file?path=items%2Flanding-zone.md",
-					),
-					sessions.delphine.token,
-				),
+				yield* status(request("GET", fileUrl), sessions.delphine.token),
 				200,
 			);
-			assert.strictEqual(
-				yield* status(
-					request(
-						"GET",
-						"/api/bundles/portfolio/cloud/file?path=items%2Flanding-zone.md",
-					),
-				),
-				401,
-			);
+			assert.strictEqual(yield* status(request("GET", fileUrl)), 401);
 
 			// Path traversal is rejected with 400.
 			assert.strictEqual(
 				yield* status(
-					request("GET", "/api/bundles/portfolio/cloud/file?path=..%2Fsecret.md"),
+					request("GET", "/api/bundles/account/ferrostahl/file?path=..%2Fsecret.md"),
 					adminToken,
 				),
 				400,
 			);
 
-			// MCP agent lists bundles, lists files, reads the file, and writes an update.
-			const client = yield* mcpClient(sessions.delphine.token);
-			const tools = yield* client.listTools();
-			const toolByName = (name: string) => {
-				const found = tools.find((tool) => tool.name === name);
-				assert.isDefined(found);
-				return found;
-			};
-
-			const listedBundles = yield* client.callTool({
-				tool: toolByName("list_bundles"),
-				arguments: {},
-			});
-			const decodedBundles = yield* Schema.decodeUnknownEffect(
-				Schema.toCodecJson(Schema.Struct({ bundles: Schema.Array(Bundle) })),
-			)(listedBundles.structuredContent);
+			// MCP agent lists bundles, reads the file, and writes an update.
+			const listed = yield* call("list_bundles").pipe(
+				Effect.flatMap(toolOk(EligibleBundles)),
+			);
 			assert.deepStrictEqual(
-				decodedBundles.bundles.map((bundle) => bundle.id),
-				["portfolio/cloud"],
+				listed.bundles.map((entry) => [entry.bundle.id, entry.selected, entry.writable]),
+				[["account/ferrostahl", true, true]],
 			);
 
-			const readResult = yield* client.callTool({
-				tool: toolByName("read_bundle_file"),
-				arguments: { bundleId: "portfolio/cloud", path: "items/landing-zone.md" },
-			});
-			const readFile = yield* Schema.decodeUnknownEffect(Schema.toCodecJson(BundleFile))(
-				readResult.structuredContent,
-			);
+			const readFile = yield* call("read_bundle_file", {
+				bundleId: "account/ferrostahl",
+				path: "systems/sap-landscape.md",
+			}).pipe(Effect.flatMap(toolOk(BundleFile)));
 			assert.include(readFile.content, "Initial content.");
 
-			yield* client.callTool({
-				tool: toolByName("write_bundle_file"),
-				arguments: {
-					bundleId: "portfolio/cloud",
-					path: "items/landing-zone.md",
-					content: `---\ntitle: Landing Zone v2\nsensitivity: public\ntags: [cloud, v2]\n---\n\nUpdated via MCP.\n`,
-				},
-			});
+			yield* call("write_bundle_file", {
+				bundleId: "account/ferrostahl",
+				path: "systems/sap-landscape.md",
+				content: concept("SAP landscape v2", "confidential", "Updated via MCP."),
+			}).pipe(Effect.flatMap(toolOk(BundleFile)));
 
 			// HTTP API sees the MCP edit immediately (using an agent session token).
-			const afterMcpEdit = yield* send(
-				request("GET", "/api/bundles/portfolio/cloud/file?path=items%2Flanding-zone.md"),
-				sessions.delphine.token,
-			).pipe(Effect.flatMap(decode(BundleFile)));
+			const afterMcpEdit = yield* send(request("GET", fileUrl), sessions.delphine.token).pipe(
+				Effect.flatMap(decode(BundleFile)),
+			);
 			assert.include(afterMcpEdit.content, "Updated via MCP.");
 
 			const files = yield* send(
-				request("GET", "/api/bundles/portfolio/cloud/files"),
+				request("GET", "/api/bundles/account/ferrostahl/files"),
 				sessions.delphine.token,
 			).pipe(Effect.flatMap(decode(Schema.Array(BundleFileSummary))));
 			assert.deepStrictEqual(
 				files.map((file) => file.path),
-				["items/landing-zone.md"],
+				["systems/sap-landscape.md"],
 			);
 
 			// D1 concept row was updated in sync.
 			const indexed = yield* db.select().from(concepts);
 			assert.strictEqual(indexed.length, 1);
-			assert.strictEqual(indexed[0]?.title, "Landing Zone v2");
-			assert.strictEqual(indexed[0]?.sensitivity, "public");
+			assert.strictEqual(indexed[0]?.title, "SAP landscape v2");
+			assert.strictEqual(indexed[0]?.sensitivity, "confidential");
 
 			// Delete via MCP and confirm 404 via HTTP API.
-			yield* client.callTool({
-				tool: toolByName("delete_bundle_file"),
-				arguments: { bundleId: "portfolio/cloud", path: "items/landing-zone.md" },
-			});
+			yield* call("delete_bundle_file", {
+				bundleId: "account/ferrostahl",
+				path: "systems/sap-landscape.md",
+			}).pipe(Effect.flatMap(toolOk(Schema.Struct({ deleted: Schema.Boolean }))));
+			assert.strictEqual(
+				yield* status(request("GET", fileUrl), sessions.delphine.token),
+				404,
+			);
+		}).pipe(Effect.scoped),
+	);
+});
+
+/** Ferrostahl and AluTech bundles with one file per sensitivity, and the example policy. */
+const seedAccounts = Effect.fnUntraced(function* () {
+	const adminToken = yield* login();
+	const sessions = yield* seedExamples(adminToken);
+	yield* seedPolicy(adminToken);
+	for (const [account, team] of [
+		["account/ferrostahl", "ferrostahl"],
+		["account/alutech", "alutech"],
+	] as const) {
+		yield* seedBundle(adminToken, account, team, {
+			"index.md": `# ${account}\n\n- [Risks](commercial/risks.md): Price pressure on the ${team} renewal\n`,
+			"profile/company-profile.md": concept("Company profile", "public", `${team} profile.`),
+			"systems/sap-landscape.md": concept("SAP landscape", "internal", `${team} systems.`),
+			"commercial/risks.md": concept("Risks", "confidential", `${team} SECRET margin.`),
+		});
+	}
+	yield* seedBundle(adminToken, "portfolio/cloud", null, {
+		"items/landing-zone.md": concept("Landing zone", "internal", "Cloud landing zone."),
+	});
+	return { adminToken, ...sessions };
+});
+
+layer(TestLayer, { timeout: 60_000 })("Platform access", (it) => {
+	it.effect("agents see the bundles the policy allows and read only selected ones", () =>
+		Effect.gen(function* () {
+			const { teodoro } = yield* seedAccounts();
+			const call = yield* mcpTools(teodoro.token);
+
+			const listed = yield* call("list_bundles").pipe(
+				Effect.flatMap(toolOk(EligibleBundles)),
+			);
+			assert.deepStrictEqual(
+				listed.bundles.map((entry) => [
+					entry.bundle.id,
+					entry.readableSensitivities.join(","),
+					entry.writable,
+					entry.selected,
+				]),
+				[
+					["account/alutech", "public,internal,confidential", true, false],
+					["account/ferrostahl", "public", false, false],
+					["portfolio/cloud", "public,internal,confidential", false, false],
+				],
+			);
+
+			// Nothing is readable before it is selected.
+			const read = (bundleId: string, path: string) =>
+				call("read_bundle_file", { bundleId, path });
+			assert.include(
+				toolError(yield* read("portfolio/cloud", "items/landing-zone.md")),
+				"Bundle not found or not selected: portfolio/cloud",
+			);
+
+			yield* call("select_bundles", { bundleIds: ["portfolio/cloud"] });
+			const landingZone = yield* read("portfolio/cloud", "items/landing-zone.md").pipe(
+				Effect.flatMap(toolOk(BundleFile)),
+			);
+			assert.include(landingZone.content, "Cloud landing zone.");
+
+			// A new selection replaces the old one from the next call on.
+			yield* call("select_bundles", { bundleIds: ["account/alutech"] });
+			assert.include(
+				toolError(yield* read("portfolio/cloud", "items/landing-zone.md")),
+				"not selected",
+			);
+			const ownRisks = yield* read("account/alutech", "commercial/risks.md").pipe(
+				Effect.flatMap(toolOk(BundleFile)),
+			);
+			assert.include(ownRisks.content, "alutech SECRET margin.");
+
+			// A bundle that is not visible cannot be selected, and looks like a missing one.
+			const unknown = toolError(
+				yield* call("select_bundles", { bundleIds: ["account/no-such-customer"] }),
+			);
+			assert.include(unknown, "Bundle not found or not selected: account/no-such-customer");
+		}).pipe(Effect.scoped),
+	);
+
+	it.effect("a competitor's team never gets confidential or internal account content", () =>
+		Effect.gen(function* () {
+			const { teodoro } = yield* seedAccounts();
+			const call = yield* mcpTools(teodoro.token);
+			yield* call("select_bundles", { bundleIds: ["account/ferrostahl"] });
+
+			const files = yield* call("list_bundle_files", { bundleId: "account/ferrostahl" }).pipe(
+				Effect.flatMap(
+					toolOk(
+						Schema.Struct({
+							bundleId: Schema.String,
+							files: Schema.Array(BundleFileSummary),
+						}),
+					),
+				),
+			);
+			assert.deepStrictEqual(
+				files.files.map((file) => file.path),
+				["profile/company-profile.md"],
+			);
+
+			const read = (path: string) =>
+				call("read_bundle_file", { bundleId: "account/ferrostahl", path });
+			const profile = yield* read("profile/company-profile.md").pipe(
+				Effect.flatMap(toolOk(BundleFile)),
+			);
+			assert.include(profile.content, "ferrostahl profile.");
+
+			// Hidden files fail exactly like files that do not exist, and leak nothing.
+			for (const path of ["commercial/risks.md", "systems/sap-landscape.md", "index.md"]) {
+				const denied = toolError(yield* read(path));
+				const missing = toolError(yield* read(path.replace(/\.md$/, "-missing.md")));
+				assert.strictEqual(
+					denied,
+					missing.replace(path.replace(/\.md$/, "-missing.md"), path),
+				);
+				assert.notInclude(denied, "SECRET");
+				assert.notInclude(denied, "Price pressure");
+			}
+
+			// The same token gets the same answers from the HTTP routes.
+			const http = (path: string) =>
+				status(
+					request(
+						"GET",
+						`/api/bundles/account/ferrostahl/file?path=${encodeURIComponent(path)}`,
+					),
+					teodoro.token,
+				);
+			assert.strictEqual(yield* http("profile/company-profile.md"), 200);
+			assert.strictEqual(yield* http("commercial/risks.md"), 404);
+			assert.strictEqual(yield* http("index.md"), 404);
+			const listedOverHttp = yield* send(
+				request("GET", "/api/bundles/account/ferrostahl/files"),
+				teodoro.token,
+			);
+			const listedText = yield* Effect.orDie(listedOverHttp.text);
+			assert.notInclude(listedText, "risks");
+			assert.notInclude(listedText, "sap-landscape");
+
+			// No write path either, over MCP or HTTP.
+			const write = toolError(
+				yield* call("write_bundle_file", {
+					bundleId: "account/ferrostahl",
+					path: "commercial/risks.md",
+					content: concept("Risks", "public", "overwritten"),
+				}),
+			);
+			assert.include(write, "Not allowed to change account/ferrostahl");
 			assert.strictEqual(
 				yield* status(
 					request(
-						"GET",
-						"/api/bundles/portfolio/cloud/file?path=items%2Flanding-zone.md",
-					),
-					sessions.delphine.token,
+						"PUT",
+						"/api/bundles/account/ferrostahl/file?path=commercial%2Frisks.md",
+					).pipe(HttpClientRequest.bodyJsonUnsafe({ content: "overwritten" })),
+					teodoro.token,
 				),
-				404,
+				403,
+			);
+			assert.strictEqual(
+				yield* status(
+					request(
+						"DELETE",
+						"/api/bundles/account/ferrostahl/file?path=commercial%2Frisks.md",
+					),
+					teodoro.token,
+				),
+				403,
+			);
+		}).pipe(Effect.scoped),
+	);
+
+	it.effect("owner teams edit their bundle but cannot lower a concept's sensitivity", () =>
+		Effect.gen(function* () {
+			const { adminToken, delphine } = yield* seedAccounts();
+			const call = yield* mcpTools(delphine.token);
+			yield* call("select_bundles", { bundleIds: ["account/ferrostahl", "portfolio/cloud"] });
+
+			// The owner team sees everything, including the reserved index.
+			const index = yield* call("read_bundle_file", {
+				bundleId: "account/ferrostahl",
+				path: "index.md",
+			}).pipe(Effect.flatMap(toolOk(BundleFile)));
+			assert.include(index.content, "Price pressure");
+
+			const downgrade = toolError(
+				yield* call("write_bundle_file", {
+					bundleId: "account/ferrostahl",
+					path: "commercial/risks.md",
+					content: concept("Risks", "public", "Now public?"),
+				}),
+			);
+			assert.include(downgrade, "may not lower a concept's sensitivity");
+			// Without a sensitivity, a concept counts as confidential, which is not lower.
+			yield* call("write_bundle_file", {
+				bundleId: "account/ferrostahl",
+				path: "commercial/risks.md",
+				content: "# Risks\n\nRevised.\n",
+			}).pipe(Effect.flatMap(toolOk(BundleFile)));
+
+			// Portfolios are readable, but only their owner team changes them.
+			const portfolioWrite = toolError(
+				yield* call("write_bundle_file", {
+					bundleId: "portfolio/cloud",
+					path: "items/landing-zone.md",
+					content: concept("Landing zone", "internal", "Edited."),
+				}),
+			);
+			assert.include(portfolioWrite, "Not allowed to change portfolio/cloud");
+
+			// The admin still manages every bundle through the console routes.
+			assert.strictEqual(
+				yield* status(
+					request(
+						"PUT",
+						"/api/bundles/portfolio/cloud/file?path=items%2Flanding-zone.md",
+					).pipe(
+						HttpClientRequest.bodyJsonUnsafe({
+							content: concept("Landing zone", "public", "Edited by admin."),
+						}),
+					),
+					adminToken,
+				),
+				200,
+			);
+		}).pipe(Effect.scoped),
+	);
+
+	it.effect("the access log records each decision with its rule and reason", () =>
+		Effect.gen(function* () {
+			const { adminToken, teodoro } = yield* seedAccounts();
+			const call = yield* mcpTools(teodoro.token);
+			yield* call("select_bundles", { bundleIds: ["account/ferrostahl"] });
+			yield* call("read_bundle_file", {
+				bundleId: "account/ferrostahl",
+				path: "profile/company-profile.md",
+			});
+			yield* call("read_bundle_file", {
+				bundleId: "account/ferrostahl",
+				path: "commercial/risks.md",
+			});
+
+			const logUrl = `/api/admin/access-log?sessionId=${teodoro.session.sessionId}`;
+			assert.strictEqual(yield* status(request("GET", logUrl), teodoro.token), 401);
+			const entries = yield* send(request("GET", logUrl), adminToken).pipe(
+				Effect.flatMap(decode(Schema.Array(AccessLogEntry))),
+			);
+			const opens = entries.filter((entry) => entry.action === "open");
+			assert.deepStrictEqual(
+				opens.map((entry) => [entry.conceptId, entry.decision]),
+				[
+					["account/ferrostahl/profile/company-profile", "allowed"],
+					["account/ferrostahl/commercial/risks", "denied"],
+				],
+			);
+			const rules = yield* send(request("GET", "/api/admin/access-rules"), adminToken).pipe(
+				Effect.flatMap(decode(Schema.Array(AccessRule))),
+			);
+			const denyRule = rules.find(
+				(rule) =>
+					rule.effect === "deny" &&
+					rule.subjectId === "alutech" &&
+					rule.bundlePattern === "account/ferrostahl",
+			);
+			assert.isDefined(denyRule);
+			assert.strictEqual(opens[1]?.ruleId, denyRule.id);
+			assert.strictEqual(opens[1]?.reason, denyRule.reason);
+			assert.isTrue(entries.every((entry) => entry.userId === "teodoro-landvik"));
+		}).pipe(Effect.scoped),
+	);
+
+	it.effect("admins change the policy as data, and it applies on the next call", () =>
+		Effect.gen(function* () {
+			const { adminToken, delphine } = yield* seedAccounts();
+			const call = yield* mcpTools(delphine.token);
+			yield* call("select_bundles", { bundleIds: ["account/alutech"] });
+			const read = call("read_bundle_file", {
+				bundleId: "account/alutech",
+				path: "systems/sap-landscape.md",
+			});
+			toolError(yield* read);
+
+			const granted = yield* send(
+				request("POST", "/api/admin/access-rules").pipe(
+					HttpClientRequest.bodyJsonUnsafe({
+						subjectKind: "user",
+						subjectId: "delphine-achterberg",
+						bundlePattern: "account/alutech",
+						sensitivity: "internal",
+						effect: "allow",
+						reason: "Temporary joint bid",
+					}),
+				),
+				adminToken,
+			).pipe(Effect.flatMap(decode(AccessRule)));
+			assert.strictEqual(granted.permission, "read");
+			yield* read.pipe(Effect.flatMap(toolOk(BundleFile)));
+
+			assert.strictEqual(
+				yield* status(
+					request("DELETE", `/api/admin/access-rules/${granted.id}`),
+					adminToken,
+				),
+				204,
+			);
+			toolError(yield* read);
+
+			// A rule for everyone takes no subject id, and every other rule needs one.
+			assert.strictEqual(
+				yield* status(
+					request("POST", "/api/admin/access-rules").pipe(
+						HttpClientRequest.bodyJsonUnsafe({
+							subjectKind: "everyone",
+							subjectId: "someone",
+							bundlePattern: "*",
+							sensitivity: null,
+							effect: "allow",
+							reason: "Invalid",
+						}),
+					),
+					adminToken,
+				),
+				400,
 			);
 		}).pipe(Effect.scoped),
 	);
