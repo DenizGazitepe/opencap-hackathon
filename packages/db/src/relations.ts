@@ -68,11 +68,7 @@ export const relations = defineRelations(schema, (r) => ({
 		}),
 	},
 	accessLog: {
-		session: r.one.sessions({
-			from: r.accessLog.sessionId,
-			to: r.sessions.id,
-			optional: false,
-		}),
+		session: r.one.sessions({ from: r.accessLog.sessionId, to: r.sessions.id }),
 		rule: r.one.accessRules({ from: r.accessLog.ruleId, to: r.accessRules.id }),
 	},
 }));
