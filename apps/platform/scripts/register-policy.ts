@@ -13,6 +13,7 @@ import * as Config from "effect/Config";
 import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
 import * as Redacted from "effect/Redacted";
+import * as Schedule from "effect/Schedule";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
@@ -35,6 +36,15 @@ const main = Effect.gen(function* () {
 	const http = (yield* HttpClient.HttpClient).pipe(
 		HttpClient.mapRequest(HttpClientRequest.prependUrl(baseUrl)),
 		HttpClient.filterStatusOk,
+		// Workers Free stops requests over its CPU allowance (503, error 1102) until the
+		// burst budget recovers, which can take a minute; back off for up to ~3 minutes.
+		HttpClient.retryTransient({
+			schedule: Schedule.min([
+				Schedule.exponential("1 second"),
+				Schedule.spaced("20 seconds"),
+			]),
+			times: 12,
+		}),
 	);
 	const admin = yield* HttpClientRequest.post("/api/auth/login").pipe(
 		HttpClientRequest.bodyJsonUnsafe({ email, password: Redacted.value(password) }),
