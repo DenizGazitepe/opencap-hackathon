@@ -9,24 +9,21 @@ fonts:
     sans: Inter Variable
     serif: Space Grotesk Variable
     provider: none
+transition: stack-in | stack-out
 layout: default
 class: oc oc-dark
 ---
 
-<div class="oc-kicker">AI Hackathon · START Stuttgart × Capgemini · Case 1</div>
-<div class="oc-hero" style="top: 224px">
-<div class="oc-hero-title">Proposal Intelligence</div>
-<div class="oc-hero-sub">Vom Raum voller Experten zu einer Antwort, der alle vertrauen.</div>
+<div class="oc-abs oc-hero oc-rise" style="top: 219px; left: 64px">Proposal Intelligence</div>
+<div class="oc-abs oc-lead oc-rise" style="--i: 1; top: 291px; left: 64px">Unsere Angebote sind no cap: Jede Aussage hat eine Quelle.</div>
+<div class="oc-footer oc-rise" style="--i: 3">
+<span>OpenCap · 5. Dezember 2026</span>
+<span class="oc-display" style="color: var(--oc-sky)">fr fr · on god</span>
 </div>
-<div class="oc-chips" style="position: absolute; top: 456px; left: 65px">
-<span class="oc-chip">Wissens-Bundles</span>
-<span class="oc-chip">Agenten-Skills</span>
-<span class="oc-chip">Zugriffsschutz ab Werk</span>
-</div>
-<div class="oc-footer">
-<span>OpenCap</span>
-<span>5. Dezember 2026</span>
-</div>
+
+<!--
+Kurze Frage an euch: Wer hat schon mal zehn Leute nach einer Info gefragt und elf Meinungen bekommen? (Pause, Hände abwarten.) Genau. Wir sind OpenCap, und bei uns gilt: no cap. Kein Gerede, jede Aussage mit Quelle, fr fr.
+-->
 
 ---
 
@@ -34,26 +31,38 @@ class: oc oc-dark
 class: oc
 ```
 
-<div class="oc-kicker">Das Problem</div>
-<div class="oc-title">Zu viele Köche, zu wenig Zeit</div>
-<div class="oc-cols" style="margin-top: 37px">
-<div class="oc-card">
-<div class="oc-stat">Wochen</div>
-<div class="oc-card-title">Zu wenig Zeit</div>
-<div class="oc-card-body">Die Ausschreibung hat eine harte Frist. Bid Manager jagen knappen Experten hinterher, Meeting für&nbsp;Meeting.</div>
+<div class="oc-kicker oc-rise">Das Problem</div>
+<div class="oc-title oc-rise" style="--i: 1">Zehn Leute fragen oder einmal fragen?</div>
+<div class="oc-row-label" style="top: 166px">Heute</div>
+<div class="oc-crowd">
+<span class="oc-pop" style="--i: 0"><lucide-user class="oc-icon" /></span>
+<span class="oc-pop" style="--i: 1"><lucide-user class="oc-icon" /></span>
+<span class="oc-pop" style="--i: 2"><lucide-user class="oc-icon" /></span>
+<span class="oc-pop" style="--i: 3"><lucide-user class="oc-icon" /></span>
+<span class="oc-pop" style="--i: 4"><lucide-user class="oc-icon" /></span>
+<span class="oc-pop" style="--i: 5"><lucide-user class="oc-icon" /></span>
+<span class="oc-pop" style="--i: 6"><lucide-user class="oc-icon" /></span>
+<span class="oc-pop" style="--i: 7"><lucide-user class="oc-icon" /></span>
+<span class="oc-pop" style="--i: 8"><lucide-user class="oc-icon" /></span>
+<span class="oc-pop" style="--i: 9"><lucide-user class="oc-icon" /></span>
 </div>
-<div class="oc-card">
-<div class="oc-stat">10+</div>
-<div class="oc-card-title">Kein gemeinsamer Nenner</div>
-<div class="oc-card-body">Viele können alles, und jeder hat eine eigene Meinung. Niemand bringt sie auf eine Linie.</div>
+<div class="oc-bar oc-wipe" style="--i: 8; top: 218px; width: 610px; background: #e9c9a6; color: #5a2f06">Wochen voller Meetings</div>
+<div v-click class="oc-reveal">
+<div class="oc-row-label" style="top: 258px; color: var(--oc-blue)">Mit uns</div>
+<div class="oc-abs" style="top: 258px; left: 180px"><lucide-bot class="oc-icon" style="width: 26px; height: 26px" /></div>
+<div class="oc-bar" style="top: 298px; width: 130px; background: var(--oc-blue); color: var(--oc-cream)">Minuten</div>
 </div>
-<div class="oc-card">
-<div class="oc-stat">€/Tag</div>
-<div class="oc-card-title">Angebote ohne Profil</div>
-<div class="oc-card-body">Austauschbar und nach Aufwand abgerechnet. USPs und Referenzen bleiben in Team-Ordnern vergraben.</div>
+<div class="oc-pains">
+<div class="oc-card oc-pain oc-rise" style="--i: 2"><lucide-inbox class="oc-icon" />Viele RfPs parallel</div>
+<div class="oc-card oc-pain oc-rise" style="--i: 3"><lucide-megaphone class="oc-icon" />Lauteste Meinung gewinnt</div>
+<div class="oc-card oc-pain oc-rise" style="--i: 4"><lucide-folder-x class="oc-icon" />Portfolio bleibt liegen</div>
+<div class="oc-card oc-pain oc-rise" style="--i: 5"><lucide-euro class="oc-icon" />Preis-Hebel verschenkt</div>
 </div>
-</div>
-<div class="oc-quote">Kunden kaufen Ergebnisse. Wir verkaufen immer noch Stunden.</div>
+<div class="oc-note oc-rise" style="--i: 6">Beispielhafte Darstellung · „Experts are scarce and time is short.“ (Aufgabe)</div>
+
+<!--
+So läuft es heute: Für eine Ausschreibung fragt man zehn Leute, jeder hat eine eigene Meinung, und es dauert Wochen. Am Ende gewinnt die lauteste Meinung, das Portfolio bleibt liegen, und beim Preis wird verschenkt, was möglich wäre. [click] Mit uns fragt man einmal, und nach Minuten steht der Entwurf. Die Zahlen hier sind beispielhaft, aber die Aufgabe sagt es selbst: Experten sind knapp und die Zeit ist kurz.
+-->
 
 ---
 
@@ -61,20 +70,20 @@ class: oc
 class: oc
 ```
 
-<div class="oc-kicker">Wer es nutzt und was er sehen darf</div>
-<div class="oc-title">Vier Personas, eine Mauer zwischen Wettbewerbern</div>
-<div class="oc-table">
-<div class="oc-th">Persona</div><div class="oc-th">Rolle</div><div class="oc-th">Ferrostahl</div><div class="oc-th">AluTech</div><div class="oc-th">Portfolios</div>
-<div class="oc-td-first">Delphine Achterberg · Heldin</div><div>Bid Managerin, Ferrostahl</div><div>alles</div><div>nur öffentlich</div><div>alles</div>
-<div class="oc-td-first">Teodoro Landvik · Härtetest</div><div>Bid Manager, AluTech</div><div>nur öffentlich</div><div>alles</div><div>alles</div>
-<div class="oc-td-first">Claudia Mertens · Expertin</div><div>Leitung SAP-Portfolio</div><div>ohne Preise und Risiken</div><div>ohne Preise und Risiken</div><div>alles</div>
-<div class="oc-td-first">Neue Mitarbeiterin</div><div>noch ohne Team</div><div>nur öffentlich</div><div>nur öffentlich</div><div>alles</div>
+<div class="oc-kicker oc-rise">Unsere Lösung</div>
+<div class="oc-title oc-rise" style="--i: 1">Ein Satz rein. Fertiges Angebot raus.</div>
+<div class="oc-prompt oc-rise" style="--i: 2"><span class="oc-type">„Angebot für Ferrostahl, hier ist das RfP.“</span></div>
+<div class="oc-outputs">
+<div class="oc-output oc-rise" style="--i: 10"><lucide-presentation class="oc-icon" />A · Angebot für den Kunden</div>
+<div class="oc-output oc-rise" style="--i: 11"><lucide-lock class="oc-icon" />B · Interne Notiz</div>
+<div class="oc-output oc-rise" style="--i: 12"><lucide-link class="oc-icon" />C · Quelle für jede Aussage</div>
 </div>
-<div class="oc-cols oc-notes">
-<div><b>In den Daten durchgesetzt,</b> nicht im Prompt. Prompt Injection läuft ins Leere.</div>
-<div><b>Standard: gesperrt.</b> Wechselt der Nutzer, wird die Agenten-Session beendet.</div>
-<div><b>Jeder Zugriff protokolliert.</b> Regeln sind eine Konfig-Datei, kein Code.</div>
-</div>
+<div class="oc-gif oc-rise" style="--i: 4"><img src="/sales-team.gif" alt="Das Vertriebsteam jubelt am Laptop" /></div>
+<div class="oc-abs oc-rise" style="--i: 5; top: 401px; left: 573px; color: var(--oc-ink); font-size: 12px">Der Vertrieb, wenn das Angebot in Minuten steht.</div>
+
+<!--
+Unsere Lösung: Der Vertriebler schreibt einen einzigen Satz, Angebot für Ferrostahl, hier ist das RfP. Heraus kommen drei Dinge: das Angebot für den Kunden, eine interne Notiz mit Strategie und Risiken und eine Quelle für jede Aussage. Fakten statt Meinungen, damit der Vertrieb öfter gewinnt. Und so sieht der Vertrieb aus, wenn das Angebot in Minuten steht. (Auf das Video zeigen.)
+-->
 
 ---
 
@@ -82,27 +91,39 @@ class: oc
 class: oc
 ```
 
-<div class="oc-kicker">So funktioniert’s</div>
-<div class="oc-title">Drei Klicks zum mutigen Angebot</div>
-<div class="oc-how">
+<div class="oc-kicker oc-rise">Ein Tag mit Delphine, Bid Managerin</div>
+<div class="oc-title oc-rise" style="--i: 1">„Hallo Claude, hier ist dein Wissen“</div>
+<div class="oc-questions">
+<div class="oc-card oc-question oc-rise" style="--i: 2">
+<lucide-compass class="oc-icon" />
+<div class="oc-question-title">Wo fange ich an?</div>
+<div class="oc-before" style="--i: 0">E-Mails an zehn Teams</div>
+<div class="oc-after">Entwurf am ersten Tag</div>
+</div>
+<div class="oc-card oc-question oc-rise" style="--i: 3">
+<lucide-badge-check class="oc-icon" />
+<div class="oc-question-title">Schon mal gemacht?</div>
+<div class="oc-before" style="--i: 1">Suche in Ordnern</div>
+<div class="oc-after">Referenz mit Quelle</div>
+</div>
+<div class="oc-card oc-question oc-rise" style="--i: 4">
+<lucide-euro class="oc-icon" />
+<div class="oc-question-title">Mutig bepreisen?</div>
+<div class="oc-before" style="--i: 2">Tagessatz</div>
+<div class="oc-after">Festpreis + Erfolgsbeteiligung</div>
+</div>
+</div>
+<div class="oc-abs oc-panel oc-rise" style="--i: 6; top: 311px; left: 64px; width: 832px; height: 58px">
+<lucide-message-circle class="oc-icon" />
 <div>
-<div class="oc-step"><div class="oc-step-no">1</div><div><div class="oc-step-title">Sagen, wer man ist</div><div class="oc-step-text">Die Plattform kennt Team und Rechte.</div></div></div>
-<div class="oc-step"><div class="oc-step-no">2</div><div><div class="oc-step-title">Wissen anklicken</div><div class="oc-step-text">„SAP HANA Migration“ eintippen, passende Bundles werden vorgeschlagen.</div></div></div>
-<div class="oc-step"><div class="oc-step-no">3</div><div><div class="oc-step-title">Fragen</div><div class="oc-step-text">„Was sind unsere USPs für Ferrostahl, und<br>welche Strategie?“</div></div></div>
-<div class="oc-muted" style="margin-top: 15px; font-size: 12px">Keine Kommandozeile. Keine Konfig. Kein Neustart.</div>
-</div>
-<div class="oc-panel">
-<div class="oc-kicker">Delphine bekommt in Minuten</div>
-<div class="oc-panel-title">Ein Angebot, das Ergebnisse verkauft<br>statt Stunden</div>
-<div class="oc-panel-text">Festpreis, mindestens 20&nbsp;% unseres Honorars hängen am Erfolg: Umstellung und null verlorene IDocs. Dazu Betrieb rund um die Uhr und ein erprobter Weg zu S/4HANA.</div>
-<div class="oc-panel-text">Aus Kundenwissen, 40 Leistungen, 119 Referenzen und 6 Vertragsmodellen. Jede Aussage mit Quelle.</div>
-<div class="oc-chips" style="margin-top: 10px">
-<span class="oc-chip">Angebot</span>
-<span class="oc-chip">Interne Notiz</span>
-<span class="oc-chip">Quellenkarte</span>
+<div>„Ich nutze: Ferrostahl, SAP, Operations, Commercial Models. Passt das?“</div>
+<div style="color: var(--oc-mist); font-size: 12px">Null Klicks im Normalfall. Volle Kontrolle, wenn nötig.</div>
 </div>
 </div>
-</div>
+
+<!--
+Ein Tag mit Delphine. Wo fange ich an? Statt zehn Teams anzuschreiben, hat sie am ersten Tag einen Entwurf. Haben wir das schon mal gemacht? Statt in Ordnern zu suchen, bekommt sie die passende Referenz mit Quelle. Wie bepreisen wir mutig? Statt Tagessatz schlägt der Agent Festpreis plus Erfolgsbeteiligung vor, innerhalb der Preisbänder. Und Delphine muss nichts einrichten: Der Agent wählt das Wissen selbst und fragt nur, ob es passt. Hier die Live-Demo.
+-->
 
 ---
 
@@ -110,24 +131,78 @@ class: oc
 class: oc
 ```
 
-<div class="oc-kicker">Unter der Haube</div>
-<div class="oc-title">Die Architektur in einem Bild</div>
+<div class="oc-kicker oc-rise">Berechtigungen</div>
+<div class="oc-title oc-rise" style="--i: 1">Ein Ausweis statt ein Filter</div>
+<div class="oc-grid oc-rise" style="--i: 2">
+<div class="oc-head"></div>
+<div class="oc-head"><lucide-server class="oc-icon" />Ferrostahl</div>
+<div class="oc-head"><lucide-server class="oc-icon" />AluTech</div>
+<div class="oc-head"><lucide-server class="oc-icon" />Portfolio</div>
+<div class="oc-cell oc-person"><lucide-circle-user class="oc-icon" />Delphine</div>
+<div class="oc-cell oc-yes"><lucide-check class="oc-icon" />alles</div>
+<div class="oc-cell oc-no"><lucide-eye class="oc-icon" />nur öffentlich</div>
+<div class="oc-cell oc-yes"><lucide-check class="oc-icon" />alles</div>
+<div class="oc-cell oc-person"><lucide-circle-user class="oc-icon" />Teodoro</div>
+<div class="oc-cell oc-no"><lucide-eye class="oc-icon" />nur öffentlich</div>
+<div class="oc-cell oc-yes"><lucide-check class="oc-icon" />alles</div>
+<div class="oc-cell oc-yes"><lucide-check class="oc-icon" />alles</div>
+</div>
+<div class="oc-abs oc-panel oc-rise" style="--i: 4; top: 402px; left: 64px; width: 832px; height: 48px; font-size: 14px">
+<lucide-shield-check class="oc-icon" />
+<div>Gleiche Frage. Delphine: „7 Stakeholder nennen die Migration gescheitert.“ Teodoro:<span v-click class="oc-reveal oc-locked">gesperrt.</span></div>
+</div>
+<div class="oc-note oc-rise" style="--i: 5">Ein Server pro Kunde · Vertrauliches nur in der internen Notiz, nie im Angebot</div>
+
+<!--
+Wie verhindern wir Leaks? 3C betreut Ferrostahl und den Konkurrenten AluTech. Die Berechtigung ist wie ein Bibliotheksausweis: Sie legt fest, welche Räume man betreten darf. Jeder Kunde hat seinen eigenen Server, den eine fremde Persona gar nicht erreicht. Das ist kein Filter, der hoffentlich hält. Live-Test: Delphine fragt nach der Migration und erfährt, dass sieben Stakeholder sie für gescheitert halten, dass Ferrostahl einen strategischen Partner will und dass im optionalen Lot C das eigentliche Geschäft liegt. Das landet nur in der internen Notiz. [click] Teodoro stellt dieselbe Frage: gesperrt.
+-->
+
+---
+
+```yaml
+class: oc oc-dark
+```
+
+<div class="oc-kicker oc-rise">Wie wir es gebaut haben</div>
+<div class="oc-title oc-rise" style="--i: 1">Architektur und ehrliche Bilanz</div>
 <div class="oc-flow">
-<div class="oc-node"><div class="oc-node-title">Bundle-Auswahl</div><div class="oc-node-text">Web-Oberfläche für den Vertrieb: wer bin ich, welches Wissen, ein Klick</div></div>
-<svg class="oc-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
-<div class="oc-node"><div class="oc-node-title">OpenCode-Agent</div><div class="oc-node-text">mit unserem Bid-Strategy-Skill</div></div>
-<svg class="oc-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
-<div class="oc-node oc-node-hot"><div class="oc-node-title">Wissens-Gateway</div><div class="oc-node-text">MCP-Server: Rechteprüfung bei jedem Aufruf, Zugriffsprotokoll</div></div>
-<svg class="oc-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
-<div class="oc-node"><div class="oc-node-title">Suchindex</div><div class="oc-node-text">Volltextsuche, Öffnen per ID, Links folgen</div></div>
-<svg class="oc-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
-<div class="oc-node"><div class="oc-node-title">9 Wissens-Bundles</div><div class="oc-node-text">2 Kunden, 7 Portfolios, Markdown mit Metadaten</div></div>
+<div class="oc-node oc-rise" style="--i: 2; width: 150px; height: 100px"><div class="oc-node-title">Vertriebler</div><div class="oc-node-text">ein Satz, ein RfP</div></div>
+<div class="oc-flow-arrow oc-pop" style="--i: 3"><lucide-arrow-right class="oc-icon" /></div>
+<div class="oc-node oc-rise" style="--i: 4; width: 170px; height: 175px"><div class="oc-node-title">Agent und Skill</div><div class="oc-node-text">wählt Bundles, schreibt A, B, C</div></div>
+<div class="oc-flow-arrow oc-pop" style="--i: 5"><lucide-arrow-right class="oc-icon" /></div>
+<div class="oc-node oc-rise" style="--i: 6; width: 170px; height: 175px"><div class="oc-node-title">Policy</div><div class="oc-node-text">der Ausweis, beim Login gesetzt, Zugriffslog</div></div>
+<div class="oc-flow-arrow oc-pop" style="--i: 7"><lucide-arrow-right class="oc-icon" /></div>
+<div class="oc-mcps">
+<div class="oc-node oc-rise" style="--i: 8">MCP Ferrostahl</div>
+<div class="oc-node oc-rise" style="--i: 9">MCP AluTech</div>
+<div class="oc-node oc-rise" style="--i: 10">MCP Portfolio</div>
 </div>
-<div class="oc-cols oc-facts">
-<div><div class="oc-display">Bundle hinzufügen</div><div class="oc-muted">Eine Zeile in einer Konfig-Datei. In Sekunden live, ohne Code-Änderung.</div></div>
-<div><div class="oc-display">Regel ändern</div><div class="oc-muted">Personas und Zugriffsregeln sind Daten in einer Policy-Datei.</div></div>
-<div><div class="oc-display">Jeder Agent</div><div class="oc-muted">Das Gateway spricht MCP, den offenen Standard für Agenten-Tools.</div></div>
 </div>
+<div class="oc-abs oc-rise" style="--i: 11; top: 360px; left: 64px; width: 396px">
+<div class="oc-block-title">Scorecard</div>
+<div class="oc-score-row"><span>Angebot 30 % · Plattform 30 %</span><span class="oc-pill oc-stand">[Stand]</span></div>
+<div class="oc-score-row"><span>Zugriff 10 % · Skills 10 % · Pitch 10 %</span><span class="oc-pill oc-stand">[Stand]</span></div>
+</div>
+<div class="oc-abs oc-rise" style="--i: 12; top: 360px; left: 500px; width: 396px">
+<div class="oc-block-title" style="margin-bottom: 4px">Drei größte Schwächen</div>
+<div class="oc-weak">1 · Noch kein echtes Login, SSO fehlt.</div>
+<div class="oc-weak">2 · Nur so gut wie die gepflegten Bundles.</div>
+<div class="oc-weak">3 · Kosten und Pricing sind noch offen.</div>
+</div>
+<div class="oc-stack oc-rise" style="--i: 13">
+<span>Stack</span>
+<span class="oc-pill">TypeScript</span>
+<span class="oc-pill">Effect-TS</span>
+<span class="oc-pill">Bun<em>· Monorepo</em></span>
+<span class="oc-pill">oxlint</span>
+<span class="oc-pill">Vitest</span>
+<span class="oc-pill">Alchemy<em>· IaC</em></span>
+<span class="oc-pill">Cloudflare</span>
+</div>
+
+<!--
+So haben wir es gebaut, mit TypeScript und Effect-TS in einem Bun-Monorepo, Infrastruktur als Code mit Alchemy auf Cloudflare. Der Vertriebler gibt einen Satz ein. Der Agent mit unserem Skill wählt die Bundles und schreibt A, B und C. Die Policy ist der Ausweis: Sie wird beim Login gesetzt, und weder Nutzer noch Agent können sie ändern. Dahinter liegt pro Kunde ein eigener MCP-Server, dazu einer für das Portfolio, und jeder Zugriff wird protokolliert. Unsere ehrliche Bilanz: Stand der Scorecard eintragen. Und unsere drei Schwächen: Es gibt noch kein echtes Login, die Qualität hängt an gepflegten Bundles, und Kosten und Pricing sind noch offen.
+-->
 
 ---
 
@@ -135,37 +210,14 @@ class: oc
 class: oc oc-dark
 ```
 
-<div class="oc-kicker">Ehrliche Scorecard</div>
-<div class="oc-title">Wo wir stehen</div>
-<div class="oc-score">
-<div>
-<div class="oc-score-row"><span><b>Plattform</b> · 30&nbsp;%</span><span class="oc-chip oc-chip-green">Fertig</span></div>
-<div class="oc-score-row"><span><b>Angebot</b> · 30&nbsp;%</span><span class="oc-chip oc-chip-orange">[Status]</span></div>
-<div class="oc-score-row"><span><b>Zugriff</b> · 10&nbsp;%</span><span class="oc-chip oc-chip-green">Leak-Tests bestanden</span></div>
-<div class="oc-score-row"><span><b>Skills</b> · 10&nbsp;%</span><span class="oc-chip oc-chip-green">Fertig</span></div>
-<div class="oc-score-row"><span><b>Pitch</b> · 10&nbsp;%</span><span class="oc-chip">Ihr entscheidet</span></div>
-</div>
-<div>
-<div class="oc-weak-title">Unsere drei größten Schwächen</div>
-<div class="oc-weak"><b>1 · Noch kein echtes Login.</b> Nutzer wählen ihren Namen, SSO würde das ersetzen.</div>
-<div class="oc-weak"><b>2 · Wortbasierte Suche.</b> Synonyme können durchrutschen, semantische Suche ist der nächste Schritt.</div>
-<div class="oc-weak"><b>3 · Nur so gut wie die Daten.</b> Angebote sind nur so gut wie die Bundles, die die Teams pflegen.</div>
-</div>
-</div>
-
----
-
-```yaml
-class: oc oc-dark
-```
-
-<div class="oc-kicker">Die Vision</div>
-<div class="oc-hero" style="top: 190px">
-<div class="oc-hero-title" style="font-size: 50px">Heute 3C. Morgen jedes<br>Beratungshaus.</div>
-<div class="oc-hero-sub" style="margin-top: 14px; font-size: 19px">Jedes Team pflegt sein Wissen. Unser Agent macht daraus Angebote, die<br>gewinnen und denen Kunden vertrauen.</div>
-</div>
-<div class="oc-quote">Wir ersetzen den Raum voller Experten durch eine Antwort, der alle vertrauen.</div>
-<div class="oc-footer">
+<div class="oc-kicker oc-rise">Danke</div>
+<div class="oc-abs oc-hero oc-rise" style="--i: 1; top: 200px; left: 64px; width: 772px">Öfter gewinnen, mit dem Wissen, das schon da ist.</div>
+<div class="oc-abs oc-lead oc-rise" style="--i: 2; top: 319px; left: 64px; width: 721px">Wir ersetzen den Raum voller Experten durch eine Antwort, der alle vertrauen.</div>
+<div class="oc-footer oc-rise" style="--i: 4">
 <span>Proposal Intelligence · OpenCap</span>
 <span>Vielen Dank!</span>
 </div>
+
+<!--
+Zum Schluss: Wir helfen dem Vertrieb, öfter zu gewinnen, mit dem Wissen, das schon da ist. Wir ersetzen den Raum voller Experten durch eine Antwort, der alle vertrauen. Vielen Dank, wir freuen uns auf eure Fragen.
+-->

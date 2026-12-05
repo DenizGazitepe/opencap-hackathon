@@ -1,6 +1,6 @@
 <template>
 	<div class="oc-brand">
-		<span class="oc-brand-mark" />
+		<img class="oc-brand-mark" src="/logo.png" alt="" />
 		<span>OpenCap</span>
 	</div>
 </template>

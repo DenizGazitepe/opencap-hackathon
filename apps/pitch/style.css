@@ -4,26 +4,31 @@
 :root {
 	--oc-navy: #12203a;
 	--oc-cream: #f6f5f1;
-	--oc-blue: #306fe0;
-	--oc-sky: #8fb3f4;
+	--oc-blue: #2f6fe0;
+	--oc-sky: #8fb3f5;
 	--oc-mist: #b9c6dc;
-	--oc-ink: #4a5565;
-	--oc-line: #d9dce2;
-	--oc-chip: #e4ebfb;
-	--oc-chip-ink: #1f51ac;
-	--oc-slate: #1a2d4e;
-	--oc-slate-line: #30406b;
+	--oc-ink: #4a5568;
+	--oc-line: #d9dde5;
+	--oc-tint: #e4ecfb;
+	--oc-slate: #1b2d4f;
+	--oc-slate-line: #2c4170;
+	--oc-brown: #8a4a0b;
+	--oc-green: #1d6b3a;
 	--oc-display: "Space Grotesk Variable", sans-serif;
 	--oc-text: "Inter Variable", sans-serif;
+	--oc-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* ---------- Base ---------- */
+
 .slidev-layout.oc {
-	padding: 64px 65px 40px;
+	position: relative;
+	padding: 0;
 	background: var(--oc-cream);
 	color: var(--oc-navy);
 	font-family: var(--oc-text);
-	font-size: 14px;
-	line-height: 1.45;
+	font-size: 13px;
+	line-height: 1.4;
 }
 
 .slidev-layout.oc-dark {
@@ -31,34 +36,40 @@
 	color: var(--oc-cream);
 }
 
-/* Brand mark, top right on every slide */
+.oc-abs {
+	position: absolute;
+}
+
 .oc-brand {
 	position: absolute;
-	top: 19px;
-	right: 30px;
+	top: 20px;
+	right: 31px;
 	display: flex;
-	gap: 7px;
+	gap: 9px;
 	align-items: center;
 	color: var(--oc-blue);
-	font: 700 15.5px/1 var(--oc-display);
+	font: 700 15px/1 var(--oc-display);
 }
 
 .slidev-page:has(.oc-dark) .oc-brand {
-	color: #aac2ef;
+	color: #aac6fa;
 }
 
 .oc-brand-mark {
 	width: 31px;
-	height: 37px;
-	background: currentColor;
-	mask: url("/logo.png") center / contain no-repeat;
+	height: 36px;
+	border-radius: 6px;
+	background: #fbfbf8;
+	object-fit: cover;
 }
 
-/* Type */
 .oc-kicker {
+	position: absolute;
+	top: 64px;
+	left: 64px;
 	color: var(--oc-blue);
-	font: 700 11.5px/1 var(--oc-display);
-	letter-spacing: 0.13em;
+	font: 700 12px/18px var(--oc-display);
+	letter-spacing: 0.12em;
 	text-transform: uppercase;
 }
 
@@ -67,9 +78,41 @@
 }
 
 .oc-title {
-	margin-top: 15px;
-	font: 700 31px/1.15 var(--oc-display);
+	position: absolute;
+	top: 91px;
+	left: 64px;
+	font: 700 32px/38px var(--oc-display);
 	letter-spacing: -0.01em;
+}
+
+.oc-hero {
+	font: 700 52px/1.04 var(--oc-display);
+	letter-spacing: -0.01em;
+}
+
+.oc-lead {
+	color: var(--oc-mist);
+	font-size: 20px;
+	line-height: 27px;
+}
+
+.oc-note {
+	position: absolute;
+	top: 459px;
+	left: 64px;
+	color: var(--oc-ink);
+	font-size: 12px;
+}
+
+.oc-footer {
+	position: absolute;
+	top: 491px;
+	right: 64px;
+	left: 64px;
+	display: flex;
+	justify-content: space-between;
+	color: var(--oc-mist);
+	font-size: 12px;
 }
 
 .oc-display {
@@ -77,278 +120,329 @@
 	font-weight: 700;
 }
 
-.oc-muted {
-	color: var(--oc-ink);
+.oc-icon {
+	width: 22px;
+	height: 22px;
+	flex: none;
+	color: var(--oc-blue);
 }
 
-.oc-dark .oc-muted {
-	color: var(--oc-mist);
-}
-
-.oc-quote {
-	position: absolute;
-	bottom: 66px;
-	left: 65px;
-	font: italic 500 14.5px/1 var(--oc-display);
-}
-
-.oc-footer {
-	position: absolute;
-	right: 65px;
-	bottom: 32px;
-	left: 65px;
-	display: flex;
-	justify-content: space-between;
-	color: #b5c4db;
-	font-size: 12px;
-}
-
-.oc-chips {
-	display: flex;
-	gap: 8px;
-}
-
-.oc-chip {
-	padding: 2px 8.5px;
-	border-radius: 999px;
-	background: var(--oc-chip);
-	color: var(--oc-chip-ink);
-	font-size: 11.5px;
-	font-weight: 700;
-	line-height: 16px;
-}
-
-.oc-chip-green {
-	background: #ddf1e5;
-	color: #1e7a45;
-}
-
-.oc-chip-orange {
-	background: #f7e8da;
-	color: #a3560f;
-}
-
-.oc-cols {
-	display: grid;
-	grid-template-columns: repeat(3, 1fr);
-	gap: 18px;
-}
-
-/* Title and closing slides */
-.oc-hero {
-	position: absolute;
-	left: 65px;
-}
-
-.oc-hero-title {
-	font: 700 52px/1.05 var(--oc-display);
-	letter-spacing: -0.01em;
-}
-
-.oc-hero-sub {
-	margin-top: 12px;
-	color: var(--oc-mist);
-	font-size: 19.5px;
-	line-height: 1.35;
-}
-
-/* Problem */
 .oc-card {
-	height: 197px;
-	padding: 20px 19px;
 	border: 1px solid var(--oc-line);
 	border-radius: 10px;
 	background: #fff;
+	transition:
+		transform 200ms var(--oc-ease),
+		box-shadow 200ms var(--oc-ease);
 }
 
-.oc-stat {
-	color: var(--oc-blue);
-	font: 700 53px/1 var(--oc-display);
-	letter-spacing: -0.02em;
+.oc-card:hover {
+	box-shadow: 0 10px 24px rgb(18 32 58 / 10%);
+	transform: translateY(-3px);
 }
 
-.oc-card-title {
-	margin: 18px 0 8px;
-	font: 700 14.5px/1.2 var(--oc-display);
-}
-
-.oc-card-body {
-	color: var(--oc-ink);
-	font-size: 13px;
-	line-height: 18.5px;
-}
-
-/* Personas */
-.oc-table {
-	display: grid;
-	grid-template-columns: 289fr 254fr 243fr 242fr 128fr;
-	margin-top: 26px;
-	border-top: 1px solid #c8c7c3;
-	border-left: 1px solid #c8c7c3;
-	font-size: 13px;
-}
-
-.oc-table > div {
-	padding: 0 10px;
-	border-right: 1px solid #c8c7c3;
-	border-bottom: 1px solid #c8c7c3;
-	color: var(--oc-ink);
-	line-height: 32px;
+.oc-pill {
+	display: inline-flex;
+	padding: 0 9px;
+	align-items: center;
+	border-radius: 999px;
+	font: 700 13px/22px var(--oc-display);
 	white-space: nowrap;
 }
 
-.oc-table > .oc-th {
-	background: #e4e3df;
-	color: var(--oc-navy);
-	font-weight: 600;
+.oc-panel {
+	display: flex;
+	gap: 12px;
+	align-items: center;
+	padding: 0 16px;
+	border-radius: 10px;
+	background: var(--oc-navy);
+	color: var(--oc-cream);
 }
 
-.oc-table > .oc-td-first {
-	color: var(--oc-navy);
+.oc-panel .oc-icon {
+	color: var(--oc-sky);
 }
 
-.oc-notes {
+/* ---------- Slide 2: problem ---------- */
+
+.oc-row-label {
 	position: absolute;
-	top: 412px;
-	right: 65px;
-	left: 65px;
-	color: var(--oc-ink);
-	font-size: 14.5px;
+	left: 64px;
+	font: 700 16px/24px var(--oc-display);
+}
+
+.oc-crowd {
+	position: absolute;
+	top: 155px;
+	left: 180px;
+	display: flex;
+}
+
+.oc-crowd > span {
+	display: grid;
+	width: 72px;
+	height: 46px;
+	place-items: center start;
+}
+
+.oc-crowd .oc-icon {
+	width: 26px;
+	height: 26px;
+	color: #7a869a;
+}
+
+.oc-bar {
+	position: absolute;
+	left: 180px;
+	height: 22px;
+	padding: 0 10px;
+	border-radius: 6px;
+	font: 700 13px/22px var(--oc-display);
+}
+
+.oc-pains {
+	position: absolute;
+	top: 380px;
+	left: 64px;
+	display: grid;
+	grid-template-columns: repeat(4, 198px);
+	gap: 13px;
+}
+
+.oc-pain {
+	display: flex;
+	height: 69px;
+	gap: 12px;
+	align-items: center;
+	padding: 0 14px;
+	font-size: 13px;
+	font-weight: 700;
+	line-height: 17px;
+}
+
+/* ---------- Slide 3: solution ---------- */
+
+.oc-prompt {
+	position: absolute;
+	top: 151px;
+	left: 64px;
+	display: flex;
+	width: 475px;
+	height: 55px;
+	align-items: center;
+	padding: 0 16px;
+	border: 1px solid var(--oc-line);
+	background: #fff;
+	font: 700 18px/1 var(--oc-display);
+}
+
+.oc-outputs {
+	position: absolute;
+	top: 221px;
+	left: 64px;
+	display: grid;
+	width: 476px;
+	gap: 9px;
+}
+
+.oc-output {
+	display: flex;
+	height: 43px;
+	gap: 12px;
+	align-items: center;
+	padding: 0 13px;
+	border-radius: 8px;
+	background: var(--oc-tint);
+	font: 700 15px/1 var(--oc-display);
+}
+
+.oc-gif {
+	position: absolute;
+	top: 152px;
+	left: 573px;
+	width: 322px;
+	height: 241px;
+	overflow: hidden;
+	border: 1px solid var(--oc-navy);
+	border-radius: 10px;
+}
+
+.oc-gif img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+/* ---------- Slide 4: a day with Delphine ---------- */
+
+.oc-questions {
+	position: absolute;
+	top: 155px;
+	left: 64px;
+	display: grid;
+	grid-template-columns: repeat(3, 265px);
+	gap: 18px;
+}
+
+.oc-question {
+	height: 138px;
+	padding: 19px 19px 0;
+}
+
+.oc-question-title {
+	margin: 9px 0 6px;
+	font: 700 18px/22px var(--oc-display);
+}
+
+.oc-before {
+	position: relative;
+	display: inline-block;
+	color: var(--oc-brown);
+	font-size: 13px;
+	line-height: 20px;
+}
+
+.oc-before::after {
+	position: absolute;
+	top: 52%;
+	left: 0;
+	width: 100%;
+	height: 1px;
+	background: currentColor;
+	content: "";
+	transform-origin: left;
+}
+
+.oc-after {
+	font-size: 14px;
+	font-weight: 700;
 	line-height: 21px;
 }
 
-.oc-notes > div {
-	padding-right: 24px;
+/* ---------- Slide 5: permissions ---------- */
+
+.oc-grid {
+	position: absolute;
+	top: 151px;
+	left: 64px;
+	display: grid;
+	width: 832px;
+	border-top: 1px solid var(--oc-line);
+	grid-template-columns: 190px repeat(3, 214px);
 }
 
-.oc-notes b {
-	color: var(--oc-navy);
+.oc-grid > div {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	padding-left: 10px;
+	border-bottom: 1px solid var(--oc-line);
+}
+
+.oc-grid > .oc-head {
+	height: 46px;
+	font: 700 15px/1 var(--oc-display);
+}
+
+.oc-grid > .oc-cell {
+	height: 68px;
+	font-size: 13px;
 	font-weight: 700;
 }
 
-/* How it works */
-.oc-how {
-	display: grid;
-	grid-template-columns: 400px 400px;
-	gap: 32px;
-	margin-top: 24px;
+.oc-grid .oc-person {
+	font: 700 14px/1 var(--oc-display);
 }
 
-.oc-step {
-	display: flex;
-	padding: 11px 0 12px;
-	border-bottom: 1px solid #dbe0ea;
+.oc-grid .oc-person .oc-icon {
+	width: 30px;
+	height: 30px;
+	color: var(--oc-navy);
 }
 
-.oc-step-no {
-	width: 42px;
-	flex: none;
-	color: var(--oc-blue);
-	font: 700 26px/1 var(--oc-display);
+.oc-yes {
+	color: var(--oc-green);
 }
 
-.oc-step-title {
-	font-size: 14.5px;
-	font-weight: 600;
+.oc-yes .oc-icon {
+	width: 20px;
+	height: 20px;
+	color: var(--oc-green);
 }
 
-.oc-step-text {
+.oc-no {
 	color: var(--oc-ink);
-	font-size: 13px;
-	line-height: 18.5px;
 }
 
-.oc-panel {
-	height: 250px;
-	padding: 22px 22px 0;
-	border-radius: 13px;
-	background: var(--oc-navy);
-	color: var(--oc-cream);
+.oc-no .oc-icon {
+	color: var(--oc-ink);
 }
 
-.oc-panel .oc-kicker {
-	color: var(--oc-sky);
-	font-size: 11px;
+.oc-locked {
+	display: inline-block;
+	margin-left: 4px;
+	font-weight: 700;
 }
 
-.oc-panel-title {
-	margin: 13px 0 10px;
-	font-size: 15px;
-	font-weight: 600;
-	line-height: 21px;
-}
+/* ---------- Slide 6: architecture ---------- */
 
-.oc-panel-text {
-	margin-bottom: 8px;
-	color: var(--oc-mist);
-	font-size: 13px;
-	line-height: 19px;
-}
-
-/* Architecture */
 .oc-flow {
+	position: absolute;
+	top: 149px;
+	left: 64px;
 	display: flex;
+	width: 832px;
+	height: 186px;
 	align-items: center;
-	margin-top: 32px;
 }
 
 .oc-node {
-	height: 220px;
-	flex: 1;
-	padding: 15px 14px;
-	border: 1px solid var(--oc-line);
+	padding: 16px 18px;
+	border: 1px solid var(--oc-slate-line);
 	border-radius: 10px;
-	background: #fff;
+	background: var(--oc-slate);
 }
 
 .oc-node-title {
-	margin-bottom: 9px;
-	font: 700 15px/1.2 var(--oc-display);
+	margin-bottom: 6px;
+	font: 700 16px/21px var(--oc-display);
 }
 
 .oc-node-text {
-	color: var(--oc-ink);
-	font-size: 12px;
-	line-height: 16.5px;
-}
-
-.oc-node-hot {
-	border-color: var(--oc-navy);
-	background: var(--oc-navy);
-	color: var(--oc-cream);
-}
-
-.oc-node-hot .oc-node-text {
 	color: var(--oc-mist);
+	font-size: 13px;
+	line-height: 18px;
 }
 
-.oc-arrow {
-	width: 20px;
-	flex: none;
-	margin: 0 8px;
-	color: var(--oc-blue);
-}
-
-.oc-facts {
-	position: absolute;
-	top: 414px;
-	right: 65px;
-	left: 65px;
-	font-size: 14.5px;
-	line-height: 21px;
-}
-
-.oc-facts .oc-display {
-	margin-bottom: 7px;
-	font-size: 14.5px;
-}
-
-/* Scorecard */
-.oc-score {
+.oc-flow-arrow {
 	display: grid;
-	grid-template-columns: 390px 391px;
-	gap: 49px;
-	margin-top: 22px;
+	width: 46px;
+	flex: none;
+	place-items: center;
+}
+
+.oc-flow-arrow .oc-icon {
+	color: var(--oc-sky);
+}
+
+.oc-mcps {
+	display: grid;
+	flex: 1;
+	gap: 7px;
+}
+
+.oc-mcps > div {
+	display: grid;
+	height: 57px;
+	padding: 0 12px;
+	place-items: center;
+	white-space: nowrap;
+	font: 700 16px/1 var(--oc-display);
+}
+
+.oc-block-title {
+	font: 700 16px/21px var(--oc-display);
 }
 
 .oc-score-row {
@@ -357,30 +451,183 @@
 	align-items: center;
 	justify-content: space-between;
 	border-bottom: 1px solid var(--oc-slate-line);
-	font-size: 13px;
 }
 
-.oc-score-row b {
-	font-weight: 700;
-}
-
-.oc-weak-title {
-	margin: 4px 0 11px;
-	font: 600 15.5px/1.2 var(--oc-display);
+.oc-stand {
+	background: #fbe9d6;
+	color: var(--oc-brown);
+	font: 700 12px/20px var(--oc-text);
 }
 
 .oc-weak {
-	margin-bottom: 8px;
-	padding: 11px 12px;
+	color: var(--oc-mist);
+	font-size: 12px;
+	line-height: 20px;
+}
+
+.oc-stack {
+	position: absolute;
+	top: 490px;
+	left: 64px;
+	display: flex;
+	gap: 7px;
+	align-items: center;
+	color: var(--oc-mist);
+	font-size: 12px;
+}
+
+.oc-stack .oc-pill {
 	border: 1px solid var(--oc-slate-line);
-	border-radius: 8px;
 	background: var(--oc-slate);
-	color: #b7c5dd;
-	font-size: 12.5px;
+	color: #dce6f8;
+	font-size: 12px;
 	line-height: 18px;
 }
 
-.oc-weak b {
-	color: #dfe6f2;
-	font-weight: 700;
+.oc-stack .oc-pill em {
+	margin-left: 4px;
+	color: var(--oc-mist);
+	font-style: normal;
+}
+
+/* ---------- Slide transition: each slide runs over the previous one ---------- */
+
+.stack-in-enter-active,
+.stack-in-leave-active,
+.stack-out-enter-active,
+.stack-out-leave-active {
+	overflow: hidden;
+	transition:
+		transform 700ms var(--oc-ease),
+		filter 700ms var(--oc-ease),
+		opacity 700ms var(--oc-ease),
+		border-radius 700ms var(--oc-ease);
+}
+
+.stack-in-enter-active,
+.stack-out-leave-active {
+	z-index: 2;
+	box-shadow: -30px 0 60px rgb(0 0 0 / 28%);
+}
+
+.stack-in-leave-active,
+.stack-out-enter-active {
+	z-index: 1;
+}
+
+.stack-in-enter-from,
+.stack-out-leave-to {
+	border-radius: 24px;
+	transform: translateX(100%);
+}
+
+.stack-in-leave-to,
+.stack-out-enter-from {
+	border-radius: 24px;
+	filter: brightness(0.55);
+	transform: scale(0.9);
+}
+
+/* ---------- Entrance animations, replayed whenever a slide becomes active ---------- */
+
+.slidev-page-active .oc-rise {
+	animation: oc-rise 650ms var(--oc-ease) both;
+	animation-delay: calc(280ms + var(--i, 0) * 80ms);
+}
+
+.slidev-page-active .oc-pop {
+	animation: oc-pop 450ms var(--oc-ease) both;
+	animation-delay: calc(450ms + var(--i, 0) * 60ms);
+}
+
+.slidev-page-active .oc-wipe {
+	animation: oc-wipe 900ms var(--oc-ease) both;
+	animation-delay: calc(350ms + var(--i, 0) * 80ms);
+}
+
+.slidev-page-active .oc-type {
+	animation: oc-wipe 1100ms steps(32, end) 500ms both;
+}
+
+.slidev-page-active .oc-before::after {
+	animation: oc-strike 450ms var(--oc-ease) both;
+	animation-delay: calc(900ms + var(--i, 0) * 120ms);
+}
+
+@keyframes oc-rise {
+	from {
+		opacity: 0;
+		transform: translateY(16px);
+	}
+}
+
+@keyframes oc-pop {
+	from {
+		opacity: 0;
+		transform: scale(0.5);
+	}
+}
+
+@keyframes oc-wipe {
+	from {
+		clip-path: inset(0 100% 0 0);
+	}
+
+	to {
+		clip-path: inset(0);
+	}
+}
+
+@keyframes oc-strike {
+	from {
+		transform: scaleX(0);
+	}
+}
+
+/* Click reveals */
+.oc-reveal {
+	transition:
+		opacity 450ms var(--oc-ease),
+		transform 450ms var(--oc-ease) !important;
+}
+
+.oc-reveal.slidev-vclick-hidden {
+	transform: translateY(10px);
+}
+
+.oc-reveal .oc-bar {
+	clip-path: inset(0);
+	transition: clip-path 800ms var(--oc-ease) 150ms;
+}
+
+.oc-reveal.slidev-vclick-hidden .oc-bar {
+	clip-path: inset(0 100% 0 0);
+}
+
+.oc-locked.slidev-vclick-hidden {
+	transform: scale(1.8) rotate(-6deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.slidev-page-active .oc-rise,
+	.slidev-page-active .oc-pop,
+	.slidev-page-active .oc-wipe,
+	.slidev-page-active .oc-type,
+	.slidev-page-active .oc-before::after {
+		animation: none;
+	}
+
+	.stack-in-enter-from,
+	.stack-in-leave-to,
+	.stack-out-enter-from,
+	.stack-out-leave-to {
+		filter: none;
+		opacity: 0;
+		transform: none;
+	}
+
+	.oc-reveal.slidev-vclick-hidden,
+	.oc-locked.slidev-vclick-hidden {
+		transform: none;
+	}
 }
