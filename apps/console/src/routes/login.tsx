@@ -1,6 +1,7 @@
 import { createFileRoute, redirect, useNavigate, useRouter } from "@tanstack/react-router";
 import { CircleAlertIcon, LockIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";
+import { ClaudeCodeInstall } from "@/components/claude-code-install";
 import { FormField } from "@/components/form-field";
 import { Panel, PanelHeader } from "@/components/panel";
 import { Button } from "@/components/ui/button";
@@ -144,6 +145,9 @@ function LoginPage() {
 						</Button>
 					</form>
 				</Panel>
+				<div className="flex justify-center">
+					<ClaudeCodeInstall />
+				</div>
 			</div>
 		</main>
 	);
