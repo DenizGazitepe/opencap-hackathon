@@ -2,7 +2,9 @@ import * as Layer from "effect/Layer";
 import * as McpProtocol from "effect/ai/McpProtocol";
 import * as McpServer from "effect/ai/McpServer";
 import { McpAuth } from "../auth/McpAuth.ts";
+import { ChooseKnowledgeLive } from "./ChooseKnowledge.ts";
 import { HelloHandlers, HelloToolkit } from "./Hello.ts";
+import { KnowledgeToolsLive } from "./KnowledgeTools.ts";
 import { ProposalSkills } from "./ProposalSkills.ts";
 import { WhoAmIHandlers, WhoAmIToolkit } from "./WhoAmI.ts";
 
@@ -21,5 +23,7 @@ export const McpLive = McpServer.layerHttpRequestScoped({
 		McpServer.toolkit(HelloToolkit).pipe(Layer.provide(HelloHandlers)),
 		McpServer.toolkit(WhoAmIToolkit).pipe(Layer.provide(WhoAmIHandlers)),
 		ProposalSkills,
+		ChooseKnowledgeLive,
+		KnowledgeToolsLive,
 	),
 }).pipe(Layer.provide(McpAuth.layer));

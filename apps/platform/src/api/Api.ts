@@ -64,6 +64,53 @@ export class Bundle extends Schema.Class<Bundle, { readonly brand: unique symbol
 
 const Id = Schema.NonEmptyString;
 
+const Level = Schema.Literals(["public", "internal", "confidential"]);
+
+/** One parsed concept of a bundle, as the registration script sends it. */
+export const ConceptInput = Schema.Struct({
+	path: Id,
+	type: Schema.NullOr(Schema.String),
+	title: Schema.String,
+	description: Schema.NullOr(Schema.String),
+	sensitivity: Level,
+	tags: Schema.Array(Schema.String),
+	frontmatter: Schema.JsonObject,
+	body: Schema.String,
+	generatedAt: Schema.NullOr(Schema.String),
+	staleAfter: Schema.NullOr(Schema.String),
+	links: Schema.Array(Schema.Struct({ toPath: Schema.String, label: Schema.String })),
+	aliases: Schema.Array(Schema.String),
+});
+
+export const AccessRuleInput = Schema.Struct({
+	subjectKind: Schema.Literals(["user", "team", "role", "everyone"]),
+	subjectId: Schema.NullOr(Schema.String),
+	bundlePattern: Schema.String,
+	sensitivity: Schema.NullOr(Level),
+	effect: Schema.Literals(["allow", "deny"]),
+	reason: Schema.String,
+});
+
+export class AccessRule extends Schema.Class<AccessRule, { readonly brand: unique symbol }>(
+	"@opencap/platform/AccessRule",
+)({ id: Schema.Finite, ...AccessRuleInput.fields }) {}
+
+export class AccessLogEntry extends Schema.Class<AccessLogEntry, { readonly brand: unique symbol }>(
+	"@opencap/platform/AccessLogEntry",
+)({
+	id: Schema.Finite,
+	at: Schema.String,
+	sessionId: Schema.String,
+	userId: Schema.String,
+	action: Schema.String,
+	bundleId: Schema.NullOr(Schema.String),
+	conceptId: Schema.NullOr(Schema.String),
+	query: Schema.NullOr(Schema.String),
+	decision: Schema.String,
+	ruleId: Schema.NullOr(Schema.Finite),
+	reason: Schema.String,
+}) {}
+
 /** A bundle id such as `portfolio/cloud`, split into its two path segments. */
 const BundlePath = { group: Id, name: Id };
 
@@ -138,6 +185,42 @@ export class AdminGroup extends HttpApiGroup.make("admin")
 		HttpApiEndpoint.delete("deleteBundle", "/bundles/:group/:name", {
 			params: BundlePath,
 			error: HttpApiError.NotFound,
+		}),
+		// Registration: reset the bundle, add its concepts in batches, then finalize.
+		HttpApiEndpoint.put("putBundle", "/bundles/:group/:name", {
+			params: BundlePath,
+			payload: Schema.Struct({
+				title: Id,
+				description: Schema.String,
+				ownerTeam: Schema.NullOr(Schema.String),
+				okfVersion: Schema.NullOr(Schema.String),
+			}),
+			success: Bundle,
+		}),
+		HttpApiEndpoint.post("addConcepts", "/bundles/:group/:name/concepts", {
+			params: BundlePath,
+			payload: Schema.Struct({ concepts: Schema.Array(ConceptInput) }),
+			success: Schema.Struct({ added: Schema.Finite }),
+			error: HttpApiError.NotFound,
+		}),
+		HttpApiEndpoint.post("finalizeBundle", "/bundles/:group/:name/finalize", {
+			params: BundlePath,
+			success: Bundle,
+			error: HttpApiError.NotFound,
+		}),
+		HttpApiEndpoint.get("listAccessRules", "/access-rules", {
+			success: Schema.Array(AccessRule),
+		}),
+		HttpApiEndpoint.put("putAccessRules", "/access-rules", {
+			payload: Schema.Struct({ rules: Schema.Array(AccessRuleInput) }),
+			success: Schema.Array(AccessRule),
+		}),
+		HttpApiEndpoint.get("listAccessLog", "/access-log", {
+			query: {
+				sessionId: Schema.optional(Schema.String),
+				limit: Schema.optional(Schema.FiniteFromString),
+			},
+			success: Schema.Array(AccessLogEntry),
 		}),
 	)
 	.middleware(AdminAuthorization)

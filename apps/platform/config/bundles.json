@@ -1,0 +1,68 @@
+{
+	"$comment": "Knowledge bundles to register. Add a bundle by adding an entry and running `bun run register:bundles` in apps/platform. Paths are relative to this file.",
+	"bundles": [
+		{
+			"id": "account/ferrostahl",
+			"path": "../../../vendor/proposal-intelligence/bundles/account/ferrostahl",
+			"title": "Ferrostahl",
+			"description": "Account bundle: company profile, IT landscape, initiatives, 3C relationship, stakeholders, projects, requirements, risks, decisions, interviews and commercial context of Ferrostahl.",
+			"ownerTeam": "ferrostahl"
+		},
+		{
+			"id": "account/alutech",
+			"path": "../../../vendor/proposal-intelligence/bundles/account/alutech",
+			"title": "AluTech",
+			"description": "Account bundle: company profile, IT landscape, initiatives, 3C relationship, stakeholders, projects, requirements, risks, decisions, interviews and commercial context of AluTech.",
+			"ownerTeam": "alutech"
+		},
+		{
+			"id": "portfolio/sap",
+			"path": "../../../vendor/proposal-intelligence/bundles/portfolio/sap",
+			"title": "SAP",
+			"description": "3C SAP portfolio: S/4HANA and RISE transformation, clean core, SAP data, autonomous SAP processes, with references.",
+			"ownerTeam": "sap-portfolio"
+		},
+		{
+			"id": "portfolio/operations",
+			"path": "../../../vendor/proposal-intelligence/bundles/portfolio/operations",
+			"title": "Operations",
+			"description": "3C operations portfolio: application, cloud, security, AI and OT/robot operations under service levels.",
+			"ownerTeam": null
+		},
+		{
+			"id": "portfolio/commercial-models",
+			"path": "../../../vendor/proposal-intelligence/bundles/portfolio/commercial-models",
+			"title": "Commercial Models",
+			"description": "3C price and contract models: fixed price, capacity pools, pay per use, outcome-based, self-funding, per-unit pricing.",
+			"ownerTeam": null
+		},
+		{
+			"id": "portfolio/cloud",
+			"path": "../../../vendor/proposal-intelligence/bundles/portfolio/cloud",
+			"title": "Cloud",
+			"description": "3C cloud portfolio: sovereign and private infrastructure, migration, FinOps, carbon.",
+			"ownerTeam": null
+		},
+		{
+			"id": "portfolio/ai",
+			"path": "../../../vendor/proposal-intelligence/bundles/portfolio/ai",
+			"title": "AI",
+			"description": "3C AI portfolio: agent platforms, grounded assistants, AI-ready data, domain models, AI governance.",
+			"ownerTeam": null
+		},
+		{
+			"id": "portfolio/robotics",
+			"path": "../../../vendor/proposal-intelligence/bundles/portfolio/robotics",
+			"title": "Robotics",
+			"description": "3C robotics portfolio: robot fleets, humanoids, physical AI, safety validation, simulation.",
+			"ownerTeam": null
+		},
+		{
+			"id": "portfolio/web",
+			"path": "../../../vendor/proposal-intelligence/bundles/portfolio/web",
+			"title": "Web",
+			"description": "3C web portfolio: composable commerce, content supply chain, accessibility, agentic commerce, AI search visibility.",
+			"ownerTeam": null
+		}
+	]
+}

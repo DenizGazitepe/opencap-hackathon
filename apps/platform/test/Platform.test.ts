@@ -1,6 +1,6 @@
 import { assert, layer } from "@effect/vitest";
 import { AuthSession } from "@opencap/auth";
-import { bundles, Db } from "@opencap/db";
+import { accessRules, bundles, Db } from "@opencap/db";
 import { DbTest, LocalD1 } from "@opencap/db/testing";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Context from "effect/Context";
@@ -18,6 +18,7 @@ import recommendBidStrategy from "../skills/recommend-bid-strategy/SKILL.md?raw"
 import selectKnowledgeBundles from "../skills/select-knowledge-bundles/SKILL.md?raw";
 import { Bundle, IssuedSession, User } from "../src/api/Api.ts";
 import { makeFetch } from "../src/App.ts";
+import { VIEW_URI } from "../src/mcp/ChooseKnowledge.ts";
 
 const origin = "http://platform.test";
 const adminEmail = "admin@opencap.local";
@@ -208,7 +209,14 @@ layer(TestLayer, { timeout: 60_000 })("Platform", (it) => {
 				const client = yield* mcpClient(issued.token);
 				const tools = yield* client.listTools();
 				assert.deepStrictEqual(tools.map((tool) => tool.name).toSorted(), [
+					"access_log",
+					"choose_knowledge",
+					"confirm_knowledge",
+					"follow_links",
 					"hello",
+					"list_bundles",
+					"read_concept",
+					"search_concepts",
 					"whoami",
 				]);
 				const whoami = tools.find((tool) => tool.name === "whoami");
@@ -269,6 +277,76 @@ layer(TestLayer, { timeout: 60_000 })("Platform", (it) => {
 				const content = result.contents[0];
 				assert.strictEqual(content && "text" in content ? content.text : undefined, source);
 			}
+		}).pipe(Effect.scoped),
+	);
+
+	it.effect("links choose_knowledge to its inline MCP Apps view", () =>
+		Effect.gen(function* () {
+			const adminToken = yield* login();
+			const sessions = yield* seedExamples(adminToken);
+			const db = yield* Db;
+			yield* db.insert(bundles).values([
+				{ id: "portfolio/sap", group: "portfolio", title: "SAP", description: "SAP" },
+				{
+					id: "account/alutech",
+					group: "account",
+					title: "AluTech",
+					description: "AluTech",
+				},
+			]);
+			yield* db.insert(accessRules).values([
+				{
+					subjectKind: "everyone",
+					bundlePattern: "portfolio/*",
+					effect: "allow",
+					reason: "Portfolios are open",
+				},
+				{
+					subjectKind: "everyone",
+					bundlePattern: "account/*",
+					sensitivity: "public",
+					effect: "allow",
+					reason: "Public customer facts",
+				},
+			]);
+			const client = yield* mcpClient(sessions.delphine.token);
+			const tools = yield* client.listTools();
+			const tool = tools.find((t) => t.name === "choose_knowledge");
+			assert.isDefined(tool);
+			assert.deepStrictEqual(tool["_meta"]?.["ui"], { resourceUri: VIEW_URI });
+
+			const view = yield* client.readResource({ uri: VIEW_URI });
+			const content = view.contents[0]!;
+			assert.strictEqual(content.mimeType, "text/html;profile=mcp-app");
+			assert.include("text" in content ? content.text : "", "ui/initialize");
+
+			const result = yield* client.callTool({
+				tool,
+				arguments: {
+					task: "Angebot Ferrostahl",
+					picks: [
+						{ bundle: "portfolio/sap", reason: "RfP nennt S/4HANA" },
+						{ bundle: "account/alutech", reason: "Wettbewerber" },
+					],
+				},
+			});
+			const data = yield* Schema.decodeUnknownEffect(
+				Schema.Struct({
+					bundles: Schema.Array(
+						Schema.Struct({
+							id: Schema.String,
+							picked: Schema.Boolean,
+							access: Schema.String,
+						}),
+					),
+				}),
+			)(result.structuredContent);
+			const sap = data.bundles.find((b) => b.id === "portfolio/sap");
+			const alutech = data.bundles.find((b) => b.id === "account/alutech");
+			assert.isTrue(sap?.picked);
+			assert.strictEqual(alutech?.access, "public");
+			yield* db.delete(bundles);
+			yield* db.delete(accessRules);
 		}).pipe(Effect.scoped),
 	);
 

@@ -6,6 +6,7 @@
 		".": "./src/Platform.ts"
 	},
 	"scripts": {
+		"register:bundles": "bun --env-file=../../.env scripts/register-bundles.ts",
 		"seed:examples": "bun --env-file=../../.env scripts/seed-examples.ts",
 		"test": "vitest run"
 	},
