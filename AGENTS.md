@@ -8,7 +8,7 @@ Our solution to the Proposal Intelligence challenge (see `README.md`). A Bun wor
 - `packages/*`: shared library workspaces.
 - `alchemy.run.ts`: the single Alchemy stack that deploys every app.
 - `vendor/proposal-intelligence/`: upstream challenge repo (git submodule). Read-only; never edit it.
-- `.agents/skills/`: agent skills. `.claude` is a symlink to `.agents`, and `CLAUDE.md` is a symlink to this file.
+- `.agents/skills/`: agent skills. `.claude` is a symlink to `.agents`, and `CLAUDE.md` imports this file with `@AGENTS.md`.
 
 ## Commands
 
