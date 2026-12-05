@@ -1,8 +1,7 @@
-import { Tabs as TabsPrimitive } from "radix-ui";
-import type * as React from "react";
+import { Tabs as TabsPrimitive } from "@base-ui/react/tabs";
 import { cn } from "@/shared/utils";
 
-function Tabs({ className, ...props }: React.ComponentProps<typeof TabsPrimitive.Root>) {
+function Tabs({ className, ...props }: TabsPrimitive.Root.Props) {
 	return (
 		<TabsPrimitive.Root
 			data-slot="tabs"
@@ -13,7 +12,7 @@ function Tabs({ className, ...props }: React.ComponentProps<typeof TabsPrimitive
 }
 
 /** Underline tabs sitting on a panel header rule. */
-function TabsList({ className, ...props }: React.ComponentProps<typeof TabsPrimitive.List>) {
+function TabsList({ className, ...props }: TabsPrimitive.List.Props) {
 	return (
 		<TabsPrimitive.List
 			data-slot="tabs-list"
@@ -23,14 +22,14 @@ function TabsList({ className, ...props }: React.ComponentProps<typeof TabsPrimi
 	);
 }
 
-function TabsTrigger({ className, ...props }: React.ComponentProps<typeof TabsPrimitive.Trigger>) {
+function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props) {
 	return (
-		<TabsPrimitive.Trigger
+		<TabsPrimitive.Tab
 			data-slot="tabs-trigger"
 			className={cn(
 				"relative -mb-px inline-flex h-(--h-row) items-center gap-1.5 rounded-t-xs border-b border-transparent text-base text-ink-3 outline-none focus-visible:shadow-focus",
 				"transition-colors duration-base ease-standard hover:text-ink-2",
-				"focus-visible:text-ink data-[state=active]:border-ink data-[state=active]:text-ink",
+				"focus-visible:text-ink data-active:border-ink data-active:text-ink",
 				className,
 			)}
 			{...props}
@@ -38,9 +37,9 @@ function TabsTrigger({ className, ...props }: React.ComponentProps<typeof TabsPr
 	);
 }
 
-function TabsContent({ className, ...props }: React.ComponentProps<typeof TabsPrimitive.Content>) {
+function TabsContent({ className, ...props }: TabsPrimitive.Panel.Props) {
 	return (
-		<TabsPrimitive.Content
+		<TabsPrimitive.Panel
 			data-slot="tabs-content"
 			className={cn("outline-none", className)}
 			{...props}

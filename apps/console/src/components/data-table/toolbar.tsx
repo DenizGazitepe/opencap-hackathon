@@ -1,5 +1,6 @@
+import { Radio } from "@base-ui/react/radio";
+import { RadioGroup } from "@base-ui/react/radio-group";
 import { SearchIcon, XIcon } from "lucide-react";
-import { RadioGroup } from "radix-ui";
 import type * as React from "react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/shared/utils";
@@ -61,8 +62,8 @@ export function SearchField({
 }
 
 /**
- * Segmented filter with counts, e.g. All · Active · Invited. A Radix radio
- * group: one Tab stop, arrow keys move and select.
+ * Segmented filter with counts, e.g. All · Active · Invited. A Base UI radio
+ * group of native buttons: one Tab stop, arrow keys move and select.
  */
 export function FilterTabs<Value extends string>({
 	label,
@@ -76,10 +77,8 @@ export function FilterTabs<Value extends string>({
 	onChange: (value: Value) => void;
 }) {
 	return (
-		<RadioGroup.Root
+		<RadioGroup
 			aria-label={label}
-			orientation="horizontal"
-			loop
 			value={value}
 			onValueChange={(next) => {
 				const option = options.find((candidate) => candidate.value === next);
@@ -90,9 +89,11 @@ export function FilterTabs<Value extends string>({
 			{options.map((option) => {
 				const checked = option.value === value;
 				return (
-					<RadioGroup.Item
+					<Radio.Root
 						key={option.value}
 						value={option.value}
+						nativeButton
+						render={<button type="button" />}
 						className={cn(
 							"inline-flex h-(--h-control-sm) items-center gap-1.5 rounded-sm px-2.5 text-sm outline-none",
 							"transition-colors duration-base ease-standard focus-visible:shadow-focus",
@@ -112,9 +113,9 @@ export function FilterTabs<Value extends string>({
 								{option.count}
 							</span>
 						)}
-					</RadioGroup.Item>
+					</Radio.Root>
 				);
 			})}
-		</RadioGroup.Root>
+		</RadioGroup>
 	);
 }

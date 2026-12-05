@@ -43,8 +43,8 @@ export function Breadcrumbs() {
 							{index === crumbs.length - 1 ? (
 								<BreadcrumbPage>{crumb.label}</BreadcrumbPage>
 							) : (
-								<BreadcrumbLink asChild>
-									<Link to={crumb.pathname}>{crumb.label}</Link>
+								<BreadcrumbLink render={<Link to={crumb.pathname} />}>
+									{crumb.label}
 								</BreadcrumbLink>
 							)}
 						</BreadcrumbItem>

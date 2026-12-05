@@ -1,4 +1,3 @@
-import type { QueryClient } from "@tanstack/react-query";
 import {
 	createRootRouteWithContext,
 	type ErrorComponentProps,
@@ -11,11 +10,12 @@ import { MotionConfig } from "motion/react";
 import { AppShell } from "@/components/layout/app-shell";
 import { Panel } from "@/components/panel";
 import { EmptyState, ErrorState } from "@/components/states";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import type { RouterContext } from "@/router-context";
 
-export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+export const Route = createRootRouteWithContext<RouterContext>()({
 	component: RootLayout,
 	notFoundComponent: NotFound,
 	errorComponent: RootError,
@@ -59,9 +59,9 @@ function NotFound() {
 				title="Page not found"
 				hint="The page does not exist or was moved."
 				action={
-					<Button size="sm" asChild>
-						<Link to="/">Back to overview</Link>
-					</Button>
+					<Link to="/" className={buttonVariants({ size: "sm" })}>
+						Back to overview
+					</Link>
 				}
 			/>
 		</Panel>

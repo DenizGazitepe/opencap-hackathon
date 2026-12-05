@@ -33,11 +33,18 @@ function NavItems({ items }: { items: ReadonlyArray<NavItem> }) {
 				const active = item.exact ? pathname === item.to : pathname.startsWith(item.to);
 				return (
 					<SidebarMenuItem key={item.to}>
-						<SidebarMenuButton asChild isActive={active} tooltip={item.label}>
-							<Link to={item.to} onClick={() => isMobile && setOpenMobile(false)}>
-								<item.icon />
-								<span>{item.label}</span>
-							</Link>
+						<SidebarMenuButton
+							isActive={active}
+							tooltip={item.label}
+							render={
+								<Link
+									to={item.to}
+									onClick={() => isMobile && setOpenMobile(false)}
+								/>
+							}
+						>
+							<item.icon />
+							<span>{item.label}</span>
 						</SidebarMenuButton>
 					</SidebarMenuItem>
 				);

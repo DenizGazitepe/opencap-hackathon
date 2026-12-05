@@ -14,6 +14,7 @@
 	},
 	"dependencies": {
 		"@alchemy.run/cloudflare": "catalog:",
+		"@base-ui/react": "^1.9.0",
 		"@fontsource-variable/inter": "catalog:",
 		"@opencap/api": "workspace:*",
 		"@opencap/auth": "workspace:*",
@@ -28,7 +29,6 @@
 		"effect": "catalog:",
 		"lucide-react": "^1.88.0",
 		"motion": "^15.0.1",
-		"radix-ui": "^1.8.2",
 		"react": "^19.3.1",
 		"react-dom": "^19.3.1",
 		"sonner": "^2.0.8",

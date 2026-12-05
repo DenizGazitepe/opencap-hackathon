@@ -1,18 +1,18 @@
+import { Dialog as SheetPrimitive } from "@base-ui/react/dialog";
 import { XIcon } from "lucide-react";
-import { Dialog as SheetPrimitive } from "radix-ui";
 import type * as React from "react";
-import { useReturnFocus } from "@/shared/use-return-focus";
 import { cn } from "@/shared/utils";
 
-function Sheet(props: React.ComponentProps<typeof SheetPrimitive.Root>) {
+/** Closing a sheet returns focus to whatever had it when the sheet opened (Base UI `finalFocus`). */
+function Sheet(props: SheetPrimitive.Root.Props) {
 	return <SheetPrimitive.Root data-slot="sheet" {...props} />;
 }
 
-function SheetTrigger(props: React.ComponentProps<typeof SheetPrimitive.Trigger>) {
+function SheetTrigger(props: SheetPrimitive.Trigger.Props) {
 	return <SheetPrimitive.Trigger data-slot="sheet-trigger" {...props} />;
 }
 
-function SheetClose(props: React.ComponentProps<typeof SheetPrimitive.Close>) {
+function SheetClose(props: SheetPrimitive.Close.Props) {
 	return <SheetPrimitive.Close data-slot="sheet-close" {...props} />;
 }
 
@@ -24,34 +24,31 @@ function SheetContent({
 	className,
 	children,
 	side = "right",
-	onOpenAutoFocus,
-	onCloseAutoFocus,
 	...props
-}: React.ComponentProps<typeof SheetPrimitive.Content> & { side?: "left" | "right" }) {
-	const returnFocus = useReturnFocus({ onOpenAutoFocus, onCloseAutoFocus });
+}: SheetPrimitive.Popup.Props & { side?: "left" | "right" }) {
 	return (
 		<SheetPrimitive.Portal>
-			<SheetPrimitive.Overlay
+			<SheetPrimitive.Backdrop
 				data-slot="sheet-overlay"
-				className="fixed inset-0 z-50 bg-scrim animate-scrim-in data-[state=closed]:animate-scrim-out"
+				className="fixed inset-0 z-50 bg-scrim animate-scrim-in data-closed:animate-scrim-out"
 			/>
-			<SheetPrimitive.Content
+			<SheetPrimitive.Popup
 				data-slot="sheet-content"
+				data-side={side}
 				className={cn(
 					"glass fixed inset-y-2 z-50 flex w-[calc(100%-1rem)] flex-col outline-none sm:w-(--w-sheet)",
-					"animate-sheet-in data-[state=closed]:animate-sheet-out",
+					"animate-sheet-in data-closed:animate-sheet-out",
 					side === "right" ? "right-2 rounded-lg" : "left-2 rounded-lg",
 					className,
 				)}
 				{...props}
-				{...returnFocus}
 			>
 				{children}
 				<SheetPrimitive.Close className="absolute top-2.5 right-2.5 grid size-(--h-control-sm) place-items-center rounded-xs text-ink-3 transition-colors duration-fast hover:bg-surface-2 hover:text-ink focus-visible:shadow-focus focus-visible:outline-none">
 					<XIcon className="size-icon-sm" />
 					<span className="sr-only">Close</span>
 				</SheetPrimitive.Close>
-			</SheetPrimitive.Content>
+			</SheetPrimitive.Popup>
 		</SheetPrimitive.Portal>
 	);
 }
@@ -92,7 +89,7 @@ function SheetFooter({ className, ...props }: React.ComponentProps<"div">) {
 	);
 }
 
-function SheetTitle({ className, ...props }: React.ComponentProps<typeof SheetPrimitive.Title>) {
+function SheetTitle({ className, ...props }: SheetPrimitive.Title.Props) {
 	return (
 		<SheetPrimitive.Title
 			data-slot="sheet-title"
@@ -102,10 +99,7 @@ function SheetTitle({ className, ...props }: React.ComponentProps<typeof SheetPr
 	);
 }
 
-function SheetDescription({
-	className,
-	...props
-}: React.ComponentProps<typeof SheetPrimitive.Description>) {
+function SheetDescription({ className, ...props }: SheetPrimitive.Description.Props) {
 	return (
 		<SheetPrimitive.Description
 			data-slot="sheet-description"

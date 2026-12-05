@@ -1,4 +1,5 @@
-import { Slot } from "radix-ui";
+import { mergeProps } from "@base-ui/react/merge-props";
+import { useRender } from "@base-ui/react/use-render";
 import type * as React from "react";
 import { cn } from "@/shared/utils";
 
@@ -26,22 +27,21 @@ function BreadcrumbItem({ className, ...props }: React.ComponentProps<"li">) {
 	);
 }
 
-function BreadcrumbLink({
-	asChild,
-	className,
-	...props
-}: React.ComponentProps<"a"> & { asChild?: boolean }) {
-	const Comp = asChild ? Slot.Root : "a";
-	return (
-		<Comp
-			data-slot="breadcrumb-link"
-			className={cn(
-				"truncate rounded-xs transition-colors duration-fast hover:text-ink focus-visible:shadow-focus focus-visible:outline-none",
-				className,
-			)}
-			{...props}
-		/>
-	);
+function BreadcrumbLink({ className, render, ...props }: useRender.ComponentProps<"a">) {
+	return useRender({
+		defaultTagName: "a",
+		props: mergeProps<"a">(
+			{
+				className: cn(
+					"truncate rounded-xs transition-colors duration-fast hover:text-ink focus-visible:shadow-focus focus-visible:outline-none",
+					className,
+				),
+			},
+			props,
+		),
+		render,
+		state: { slot: "breadcrumb-link" },
+	});
 }
 
 function BreadcrumbPage({ className, ...props }: React.ComponentProps<"span">) {

@@ -1,48 +1,49 @@
-import { Tooltip as TooltipPrimitive } from "radix-ui";
-import type * as React from "react";
+import { Tooltip as TooltipPrimitive } from "@base-ui/react/tooltip";
 import { cn } from "@/shared/utils";
 
-function TooltipProvider({
-	delayDuration = 300,
-	...props
-}: React.ComponentProps<typeof TooltipPrimitive.Provider>) {
-	return (
-		<TooltipPrimitive.Provider
-			data-slot="tooltip-provider"
-			delayDuration={delayDuration}
-			{...props}
-		/>
-	);
+function TooltipProvider({ delay = 300, ...props }: TooltipPrimitive.Provider.Props) {
+	return <TooltipPrimitive.Provider delay={delay} {...props} />;
 }
 
-function Tooltip(props: React.ComponentProps<typeof TooltipPrimitive.Root>) {
-	return <TooltipPrimitive.Root data-slot="tooltip" {...props} />;
+function Tooltip(props: TooltipPrimitive.Root.Props) {
+	return <TooltipPrimitive.Root {...props} />;
 }
 
-function TooltipTrigger(props: React.ComponentProps<typeof TooltipPrimitive.Trigger>) {
+function TooltipTrigger(props: TooltipPrimitive.Trigger.Props) {
 	return <TooltipPrimitive.Trigger data-slot="tooltip-trigger" {...props} />;
 }
 
 function TooltipContent({
 	className,
+	side = "top",
 	sideOffset = 6,
+	align = "center",
+	alignOffset = 0,
 	children,
 	...props
-}: React.ComponentProps<typeof TooltipPrimitive.Content>) {
+}: TooltipPrimitive.Popup.Props &
+	Pick<TooltipPrimitive.Positioner.Props, "align" | "alignOffset" | "side" | "sideOffset">) {
 	return (
 		<TooltipPrimitive.Portal>
-			<TooltipPrimitive.Content
-				data-slot="tooltip-content"
+			<TooltipPrimitive.Positioner
+				side={side}
 				sideOffset={sideOffset}
-				className={cn(
-					"glass z-50 w-fit rounded-xs px-2 py-1 text-xs text-ink shadow-none",
-					"animate-overlay-in data-[state=closed]:animate-overlay-out",
-					className,
-				)}
-				{...props}
+				align={align}
+				alignOffset={alignOffset}
+				className="isolate z-50"
 			>
-				{children}
-			</TooltipPrimitive.Content>
+				<TooltipPrimitive.Popup
+					data-slot="tooltip-content"
+					className={cn(
+						"glass w-fit rounded-xs px-2 py-1 text-xs text-ink shadow-none",
+						"animate-overlay-in data-closed:animate-overlay-out",
+						className,
+					)}
+					{...props}
+				>
+					{children}
+				</TooltipPrimitive.Popup>
+			</TooltipPrimitive.Positioner>
 		</TooltipPrimitive.Portal>
 	);
 }
