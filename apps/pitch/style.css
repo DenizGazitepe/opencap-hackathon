@@ -427,7 +427,7 @@
 }
 
 .oc-question {
-	height: 138px;
+	height: 160px;
 	padding: 19px 19px 0;
 }
 
@@ -530,80 +530,102 @@
 
 .oc-flow {
 	position: absolute;
-	top: 149px;
+	top: 160px;
 	left: 64px;
 	display: flex;
 	width: 832px;
-	height: 186px;
-	align-items: center;
+	height: 184px;
+	align-items: stretch;
 }
 
 .oc-node {
-	padding: 16px 18px;
+	padding: 18px;
 	border: 1px solid var(--oc-slate-line);
-	border-radius: 10px;
+	border-radius: 12px;
 	background: var(--oc-slate);
 }
 
+.oc-flow > .oc-node {
+	flex: 1;
+}
+
+.oc-node .oc-icon {
+	width: 24px;
+	height: 24px;
+	color: var(--oc-sky);
+}
+
 .oc-node-title {
-	margin-bottom: 6px;
-	font: 700 16px/21px var(--oc-display);
+	margin: 12px 0 6px;
+	font: 700 20px/1.2 var(--oc-display);
 }
 
 .oc-node-text {
 	color: var(--oc-mist);
-	font-size: 13px;
-	line-height: 18px;
+	font-size: 14px;
+	line-height: 20px;
 }
 
 .oc-flow-arrow {
 	display: grid;
-	width: 46px;
+	width: 40px;
 	flex: none;
 	place-items: center;
-}
-
-.oc-flow-arrow .oc-icon {
-	color: var(--oc-sky);
 }
 
 .oc-mcps {
 	display: grid;
 	flex: 1;
-	gap: 7px;
+	gap: 8px;
 }
 
-.oc-mcps > div {
-	display: grid;
-	height: 57px;
-	padding: 0 12px;
-	place-items: center;
-	white-space: nowrap;
+.oc-mcps > .oc-node {
+	display: flex;
+	gap: 10px;
+	align-items: center;
+	padding: 0 16px;
 	font: 700 16px/1 var(--oc-display);
+}
+
+.oc-mcps .oc-icon {
+	width: 20px;
+	height: 20px;
 }
 
 .oc-block-title {
 	font: 700 16px/21px var(--oc-display);
 }
 
-.oc-score-row {
-	display: flex;
-	height: 35px;
-	align-items: center;
-	justify-content: space-between;
-	border-bottom: 1px solid var(--oc-slate-line);
+.oc-weaknesses {
+	position: absolute;
+	top: 372px;
+	right: 64px;
+	left: 64px;
 }
 
-.oc-stand {
-	background: #fbe9d6;
-	color: var(--oc-brown);
-	font: 700 12px/20px var(--oc-text);
+.oc-weak-list {
+	display: grid;
+	margin-top: 10px;
+	counter-reset: weak;
+	gap: 16px;
+	grid-template-columns: repeat(3, 1fr);
 }
 
-.oc-weak {
+.oc-weak-list > div {
+	padding-top: 10px;
+	border-top: 1px solid var(--oc-slate-line);
 	color: var(--oc-mist);
-	font-size: 12px;
+	counter-increment: weak;
+	font-size: 14px;
 	line-height: 20px;
+}
+
+.oc-weak-list > div::before {
+	margin-right: 6px;
+	color: var(--oc-sky);
+	content: counter(weak);
+	font-family: var(--oc-display);
+	font-weight: 700;
 }
 
 .oc-stack {

@@ -83,14 +83,14 @@ class: oc
 <div class="oc-prompt oc-rise" style="--i: 2"><span class="oc-type">„Angebot für Ferrostahl, hier ist das RfP.“</span></div>
 <div class="oc-outputs">
 <div class="oc-output oc-rise" style="--i: 10"><lucide-presentation class="oc-icon" />A · Angebot für den Kunden</div>
-<div class="oc-output oc-rise" style="--i: 11"><lucide-lock class="oc-icon" />B · Interne Notiz</div>
+<div class="oc-output oc-rise" style="--i: 11"><lucide-lock class="oc-icon" />B · Sicher: nur berechtigte Bundles</div>
 <div class="oc-output oc-rise" style="--i: 12"><lucide-link class="oc-icon" />C · Quelle für jede Aussage</div>
 </div>
 <div class="oc-gif oc-rise" style="--i: 4"><img src="/sales-team.gif" alt="Das Vertriebsteam jubelt am Laptop" /></div>
 <div class="oc-abs oc-rise" style="--i: 5; top: 401px; left: 573px; color: var(--oc-ink); font-size: 12px">Der Vertrieb, wenn das Angebot in Minuten steht.</div>
 
 <!--
-Unsere Lösung: Der Vertriebler schreibt einen einzigen Satz, Angebot für Ferrostahl, hier ist das RfP. Heraus kommen drei Dinge: das Angebot für den Kunden, eine interne Notiz mit Strategie und Risiken und eine Quelle für jede Aussage. Fakten statt Meinungen, damit der Vertrieb öfter gewinnt. Und so sieht der Vertrieb aus, wenn das Angebot in Minuten steht. (Auf das Video zeigen.)
+Unsere Lösung: Der Vertriebler schreibt einen einzigen Satz, Angebot für Ferrostahl, hier ist das RfP. Heraus kommen drei Dinge: das Angebot für den Kunden, Sicherheit, weil nur Bundles genutzt werden, für die man berechtigt ist, und eine Quelle für jede Aussage. Fakten statt Meinungen, damit der Vertrieb öfter gewinnt. Und so sieht der Vertrieb aus, wenn das Angebot in Minuten steht. (Auf das Video zeigen.)
 -->
 
 ---
@@ -115,22 +115,22 @@ class: oc
 <div class="oc-after">Referenz mit Quelle</div>
 </div>
 <div class="oc-card oc-question oc-rise" style="--i: 4">
-<lucide-euro class="oc-icon" />
-<div class="oc-question-title">Mutig bepreisen?</div>
-<div class="oc-before" style="--i: 2">Tagessatz</div>
-<div class="oc-after">Festpreis + Erfolgsbeteiligung</div>
+<lucide-sparkles class="oc-icon" />
+<div class="oc-question-title">Optimierte Angebote erstellen</div>
+<div class="oc-before" style="--i: 2">Alte Angebote kopieren</div>
+<div class="oc-after">Passgenau für Ferrostahl</div>
 </div>
 </div>
-<div class="oc-abs oc-panel oc-rise" style="--i: 6; top: 326px; left: 64px; width: 832px; height: 58px">
+<div class="oc-abs oc-panel oc-rise" style="--i: 6; top: 350px; left: 64px; width: 832px; height: 58px">
 <lucide-message-circle class="oc-icon" />
 <div>
 <div>„Ich nutze: Ferrostahl, SAP, Operations, Commercial Models. Passt das?“</div>
-<div style="color: var(--oc-mist); font-size: 12px">Null Klicks im Normalfall. Volle Kontrolle, wenn nötig.</div>
+<div style="color: var(--oc-mist); font-size: 12px">Völlig autonom im Normalfall. Volle Kontrolle, wenn nötig.</div>
 </div>
 </div>
 
 <!--
-Ein Tag mit Delphine. Wo fange ich an? Statt zehn Teams anzuschreiben, hat sie am ersten Tag einen Entwurf. Haben wir das schon mal gemacht? Statt in Ordnern zu suchen, bekommt sie die passende Referenz mit Quelle. Wie bepreisen wir mutig? Statt Tagessatz schlägt der Agent Festpreis plus Erfolgsbeteiligung vor, innerhalb der Preisbänder. Und Delphine muss nichts einrichten: Der Agent wählt das Wissen selbst und fragt nur, ob es passt. Hier die Live-Demo.
+Ein Tag mit Delphine. Wo fange ich an? Statt zehn Teams anzuschreiben, hat sie am ersten Tag einen Entwurf. Haben wir das schon mal gemacht? Statt in Ordnern zu suchen, bekommt sie die passende Referenz mit Quelle. Und wie wird das Angebot besser? Statt alte Angebote zu kopieren, bekommt sie eines, das auf Ferrostahl und das RfP zugeschnitten ist. Und Delphine muss nichts einrichten: Im Normalfall arbeitet der Agent völlig autonom, wählt das Wissen selbst und fragt nur, ob es passt. Hier die Live-Demo.
 -->
 
 ---
@@ -159,7 +159,6 @@ class: oc
 <lucide-shield-check class="oc-icon" />
 <div>Gleiche Frage. Delphine: „7 Stakeholder nennen die Migration gescheitert.“ Teodoro:<span v-click class="oc-reveal oc-locked">gesperrt.</span></div>
 </div>
-<div class="oc-note oc-rise" style="--i: 5">Ein Server pro Kunde · Vertrauliches nur in der internen Notiz, nie im Angebot</div>
 
 <!--
 Wie verhindern wir Leaks? 3C betreut Ferrostahl und den Konkurrenten AluTech. Die Berechtigung ist wie ein Bibliotheksausweis: Sie legt fest, welche Räume man betreten darf. Jeder Kunde hat seinen eigenen Server, den eine fremde Persona gar nicht erreicht. Das ist kein Filter, der hoffentlich hält. Live-Test: Delphine fragt nach der Migration und erfährt, dass sieben Stakeholder sie für gescheitert halten, dass Ferrostahl einen strategischen Partner will und dass im optionalen Lot C das eigentliche Geschäft liegt. Das landet nur in der internen Notiz. [click] Teodoro stellt dieselbe Frage: gesperrt.
@@ -174,28 +173,25 @@ class: oc oc-dark
 <div class="oc-kicker oc-rise">Wie wir es gebaut haben</div>
 <div class="oc-title oc-rise" style="--i: 1">Architektur und ehrliche Bilanz</div>
 <div class="oc-flow">
-<div class="oc-node oc-rise" style="--i: 2; width: 150px; height: 100px"><div class="oc-node-title">Vertriebler</div><div class="oc-node-text">ein Satz, ein RfP</div></div>
+<div class="oc-node oc-rise" style="--i: 2"><lucide-user class="oc-icon" /><div class="oc-node-title">Vertriebler</div><div class="oc-node-text">schreibt einen Satz und gibt das RfP</div></div>
 <div class="oc-flow-arrow oc-pop" style="--i: 3"><lucide-arrow-right class="oc-icon" /></div>
-<div class="oc-node oc-rise" style="--i: 4; width: 170px; height: 175px"><div class="oc-node-title">Agent und Skill</div><div class="oc-node-text">wählt Bundles, schreibt A, B, C</div></div>
+<div class="oc-node oc-rise" style="--i: 4"><lucide-plug class="oc-icon" /><div class="oc-node-title">MCP</div><div class="oc-node-text">verbindet den Agenten mit dem Wissen</div></div>
 <div class="oc-flow-arrow oc-pop" style="--i: 5"><lucide-arrow-right class="oc-icon" /></div>
-<div class="oc-node oc-rise" style="--i: 6; width: 170px; height: 175px"><div class="oc-node-title">Policy</div><div class="oc-node-text">der Ausweis, beim Login gesetzt, Zugriffslog</div></div>
+<div class="oc-node oc-rise" style="--i: 6"><lucide-shield-check class="oc-icon" /><div class="oc-node-title">Policy</div><div class="oc-node-text">prüft bei jedem Aufruf den Ausweis und protokolliert ihn</div></div>
 <div class="oc-flow-arrow oc-pop" style="--i: 7"><lucide-arrow-right class="oc-icon" /></div>
 <div class="oc-mcps">
-<div class="oc-node oc-rise" style="--i: 8">MCP Ferrostahl</div>
-<div class="oc-node oc-rise" style="--i: 9">MCP AluTech</div>
-<div class="oc-node oc-rise" style="--i: 10">MCP Portfolio</div>
+<div class="oc-node oc-rise" style="--i: 8"><lucide-server class="oc-icon" />Ferrostahl</div>
+<div class="oc-node oc-rise" style="--i: 9"><lucide-server class="oc-icon" />AluTech</div>
+<div class="oc-node oc-rise" style="--i: 10"><lucide-server class="oc-icon" />Portfolio</div>
 </div>
 </div>
-<div class="oc-abs oc-rise" style="--i: 11; top: 360px; left: 64px; width: 396px">
-<div class="oc-block-title">Scorecard</div>
-<div class="oc-score-row"><span>Angebot 30 % · Plattform 30 %</span><span class="oc-pill oc-stand">[Stand]</span></div>
-<div class="oc-score-row"><span>Zugriff 10 % · Skills 10 % · Pitch 10 %</span><span class="oc-pill oc-stand">[Stand]</span></div>
+<div class="oc-weaknesses oc-rise" style="--i: 11">
+<div class="oc-block-title">Drei größte Schwächen</div>
+<div class="oc-weak-list">
+<div>Noch kein echtes Login, SSO fehlt.</div>
+<div>Nur so gut wie die gepflegten Bundles.</div>
+<div>Kosten und Pricing sind noch offen.</div>
 </div>
-<div class="oc-abs oc-rise" style="--i: 12; top: 360px; left: 500px; width: 396px">
-<div class="oc-block-title" style="margin-bottom: 4px">Drei größte Schwächen</div>
-<div class="oc-weak">1 · Noch kein echtes Login, SSO fehlt.</div>
-<div class="oc-weak">2 · Nur so gut wie die gepflegten Bundles.</div>
-<div class="oc-weak">3 · Kosten und Pricing sind noch offen.</div>
 </div>
 <div class="oc-stack oc-rise" style="--i: 13">
 <simple-icons-typescript class="oc-stack-logo" role="img" aria-label="TypeScript" />
@@ -208,7 +204,7 @@ class: oc oc-dark
 </div>
 
 <!--
-So haben wir es gebaut, mit TypeScript und Effect-TS in einem Bun-Monorepo, Infrastruktur als Code mit Alchemy auf Cloudflare. Der Vertriebler gibt einen Satz ein. Der Agent mit unserem Skill wählt die Bundles und schreibt A, B und C. Die Policy ist der Ausweis: Sie wird beim Login gesetzt, und weder Nutzer noch Agent können sie ändern. Dahinter liegt pro Kunde ein eigener MCP-Server, dazu einer für das Portfolio, und jeder Zugriff wird protokolliert. Unsere ehrliche Bilanz: Stand der Scorecard eintragen. Und unsere drei Schwächen: Es gibt noch kein echtes Login, die Qualität hängt an gepflegten Bundles, und Kosten und Pricing sind noch offen.
+So haben wir es gebaut, mit TypeScript und Effect-TS in einem Bun-Monorepo, Infrastruktur als Code mit Alchemy auf Cloudflare. Der Vertriebler schreibt einen Satz und gibt das RfP. Über MCP holt sich der Agent das Wissen. Die Policy ist der Ausweis: Sie wird beim Login gesetzt, prüft jeden Aufruf, und weder Nutzer noch Agent können sie ändern. Dahinter liegt pro Kunde ein eigener Server, dazu einer für das Portfolio, und jeder Zugriff wird protokolliert. Unsere drei Schwächen: Es gibt noch kein echtes Login, die Qualität hängt an gepflegten Bundles, und Kosten und Pricing sind noch offen.
 -->
 
 ---
