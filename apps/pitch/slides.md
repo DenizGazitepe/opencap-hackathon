@@ -15,7 +15,7 @@ class: oc oc-dark
 ---
 
 <div class="oc-abs oc-rise" style="top: 150px; left: 64px; display: flex; gap: 28px; align-items: center">
-<span class="oc-logo" style="width: 112px; height: 132px; color: #fff"></span>
+<img src="/logo-white.png" alt="" style="width: 112px; height: 132px" />
 <span class="oc-hero" style="font-size: 128px; line-height: 1">OpenCap</span>
 </div>
 <div class="oc-abs oc-lead oc-rise" style="--i: 1; top: 330px; left: 64px; font-size: 24px">Unsere Angebote sind no cap: Jede Aussage hat eine Quelle.</div>
@@ -63,7 +63,7 @@ class: oc
 </div>
 <div v-click="2" class="oc-reveal oc-solution">
 <lucide-arrow-right class="oc-icon oc-solution-arrow" />
-<span class="oc-logo" style="width: 58px; height: 68px; color: var(--oc-navy)"></span>
+<img src="/logo-navy.png" alt="" style="width: 58px; height: 68px" />
 <div>
 <div class="oc-solution-name">OpenCap</div>
 <div class="oc-solution-sub">Ein Satz rein. Angebot in Minuten.</div>

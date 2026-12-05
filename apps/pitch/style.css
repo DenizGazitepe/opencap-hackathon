@@ -49,6 +49,8 @@
 
 .oc-corner-left {
 	left: 31px;
+	width: 31px;
+	object-fit: contain;
 }
 
 .oc-corner-right {
@@ -63,15 +65,16 @@
 }
 
 .slidev-page-1 .oc-corner {
+	display: none !important;
+}
+
+.oc-logo-dark,
+.slidev-page:has(.oc-dark) .oc-logo-light {
 	display: none;
 }
 
-.oc-brand-mark,
-.oc-logo {
-	width: 31px;
-	height: 36px;
-	background: currentColor;
-	mask: url("/logo.png") center / contain no-repeat;
+.slidev-page:has(.oc-dark) .oc-logo-dark {
+	display: block;
 }
 
 .oc-kicker {

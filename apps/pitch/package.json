@@ -5,7 +5,7 @@
 	"scripts": {
 		"build": "slidev build",
 		"dev": "slidev --open",
-		"export": "slidev export"
+		"export": "slidev export --with-clicks --wait 1500 --output dist/OpenCap-Pitch.pdf"
 	},
 	"dependencies": {
 		"@fontsource-variable/inter": "catalog:",
@@ -15,5 +15,8 @@
 		"@slidev/cli": "^53.2.1",
 		"@slidev/theme-default": "^0.25.0",
 		"vue": "^3.5.0"
+	},
+	"devDependencies": {
+		"playwright-chromium": "1.65.2"
 	}
 }
