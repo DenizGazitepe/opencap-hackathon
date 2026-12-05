@@ -6,7 +6,6 @@ import * as Schema from "effect/Schema";
 import * as Tool from "effect/ai/Tool";
 import * as Toolkit from "effect/ai/Toolkit";
 import { Knowledge } from "../knowledge/Knowledge.ts";
-import { conceptPath, withholdLinks } from "../knowledge/Okf.ts";
 
 class BundleToolError extends Schema.TaggedError<
 	BundleToolError,
@@ -43,7 +42,7 @@ const ReadBundleFile = Tool.make("read_bundle_file", {
 
 const WriteBundleFile = Tool.make("write_bundle_file", {
 	description:
-		"Creates or updates a Markdown file in a knowledge bundle and updates its indexed concept metadata. Only the team that owns the bundle may write.",
+		"Creates or updates a Markdown file in a knowledge bundle and updates its indexed concept metadata. Only the team that owns the bundle may write, and only content marked 'sensitivity: confidential' (or unmarked, which means confidential); an admin publishes it at a lower level in the console.",
 	parameters: Schema.Struct({
 		bundleId: Schema.NonEmptyString,
 		path: Schema.NonEmptyString,
@@ -86,12 +85,12 @@ export const BundlesHandlers = BundlesToolkit.toLayer(
 		return {
 			list_bundle_files: Effect.fn("Mcp.list_bundle_files")(function* ({ bundleId }) {
 				const session = yield* CurrentSession;
+				// A missing bundle fails like one the session may not use, so
+				// guesses do not reveal which bundles exist.
 				const files = yield* service.listFiles(bundleId).pipe(
 					Effect.catchTags({
 						BundleNotFound: () =>
-							Effect.fail(
-								new BundleToolError({ message: `Bundle not found: ${bundleId}` }),
-							),
+							Effect.fail(denied("File not found, or not available to you.")),
 						StorageError: (error) => Effect.die(error),
 					}),
 				);
@@ -122,7 +121,7 @@ export const BundlesHandlers = BundlesToolkit.toLayer(
 
 			read_bundle_file: Effect.fn("Mcp.read_bundle_file")(function* ({ bundleId, path }) {
 				const session = yield* CurrentSession;
-				const keep = yield* knowledge
+				const serve = yield* knowledge
 					.fileRead(session, bundleId, path)
 					.pipe(Effect.mapError(denied));
 				const file = yield* service.readFile(bundleId, path).pipe(
@@ -144,7 +143,7 @@ export const BundlesHandlers = BundlesToolkit.toLayer(
 				);
 				return new BundleFile({
 					path: file.path,
-					content: withholdLinks(conceptPath(file.path), file.content, keep),
+					content: yield* serve(file).pipe(Effect.mapError(denied)),
 					sizeBytes: file.sizeBytes,
 					etag: file.etag,
 					updatedAt: file.updatedAt,
@@ -157,7 +156,9 @@ export const BundlesHandlers = BundlesToolkit.toLayer(
 				content,
 			}) {
 				const session = yield* CurrentSession;
-				yield* knowledge.fileWrite(session, bundleId).pipe(Effect.mapError(denied));
+				yield* knowledge
+					.fileWrite(session, bundleId, { path, content })
+					.pipe(Effect.mapError(denied));
 				const file = yield* service.writeFile(bundleId, path, content).pipe(
 					Effect.catchTags({
 						BundleNotFound: () =>

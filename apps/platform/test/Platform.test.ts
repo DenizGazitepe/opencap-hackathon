@@ -1,9 +1,10 @@
 import { assert, layer } from "@effect/vitest";
 import { Bundle, BundleFile, BundleFileSummary, IssuedSession, User } from "@opencap/api";
 import { AuthSession } from "@opencap/auth";
-import { accessRules, bundles, concepts, Db } from "@opencap/db";
+import { accessLog, accessRules, bundles, concepts, Db, sessionBundles } from "@opencap/db";
 import { DbTest, LocalD1 } from "@opencap/db/testing";
 import { BundleStore } from "@opencap/storage";
+import { eq } from "drizzle-orm";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -132,6 +133,10 @@ const mcpPost = (token?: string) =>
 		),
 		token,
 	);
+
+/** A one-line concept file with a sensitivity label. */
+const labelled = (sensitivity: string, body: string) =>
+	`---\ntitle: ${body}\nsensitivity: ${sensitivity}\n---\n\n${body}\n`;
 
 /** Teams, personas and agent sessions, set up through the admin API. */
 const seedExamples = Effect.fnUntraced(function* (adminToken: string) {
@@ -533,6 +538,14 @@ layer(TestLayer, { timeout: 60_000 })("Platform", (it) => {
 					reason: "Public and internal portfolio content is open to every 3C employee.",
 				})),
 			);
+			yield* db.insert(accessRules).values({
+				subjectKind: "team",
+				subjectId: "ferrostahl",
+				bundlePattern: "portfolio/cloud",
+				sensitivity: null,
+				effect: "allow",
+				reason: "The owning team works with all of its bundle.",
+			});
 
 			// Upload a file via HTTP API with createOnly, then verify duplicate create returns 409.
 			const uploaded = yield* send(
@@ -673,7 +686,7 @@ layer(TestLayer, { timeout: 60_000 })("Platform", (it) => {
 				arguments: {
 					bundleId: "portfolio/cloud",
 					path: "items/landing-zone.md",
-					content: `---\ntitle: Landing Zone v2\nsensitivity: public\ntags: [cloud, v2]\n---\n\nUpdated via MCP.\n`,
+					content: `---\ntitle: Landing Zone v2\nsensitivity: confidential\ntags: [cloud, v2]\n---\n\nUpdated via MCP.\n`,
 				},
 			});
 
@@ -690,7 +703,7 @@ layer(TestLayer, { timeout: 60_000 })("Platform", (it) => {
 			).pipe(Effect.flatMap(decode(Schema.Array(BundleFileSummary))));
 			assert.deepStrictEqual(
 				files.map((file) => file.path),
-				["items/landing-zone.md"],
+				["items/landing-zone.md", "items/pricing.md"],
 			);
 
 			// D1 concept row was updated in sync.
@@ -698,7 +711,7 @@ layer(TestLayer, { timeout: 60_000 })("Platform", (it) => {
 				(row) => row.id === "portfolio/cloud/items/landing-zone",
 			);
 			assert.strictEqual(indexed?.title, "Landing Zone v2");
-			assert.strictEqual(indexed?.sensitivity, "public");
+			assert.strictEqual(indexed?.sensitivity, "confidential");
 
 			// Delete via MCP and confirm 404 via HTTP API.
 			yield* client.callTool({
@@ -715,6 +728,283 @@ layer(TestLayer, { timeout: 60_000 })("Platform", (it) => {
 				),
 				404,
 			);
+			yield* db.delete(accessRules);
+		}).pipe(Effect.scoped),
+	);
+	it.effect("file tools keep to the selection, the stored level and confidential writes", () =>
+		Effect.gen(function* () {
+			const db = yield* Db;
+			const adminToken = yield* login();
+			const { delphine, teodoro } = yield* seedExamples(adminToken);
+			for (const [id, ownerTeam] of [
+				["account/ferrostahl", "ferrostahl"],
+				["account/alutech", "alutech"],
+			] as const) {
+				yield* send(
+					request("PUT", `/api/admin/bundles/${id}`).pipe(
+						HttpClientRequest.bodyJsonUnsafe({ title: id, description: id, ownerTeam }),
+					),
+					adminToken,
+				);
+			}
+			yield* db.insert(accessRules).values([
+				{
+					subjectKind: "team",
+					subjectId: "ferrostahl",
+					bundlePattern: "account/ferrostahl",
+					sensitivity: null,
+					effect: "allow",
+					reason: "The account team owns its bundle.",
+				},
+				{
+					subjectKind: "everyone",
+					subjectId: null,
+					bundlePattern: "account/*",
+					sensitivity: "public",
+					effect: "allow",
+					reason: "Public account facts are open to everyone.",
+				},
+			]);
+			const put = (token: string, bundleId: string, path: string, content: string) =>
+				status(
+					request(
+						"PUT",
+						`/api/bundles/${bundleId}/file?path=${encodeURIComponent(path)}`,
+					).pipe(HttpClientRequest.bodyJsonUnsafe({ content })),
+					token,
+				);
+			const get = (token: string, bundleId: string, path: string) =>
+				status(
+					request(
+						"GET",
+						`/api/bundles/${bundleId}/file?path=${encodeURIComponent(path)}`,
+					),
+					token,
+				);
+
+			// Only an admin publishes below confidential: the owner team writes
+			// confidential content, but neither a rewrite nor a new file can make
+			// it public, so it cannot reach the competitor's public view.
+			assert.strictEqual(
+				yield* put(
+					adminToken,
+					"account/ferrostahl",
+					"profile.md",
+					labelled("public", "Profile"),
+				),
+				200,
+			);
+			assert.strictEqual(
+				yield* put(
+					delphine.token,
+					"account/ferrostahl",
+					"deal.md",
+					labelled("confidential", "Margins"),
+				),
+				200,
+			);
+			assert.strictEqual(
+				yield* put(
+					delphine.token,
+					"account/ferrostahl",
+					"deal.md",
+					labelled("public", "Margins"),
+				),
+				403,
+			);
+			assert.strictEqual(
+				yield* put(
+					delphine.token,
+					"account/ferrostahl",
+					"copy.md",
+					labelled("public", "Margins"),
+				),
+				403,
+			);
+			const client = yield* mcpClient(delphine.token);
+			const tools = yield* client.listTools();
+			const tool = (name: string) => {
+				const found = tools.find((candidate) => candidate.name === name);
+				assert.isDefined(found);
+				return found;
+			};
+			yield* client.callTool({
+				tool: tool("delete_bundle_file"),
+				arguments: { bundleId: "account/ferrostahl", path: "deal.md" },
+			});
+			const recreated = yield* client.callTool({
+				tool: tool("write_bundle_file"),
+				arguments: {
+					bundleId: "account/ferrostahl",
+					path: "deal.md",
+					content: labelled("public", "Margins"),
+				},
+			});
+			assert.isTrue(recreated.isError);
+			assert.strictEqual(yield* get(teodoro.token, "account/ferrostahl", "deal.md"), 404);
+
+			// A stale index that calls confidential bytes public serves nothing:
+			// the level of the stored file is checked again before it is returned.
+			assert.strictEqual(
+				yield* put(
+					delphine.token,
+					"account/ferrostahl",
+					"deal.md",
+					labelled("confidential", "Margins"),
+				),
+				200,
+			);
+			yield* db
+				.update(concepts)
+				.set({ sensitivity: "public" })
+				.where(eq(concepts.id, "account/ferrostahl/deal"));
+			assert.strictEqual(yield* get(teodoro.token, "account/ferrostahl", "deal.md"), 404);
+			assert.strictEqual(yield* get(teodoro.token, "account/ferrostahl", "profile.md"), 200);
+			const teodoroOpens = yield* db
+				.select({ decision: accessLog.decision })
+				.from(accessLog)
+				.where(eq(accessLog.conceptId, "account/ferrostahl/deal"));
+			assert.isTrue(teodoroOpens.every((entry) => entry.decision === "denied"));
+
+			// Files match the index by exact path: an unindexed `profile.MD` does
+			// not borrow the public level of `profile.md`.
+			assert.strictEqual(
+				yield* put(
+					delphine.token,
+					"account/ferrostahl",
+					"profile.MD",
+					labelled("confidential", "Hidden"),
+				),
+				200,
+			);
+			const teodoroListing = yield* send(
+				request("GET", "/api/bundles/account/ferrostahl/files"),
+				teodoro.token,
+			).pipe(Effect.flatMap(decode(Schema.Array(BundleFileSummary))));
+			assert.notInclude(
+				teodoroListing.map((file) => file.path),
+				"profile.MD",
+			);
+			assert.strictEqual(yield* get(teodoro.token, "account/ferrostahl", "profile.MD"), 404);
+
+			// A deny rule on the bundle stops even its owner team from changing it.
+			const [denyRule] = yield* db
+				.insert(accessRules)
+				.values({
+					subjectKind: "user",
+					subjectId: "delphine-achterberg",
+					bundlePattern: "account/ferrostahl",
+					sensitivity: "confidential",
+					effect: "deny",
+					reason: "Off this account.",
+				})
+				.returning({ id: accessRules.id });
+			assert.strictEqual(
+				yield* put(
+					delphine.token,
+					"account/ferrostahl",
+					"deal.md",
+					labelled("confidential", "X"),
+				),
+				403,
+			);
+			yield* db.delete(accessRules).where(eq(accessRules.id, denyRule!.id));
+
+			// The selection limits the session: after choosing only AluTech, the
+			// Ferrostahl bundle is out of reach for reads and writes alike.
+			yield* db
+				.insert(sessionBundles)
+				.values({ sessionId: delphine.session.sessionId, bundleId: "account/alutech" });
+			assert.strictEqual(yield* get(delphine.token, "account/ferrostahl", "profile.md"), 404);
+			assert.strictEqual(
+				yield* status(
+					request("GET", "/api/bundles/account/ferrostahl/files"),
+					delphine.token,
+				),
+				404,
+			);
+			assert.strictEqual(
+				yield* put(
+					delphine.token,
+					"account/ferrostahl",
+					"deal.md",
+					labelled("confidential", "New"),
+				),
+				403,
+			);
+			const outside = yield* client.callTool({
+				tool: tool("read_bundle_file"),
+				arguments: { bundleId: "account/ferrostahl", path: "profile.md" },
+			});
+			assert.isTrue(outside.isError);
+			assert.strictEqual(yield* get(delphine.token, "account/alutech", "profile.md"), 404);
+			yield* db
+				.update(sessionBundles)
+				.set({ bundleId: "account/ferrostahl" })
+				.where(eq(sessionBundles.sessionId, delphine.session.sessionId));
+			assert.strictEqual(yield* get(delphine.token, "account/ferrostahl", "profile.md"), 200);
+
+			// An agent token of an admin user follows the policy and its selection
+			// too; only admin console sessions manage every bundle.
+			const me = yield* send(request("GET", "/api/auth/me"), adminToken).pipe(
+				Effect.flatMap(decode(AuthSession)),
+			);
+			const adminAgent = yield* send(
+				request("POST", `/api/admin/users/${me.principal.userId}/sessions`).pipe(
+					HttpClientRequest.bodyJsonUnsafe({}),
+				),
+				adminToken,
+			).pipe(Effect.flatMap(decodeIssued));
+			assert.strictEqual(yield* get(adminAgent.token, "account/ferrostahl", "deal.md"), 404);
+			assert.strictEqual(
+				yield* put(
+					adminAgent.token,
+					"account/ferrostahl",
+					"deal.md",
+					labelled("confidential", "X"),
+				),
+				403,
+			);
+			yield* db
+				.insert(sessionBundles)
+				.values({ sessionId: adminAgent.session.sessionId, bundleId: "account/alutech" });
+			assert.strictEqual(
+				yield* get(adminAgent.token, "account/ferrostahl", "profile.md"),
+				404,
+			);
+
+			// Overlapping selection changes leave one of them, never an empty
+			// selection (which would open every readable bundle).
+			const changes = yield* Effect.forEach(
+				Array.from({ length: 8 }, (_, index) =>
+					index % 2 === 0 ? "account/ferrostahl" : "account/alutech",
+				),
+				(bundleId) =>
+					client.callTool({
+						tool: tool("confirm_knowledge"),
+						arguments: { bundles: [bundleId] },
+					}),
+				{ concurrency: 8 },
+			);
+			assert.isTrue(changes.every((change) => change.isError !== true));
+			const left = yield* db
+				.select({ bundleId: sessionBundles.bundleId })
+				.from(sessionBundles)
+				.where(eq(sessionBundles.sessionId, delphine.session.sessionId));
+			assert.isAbove(left.length, 0);
+
+			// A change whose bundles are all rejected keeps the selection as it is.
+			yield* client.callTool({
+				tool: tool("confirm_knowledge"),
+				arguments: { bundles: ["account/unknown"] },
+			});
+			const kept = yield* db
+				.select({ bundleId: sessionBundles.bundleId })
+				.from(sessionBundles)
+				.where(eq(sessionBundles.sessionId, delphine.session.sessionId));
+			assert.deepStrictEqual(kept, left);
+
+			yield* db.delete(sessionBundles);
 			yield* db.delete(accessRules);
 		}).pipe(Effect.scoped),
 	);

@@ -31,7 +31,6 @@ import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 import * as HttpApiError from "effect/http-api/HttpApiError";
 import { AdminBootstrap } from "../auth/AdminBootstrap.ts";
 import { Knowledge } from "../knowledge/Knowledge.ts";
-import { conceptPath, withholdLinks } from "../knowledge/Okf.ts";
 
 const toTeam = (row: typeof teams.$inferSelect) =>
 	new Team({ id: row.id, name: row.name, description: row.description });
@@ -465,7 +464,7 @@ const BundlesGroupLive = HttpApiBuilder.group(
 				Effect.fn("PlatformApi.getFile")(function* ({ params, query }) {
 					const bundleId = `${params.group}/${params.name}`;
 					const session = yield* CurrentSession;
-					const keep = yield* knowledge
+					const serve = yield* knowledge
 						.fileRead(session, bundleId, query.path)
 						.pipe(Effect.mapError(() => new HttpApiError.NotFound()));
 					const file = yield* bundleService.readFile(bundleId, query.path).pipe(
@@ -478,7 +477,9 @@ const BundlesGroupLive = HttpApiBuilder.group(
 					);
 					return toBundleFile({
 						...file,
-						content: withholdLinks(conceptPath(file.path), file.content, keep),
+						content: yield* serve(file).pipe(
+							Effect.mapError(() => new HttpApiError.NotFound()),
+						),
 					});
 				}),
 			)
@@ -487,7 +488,10 @@ const BundlesGroupLive = HttpApiBuilder.group(
 				Effect.fn("PlatformApi.putFile")(function* ({ params, query, payload }) {
 					const bundleId = `${params.group}/${params.name}`;
 					yield* knowledge
-						.fileWrite(yield* CurrentSession, bundleId)
+						.fileWrite(yield* CurrentSession, bundleId, {
+							path: query.path,
+							content: payload.content,
+						})
 						.pipe(Effect.mapError(() => new HttpApiError.Forbidden()));
 					return yield* bundleService
 						.writeFile(bundleId, query.path, payload.content, {
