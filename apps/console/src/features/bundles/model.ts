@@ -61,3 +61,14 @@ export type BundleInput = {
 	source: BundleSource;
 	mcpEnabled: boolean;
 };
+
+export type BundleFileSummary = {
+	path: string;
+	sizeBytes: number;
+	etag: string;
+	updatedAt: Date;
+};
+
+export type BundleFile = BundleFileSummary & {
+	content: string;
+};

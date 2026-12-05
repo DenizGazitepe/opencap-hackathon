@@ -15,6 +15,9 @@
 	"dependencies": {
 		"@alchemy.run/cloudflare": "catalog:",
 		"@fontsource-variable/inter": "catalog:",
+		"@opencap/api": "workspace:*",
+		"@opencap/auth": "workspace:*",
+		"@opencap/platform": "workspace:*",
 		"@tailwindcss/vite": "^4.3.5",
 		"@tanstack/react-query": "^5.108.5",
 		"@tanstack/react-router": "^1.170.46",
@@ -22,6 +25,7 @@
 		"alchemy": "catalog:",
 		"class-variance-authority": "^0.7.1",
 		"clsx": "^2.1.1",
+		"effect": "catalog:",
 		"lucide-react": "^1.88.0",
 		"motion": "^15.0.1",
 		"radix-ui": "^1.8.2",

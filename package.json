@@ -42,7 +42,8 @@
 	"dependencies": {
 		"@opencap/console": "workspace:*",
 		"@opencap/db": "workspace:*",
-		"@opencap/platform": "workspace:*"
+		"@opencap/platform": "workspace:*",
+		"@opencap/storage": "workspace:*"
 	},
 	"devDependencies": {
 		"@alchemy.run/cloudflare": "catalog:",

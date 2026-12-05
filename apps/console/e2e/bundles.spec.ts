@@ -102,3 +102,30 @@ test("shows an error state with retry when the API fails", async ({ page }, test
 	await expect(alert.getByRole("button", { name: "Try again" })).toBeVisible();
 	await page.screenshot({ path: testInfo.outputPath("bundles-error.png") });
 });
+
+test("views, edits, creates and deletes bundle files", async ({ page }) => {
+	await page.goto(`/bundles/${encodeURIComponent("account/ferrostahl")}`);
+	await expect(page.getByRole("heading", { level: 2, name: "Files" })).toBeVisible();
+
+	const fileList = page.getByRole("listbox", { name: "Bundle files" });
+	await expect(fileList.getByRole("option", { name: /index\.md/ })).toBeVisible();
+	await fileList.getByRole("option", { name: /overview\/summary\.md/ }).click();
+
+	const editor = page.getByLabel("Markdown content of overview/summary.md");
+	await expect(editor).toContainText("Ferrostahl Overview");
+	await editor.fill(
+		"---\ntitle: Ferrostahl Updated\nsensitivity: internal\n---\n\nEdited body.\n",
+	);
+	await page.getByRole("button", { name: "Save" }).click();
+	await expect(page.getByText("Saved overview/summary.md")).toBeVisible();
+
+	await page.getByRole("button", { name: "New file" }).click();
+	await page.getByLabel("New file path").fill("notes/strategy.md");
+	await page.getByRole("button", { name: "Create" }).click();
+	await expect(page.getByText("Created notes/strategy.md")).toBeVisible();
+	await expect(fileList.getByRole("option", { name: /notes\/strategy\.md/ })).toBeVisible();
+
+	await page.getByRole("button", { name: "Delete" }).click();
+	await expect(page.getByText("Deleted notes/strategy.md")).toBeVisible();
+	await expect(fileList.getByRole("option", { name: /notes\/strategy\.md/ })).toHaveCount(0);
+});

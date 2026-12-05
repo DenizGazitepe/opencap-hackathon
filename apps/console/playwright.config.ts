@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const PORT = 5173;
+const PORT = Number(process.env["PLAYWRIGHT_PORT"] ?? 5173);
 
 export default defineConfig({
 	testDir: "./e2e",
@@ -22,7 +22,7 @@ export default defineConfig({
 		},
 	],
 	webServer: {
-		command: "bun run dev",
+		command: `bun run dev -- --port ${PORT} --strictPort`,
 		port: PORT,
 		reuseExistingServer: !process.env["CI"],
 		timeout: 120_000,

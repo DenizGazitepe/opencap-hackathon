@@ -2,6 +2,7 @@ import * as Layer from "effect/Layer";
 import * as McpProtocol from "effect/ai/McpProtocol";
 import * as McpServer from "effect/ai/McpServer";
 import { McpAuth } from "../auth/McpAuth.ts";
+import { BundlesHandlers, BundlesToolkit } from "./Bundles.ts";
 import { HelloHandlers, HelloToolkit } from "./Hello.ts";
 import { ProposalSkills } from "./ProposalSkills.ts";
 import { WhoAmIHandlers, WhoAmIToolkit } from "./WhoAmI.ts";
@@ -18,6 +19,7 @@ export const McpLive = McpServer.layerHttpRequestScoped({
 	path: "/mcp",
 	protocols: [McpProtocol.v2026_07_28],
 	registrations: Layer.mergeAll(
+		McpServer.toolkit(BundlesToolkit).pipe(Layer.provide(BundlesHandlers)),
 		McpServer.toolkit(HelloToolkit).pipe(Layer.provide(HelloHandlers)),
 		McpServer.toolkit(WhoAmIToolkit).pipe(Layer.provide(WhoAmIHandlers)),
 		ProposalSkills,
