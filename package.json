@@ -39,7 +39,8 @@
 		"test": "bun run --filter \"*\" test"
 	},
 	"dependencies": {
-		"@opencap/db": "workspace:*"
+		"@opencap/db": "workspace:*",
+		"@opencap/platform": "workspace:*"
 	},
 	"devDependencies": {
 		"@alchemy.run/cloudflare": "catalog:",

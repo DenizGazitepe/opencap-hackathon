@@ -6,6 +6,7 @@
       "name": "opencap-hackathon",
       "dependencies": {
         "@opencap/db": "workspace:*",
+        "@opencap/platform": "workspace:*",
       },
       "devDependencies": {
         "@alchemy.run/cloudflare": "catalog:",
@@ -31,6 +32,17 @@
         "@slidev/cli": "^53.2.1",
         "@slidev/theme-default": "^0.25.0",
         "vue": "^3.5.0",
+      },
+    },
+    "apps/platform": {
+      "name": "@opencap/platform",
+      "dependencies": {
+        "@alchemy.run/cloudflare": "catalog:",
+        "alchemy": "catalog:",
+        "effect": "catalog:",
+      },
+      "devDependencies": {
+        "@cloudflare/workers-types": "catalog:",
       },
     },
     "packages/db": {
@@ -341,6 +353,8 @@
     "@opencap/db": ["@opencap/db@workspace:packages/db"],
 
     "@opencap/pitch": ["@opencap/pitch@workspace:apps/pitch"],
+
+    "@opencap/platform": ["@opencap/platform@workspace:apps/platform"],
 
     "@oxc-parser/binding-android-arm-eabi": ["@oxc-parser/binding-android-arm-eabi@0.153.0", "", { "os": "android", "cpu": "arm" }, "sha512-BcWu25dMwMjHpaDCEidmpAi7rGg1qZoihJeUUH9bD55pVZ0z4Wa5CQgqSTo0R41H81oozisQKW3WqvAN2m77IQ=="],
 

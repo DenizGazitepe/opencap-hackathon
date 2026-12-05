@@ -23,6 +23,7 @@
 			{
 				"name": "@effect/language-service",
 				"allowedUnstableApis": [
+					"effect/ai",
 					"effect/http",
 					"effect/http-api",
 					"effect/FileSystem",
