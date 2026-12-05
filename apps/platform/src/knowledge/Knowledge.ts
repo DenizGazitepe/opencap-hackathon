@@ -692,16 +692,20 @@ export class Knowledge extends Context.Service<
 					.from(concepts)
 					.where(eq(concepts.bundleId, bundleId))
 					.pipe(Effect.orDie);
+				// Files are matched by their exact path, so `Profile.MD` or `profile`
+				// never borrow the level of the indexed `profile.md`; links use the
+				// concept path that `withholdLinks` hands over.
+				const levelOfFile = new Map(rows.map((row) => [row.path, row.sensitivity]));
 				const levelOf = new Map(
 					rows.map((row) => [conceptPath(row.path), row.sensitivity]),
 				);
 				const readable = (path: string) => {
-					const level = levelOf.get(conceptPath(path));
+					const level = levelOfFile.get(path);
 					return level === undefined
 						? levels.length === sensitivities.length
 						: levels.includes(level);
 				};
-				return { rules, selected, levels, levelOf, readable };
+				return { rules, selected, levels, levelOf, levelOfFile, readable };
 			});
 
 			const fileRead = Effect.fn("Knowledge.fileRead")(function* (
@@ -709,11 +713,9 @@ export class Knowledge extends Context.Service<
 				bundleId: string,
 				path: string,
 			) {
-				const { rules, selected, levels, levelOf, readable } = yield* fileScope(
-					session,
-					bundleId,
-				);
-				const level = levelOf.get(conceptPath(path));
+				const { rules, selected, levels, levelOf, levelOfFile, readable } =
+					yield* fileScope(session, bundleId);
+				const level = levelOfFile.get(path);
 				const conceptId = level === undefined ? null : `${bundleId}/${conceptPath(path)}`;
 				const allowed = levels.length > 0 && readable(path);
 				const decision = unrestricted(session)
@@ -731,17 +733,19 @@ export class Knowledge extends Context.Service<
 										: "Files outside the concept index need full access to the bundle.",
 								}
 							: decide(rules, session.principal, bundleId, level);
-				yield* writeLog(session, [
-					{
-						action: "open",
-						bundleId,
-						conceptId,
-						allowed,
-						ruleId: decision.ruleId,
-						reason: decision.reason,
-					},
-				]);
+				const log = (allowedNow: boolean, reason: string) =>
+					writeLog(session, [
+						{
+							action: "open",
+							bundleId,
+							conceptId,
+							allowed: allowedNow,
+							ruleId: decision.ruleId,
+							reason,
+						},
+					]);
 				if (!allowed) {
+					yield* log(false, decision.reason);
 					return yield* Effect.fail(FILE_NOT_AVAILABLE);
 				}
 				const keep = (toPath: string) => {
@@ -753,19 +757,16 @@ export class Knowledge extends Context.Service<
 					readonly content: string;
 				}) {
 					const served = parseOkfDocument(file.path, file.content).sensitivity;
+					// The read is logged only once the stored level is known, so a
+					// stale index never leaves an "allowed" entry for a refused file.
 					if (!levels.includes(served)) {
-						yield* writeLog(session, [
-							{
-								action: "open",
-								bundleId,
-								conceptId,
-								allowed: false,
-								ruleId: null,
-								reason: `The stored file is ${served}, above what this session may read.`,
-							},
-						]);
+						yield* log(
+							false,
+							`The stored file is ${served}, above what this session may read.`,
+						);
 						return yield* Effect.fail(FILE_NOT_AVAILABLE);
 					}
+					yield* log(true, decision.reason);
 					return withholdLinks(conceptPath(file.path), file.content, keep);
 				});
 			});
@@ -800,6 +801,17 @@ export class Knowledge extends Context.Service<
 				if (owner === null || owner !== session.principal.teamId) {
 					return yield* Effect.fail(
 						"Only the team that owns this bundle can change its files.",
+					);
+				}
+				// Writers must read every level, so a deny rule on the bundle also
+				// stops its owner team from changing files it may not see.
+				const rules = yield* loadRules;
+				if (
+					readableLevels(rules, session.principal, bundleId).length !==
+					sensitivities.length
+				) {
+					return yield* Effect.fail(
+						"Changing files needs read access to every level of this bundle.",
 					);
 				}
 				if (

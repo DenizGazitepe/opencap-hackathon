@@ -1,7 +1,7 @@
 import { assert, layer } from "@effect/vitest";
 import { Bundle, BundleFile, BundleFileSummary, IssuedSession, User } from "@opencap/api";
 import { AuthSession } from "@opencap/auth";
-import { accessRules, bundles, concepts, Db, sessionBundles } from "@opencap/db";
+import { accessLog, accessRules, bundles, concepts, Db, sessionBundles } from "@opencap/db";
 import { DbTest, LocalD1 } from "@opencap/db/testing";
 import { BundleStore } from "@opencap/storage";
 import { eq } from "drizzle-orm";
@@ -134,11 +134,11 @@ const mcpPost = (token?: string) =>
 		token,
 	);
 
-/** Teams, personas and agent sessions, set up through the admin API. */
 /** A one-line concept file with a sensitivity label. */
 const labelled = (sensitivity: string, body: string) =>
 	`---\ntitle: ${body}\nsensitivity: ${sensitivity}\n---\n\n${body}\n`;
 
+/** Teams, personas and agent sessions, set up through the admin API. */
 const seedExamples = Effect.fnUntraced(function* (adminToken: string) {
 	const put = Effect.fnUntraced(function* (req: HttpClientRequest.HttpClientRequest) {
 		assert.strictEqual(yield* status(req, adminToken), 200);
@@ -860,6 +860,55 @@ layer(TestLayer, { timeout: 60_000 })("Platform", (it) => {
 				.where(eq(concepts.id, "account/ferrostahl/deal"));
 			assert.strictEqual(yield* get(teodoro.token, "account/ferrostahl", "deal.md"), 404);
 			assert.strictEqual(yield* get(teodoro.token, "account/ferrostahl", "profile.md"), 200);
+			const teodoroOpens = yield* db
+				.select({ decision: accessLog.decision })
+				.from(accessLog)
+				.where(eq(accessLog.conceptId, "account/ferrostahl/deal"));
+			assert.isTrue(teodoroOpens.every((entry) => entry.decision === "denied"));
+
+			// Files match the index by exact path: an unindexed `profile.MD` does
+			// not borrow the public level of `profile.md`.
+			assert.strictEqual(
+				yield* put(
+					delphine.token,
+					"account/ferrostahl",
+					"profile.MD",
+					labelled("confidential", "Hidden"),
+				),
+				200,
+			);
+			const teodoroListing = yield* send(
+				request("GET", "/api/bundles/account/ferrostahl/files"),
+				teodoro.token,
+			).pipe(Effect.flatMap(decode(Schema.Array(BundleFileSummary))));
+			assert.notInclude(
+				teodoroListing.map((file) => file.path),
+				"profile.MD",
+			);
+			assert.strictEqual(yield* get(teodoro.token, "account/ferrostahl", "profile.MD"), 404);
+
+			// A deny rule on the bundle stops even its owner team from changing it.
+			const [denyRule] = yield* db
+				.insert(accessRules)
+				.values({
+					subjectKind: "user",
+					subjectId: "delphine-achterberg",
+					bundlePattern: "account/ferrostahl",
+					sensitivity: "confidential",
+					effect: "deny",
+					reason: "Off this account.",
+				})
+				.returning({ id: accessRules.id });
+			assert.strictEqual(
+				yield* put(
+					delphine.token,
+					"account/ferrostahl",
+					"deal.md",
+					labelled("confidential", "X"),
+				),
+				403,
+			);
+			yield* db.delete(accessRules).where(eq(accessRules.id, denyRule!.id));
 
 			// The selection limits the session: after choosing only AluTech, the
 			// Ferrostahl bundle is out of reach for reads and writes alike.
