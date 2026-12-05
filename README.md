@@ -28,13 +28,13 @@ The five tasks (full details in [`vendor/proposal-intelligence/challenge/README.
 
 ## Repository layout
 
-| Path                            | Contents                                                                                                                                                         |
-| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `vendor/proposal-intelligence/` | Upstream challenge repo (submodule): `challenge/`, `bundles/`, `solution/`. Read-only for us.                                                                    |
-| `evidence/`                     | _(to come)_ One subfolder per task, T1–T5                                                                                                                        |
-| `apps/`                         | Deployable workspaces (Cloudflare Workers, websites). `apps/platform`: the platform Worker, serving the MCP endpoint at `/mcp`. `apps/pitch`: Slidev pitch deck. |
-| `packages/`                     | Shared library workspaces. `packages/db`: D1 schema, migrations and the `Db` Effect service.                                                                     |
-| `alchemy.run.ts`                | The single Alchemy stack that deploys every app to Cloudflare                                                                                                    |
+| Path                            | Contents                                                                                                                                                                                        |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `vendor/proposal-intelligence/` | Upstream challenge repo (submodule): `challenge/`, `bundles/`, `solution/`. Read-only for us.                                                                                                   |
+| `evidence/`                     | _(to come)_ One subfolder per task, T1–T5                                                                                                                                                       |
+| `apps/`                         | Deployable workspaces (Cloudflare Workers, websites). `apps/platform`: the platform Worker, serving the MCP endpoint at `/mcp` and the admin API under `/api`. `apps/pitch`: Slidev pitch deck. |
+| `packages/`                     | Shared library workspaces. `packages/db`: D1 schema, migrations and the `Db` Effect service. `packages/auth`: sessions and sign-in.                                                             |
+| `alchemy.run.ts`                | The single Alchemy stack that deploys every app to Cloudflare                                                                                                                                   |
 
 ## Getting started
 
@@ -61,6 +61,16 @@ bun install
 How to start the platform will be documented here as it is built.
 
 The database is Cloudflare D1 with Drizzle; `bun run dev` creates a local copy and applies the migrations. See [`packages/db`](packages/db/README.md) for the tables and how to change the schema.
+
+### Auth
+
+Copy `.env.example` to `.env` and set `OPENCAP_ADMIN_PASSWORD` before `bun run dev`, `plan` or `deploy`: Alchemy binds it to the Worker as a secret, and planning fails without it. Signing in as `admin@opencap.local` (or `OPENCAP_ADMIN_EMAIL`) with that password creates the first admin on a fresh database.
+
+- **Admins** sign in with `POST /api/auth/login` and send the returned token as `Authorization: Bearer <token>` to the admin API under `/api/admin`: teams, users and team membership, bundle ownership and removal, and agent sessions.
+- **MCP clients** send the bearer token of an agent session to `/mcp`. Requests without a live agent session get a 401, and the tools receive the session they act for (try the `whoami` tool).
+- **Example sessions:** `PLATFORM_URL=<platform url> bun run seed:examples` in `apps/platform` creates the test personas of the challenge from [`example-personas.json`](apps/platform/scripts/example-personas.json) through the admin API and prints one agent session token per persona.
+
+See [`packages/auth`](packages/auth/README.md) for how sessions and tokens work.
 
 ## Monorepo and tooling
 

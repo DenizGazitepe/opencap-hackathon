@@ -66,5 +66,6 @@ Alchemy owns the Worker and bucket lifecycle and wires the native R2 binding to 
 ## Open decisions
 
 - Pick the formatter behind `fmt` and pin compatible tool versions when scaffolding the workspace.
-- Choose how the sales interface authenticates users and how the local OpenCode session receives updated bundle selections.
+- Choose how users sign in to the sales interface and how OpenCode obtains an agent session without an admin issuing it (an OAuth 2.1 authorization server per the MCP authorization spec). Admin sign-in and bearer-token sessions for MCP are in place; see [`packages/auth`](../packages/auth/README.md).
+- Choose how the local OpenCode session receives updated bundle selections.
 - Choose the full-text search implementation and how the platform persists session selections and access logs.

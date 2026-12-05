@@ -1,58 +1,10 @@
-import { D1 } from "@alchemy.run/cloudflare-runtime/core/bindings";
-import { getPlatformProxy } from "@alchemy.run/cloudflare-runtime/core/platform-proxy";
-import { NodeServices } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
 import { eq, sql } from "drizzle-orm";
-import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import * as Layer from "effect/Layer";
-import * as Path from "effect/Path";
 import { Db } from "../src/Db.ts";
 import * as schema from "../src/schema.ts";
-
-const applyMigrations = Effect.fnUntraced(function* (database: D1Database) {
-	const fs = yield* FileSystem.FileSystem;
-	const path = yield* Path.Path;
-	const dir = yield* path.fromFileUrl(new URL("../migrations", import.meta.url));
-	const folders = (yield* fs.readDirectory(dir)).toSorted();
-	for (const folder of folders) {
-		const text = yield* fs.readFileString(path.join(dir, folder, "migration.sql"));
-		const statements = text
-			.split("--> statement-breakpoint")
-			.map((statement) => statement.trim())
-			.filter((statement) => statement.length > 0);
-		yield* Effect.forEach(
-			statements,
-			(statement) => Effect.promise(() => database.prepare(statement).run()),
-			{ discard: true },
-		);
-	}
-});
-
-/** A fresh in-memory D1 database in a local workerd, with every migration applied. */
-class LocalD1 extends Context.Service<LocalD1, D1Database>()("@opencap/db/test/LocalD1") {
-	static readonly layer = Layer.effect(
-		LocalD1,
-		Effect.gen(function* () {
-			const proxy = yield* Effect.acquireRelease(
-				Effect.promise(() =>
-					getPlatformProxy<{ DB: D1Database }>({
-						bindings: [D1.local({ binding: "DB" })],
-					}),
-				),
-				(instance) => Effect.promise(() => instance.dispose()),
-			);
-			yield* applyMigrations(proxy.env.DB);
-			return proxy.env.DB;
-		}),
-	).pipe(Layer.provide(NodeServices.layer));
-}
-
-const TestLayer = Layer.unwrap(Effect.map(LocalD1, Db.layerD1)).pipe(
-	Layer.provideMerge(LocalD1.layer),
-);
+import { DbTest } from "../src/testing.ts";
 
 const insertBundle = Effect.fnUntraced(function* (id: string) {
 	const db = yield* Db;
@@ -64,7 +16,7 @@ const insertBundle = Effect.fnUntraced(function* (id: string) {
 	});
 });
 
-layer(TestLayer, { timeout: 60_000 })("Db on local D1", (it) => {
+layer(DbTest, { timeout: 60_000 })("Db on local D1", (it) => {
 	it.effect("migrations create every schema table", () =>
 		Effect.gen(function* () {
 			const db = yield* Db;
@@ -134,7 +86,12 @@ layer(TestLayer, { timeout: 60_000 })("Db on local D1", (it) => {
 					reason: "Portfolios are open to all 3C employees.",
 				})
 				.returning();
-			yield* db.insert(schema.sessions).values({ id: "session-1", userId: "claudia" });
+			yield* db.insert(schema.sessions).values({
+				id: "session-1",
+				userId: "claudia",
+				tokenHash: "hash-1",
+				expiresAt: generatedAt,
+			});
 			yield* db
 				.insert(schema.sessionBundles)
 				.values({ sessionId: "session-1", bundleId: "portfolio/cloud" });
@@ -226,7 +183,12 @@ layer(TestLayer, { timeout: 60_000 })("Db on local D1", (it) => {
 				toConceptId: "portfolio/sap/items/clean-core",
 			});
 			yield* db.insert(schema.users).values({ id: "delphine", name: "Delphine" });
-			yield* db.insert(schema.sessions).values({ id: "session-2", userId: "delphine" });
+			yield* db.insert(schema.sessions).values({
+				id: "session-2",
+				userId: "delphine",
+				tokenHash: "hash-2",
+				expiresAt: DateTime.toDateUtc(DateTime.makeUnsafe("2026-12-31T00:00:00Z")),
+			});
 			yield* db
 				.insert(schema.sessionBundles)
 				.values({ sessionId: "session-2", bundleId: "portfolio/sap" });

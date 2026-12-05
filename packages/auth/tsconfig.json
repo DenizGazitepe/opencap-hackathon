@@ -1,0 +1,10 @@
+{
+	"extends": "../../tsconfig.base.json",
+	"include": ["src", "test"],
+	"compilerOptions": {
+		"composite": true,
+		"emitDeclarationOnly": true,
+		"outDir": "lib",
+		"types": ["bun", "@cloudflare/workers-types"]
+	}
+}
