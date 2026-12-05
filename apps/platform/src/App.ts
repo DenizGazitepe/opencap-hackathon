@@ -12,7 +12,8 @@ import { McpLive } from "./mcp/McpLive.ts";
 const CorsLive = HttpRouter.cors({
 	allowedOrigins: ["*"],
 	allowedMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-	allowedHeaders: ["Authorization", "Content-Type"],
+	// The console's Effect HTTP client adds the `b3` and `traceparent` trace headers.
+	allowedHeaders: ["Authorization", "Content-Type", "b3", "traceparent"],
 });
 
 /** Every route of the platform: the admin API under `/api` and MCP at `/mcp`. Needs `Db` and `BundleStore`. */

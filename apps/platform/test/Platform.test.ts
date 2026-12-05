@@ -58,7 +58,7 @@ const PlatformClient = Layer.effect(
 
 const TestLayer = PlatformClient.pipe(Layer.provideMerge(DbTest));
 
-const request = (method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE", path: string) =>
+const request = (method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "OPTIONS", path: string) =>
 	HttpClientRequest.make(method)(`${origin}${path}`);
 
 /** Sends a request to the platform, with `token` as its bearer token when given. */
@@ -92,6 +92,24 @@ const login = Effect.fnUntraced(function* (email = adminEmail, password = adminP
 	);
 	return (yield* decodeIssued(response)).token;
 });
+
+/** The JSON body of `POST /api/admin/users`. */
+type CreateUserBody = {
+	readonly id?: string;
+	readonly name: string;
+	readonly role?: string;
+	readonly teamId?: string;
+	readonly email?: string;
+	readonly password?: string;
+};
+
+const createUserRequest = (body: CreateUserBody) =>
+	request("POST", "/api/admin/users").pipe(HttpClientRequest.bodyJsonUnsafe(body));
+
+const decodeCreated = (response: HttpClientResponse.HttpClientResponse) => {
+	assert.strictEqual(response.status, 201);
+	return HttpClientResponse.schemaBodyJson(User)(response).pipe(Effect.orDie);
+};
 
 /** An MCP client for `/mcp` that sends `token` as its bearer token. */
 const mcpClient = Effect.fnUntraced(function* (token: string | undefined) {
@@ -506,6 +524,95 @@ layer(TestLayer, { timeout: 60_000 })("Platform", (it) => {
 				yield* status(request("DELETE", "/api/admin/teams/alutech"), token),
 				204,
 			);
+		}),
+	);
+
+	it.effect("admins create users without overwriting existing ones", () =>
+		Effect.gen(function* () {
+			const token = yield* login();
+			yield* seedExamples(token);
+			const create = (body: CreateUserBody) => send(createUserRequest(body), token);
+
+			const zoe = yield* create({
+				name: "Zoë Brandt",
+				email: " Zoe@Example.com ",
+				role: "account-member",
+				teamId: "ferrostahl",
+				password: "zoe password",
+			}).pipe(Effect.flatMap(decodeCreated));
+			assert.deepStrictEqual(
+				zoe,
+				new User({
+					id: "zoe-brandt",
+					name: "Zoë Brandt",
+					role: "account-member",
+					teamId: "ferrostahl",
+					email: "zoe@example.com",
+					isAdmin: false,
+					hasPassword: true,
+				}),
+			);
+			const fetched = yield* send(request("GET", "/api/admin/users/zoe-brandt"), token).pipe(
+				Effect.flatMap(decode(User)),
+			);
+			assert.deepStrictEqual(fetched, zoe);
+
+			// A second user with the same name gets the next free id.
+			const namesake = yield* create({ name: "Zoë Brandt" }).pipe(
+				Effect.flatMap(decodeCreated),
+			);
+			assert.strictEqual(namesake.id, "zoe-brandt-2");
+
+			// A chosen id is used as is, and never overwrites another user.
+			const chosen = yield* create({ id: "zb", name: "ZB" }).pipe(
+				Effect.flatMap(decodeCreated),
+			);
+			assert.strictEqual(chosen.id, "zb");
+			assert.strictEqual((yield* create({ id: "zoe-brandt", name: "Impostor" })).status, 409);
+			assert.strictEqual(
+				(yield* create({ name: "Other", email: "ZOE@example.com" })).status,
+				409,
+			);
+			assert.deepStrictEqual(
+				yield* send(request("GET", "/api/admin/users/zoe-brandt"), token).pipe(
+					Effect.flatMap(decode(User)),
+				),
+				zoe,
+			);
+
+			assert.strictEqual(
+				(yield* create({ name: "Lost", teamId: "no-such-team" })).status,
+				404,
+			);
+			assert.strictEqual((yield* create({ id: "Not An Id", name: "Bad" })).status, 400);
+			assert.strictEqual((yield* create({ name: "" })).status, 400);
+			assert.strictEqual(yield* status(createUserRequest({ name: "Anonymous" })), 401);
+			assert.strictEqual(
+				yield* status(request("GET", "/api/admin/users/nobody"), token),
+				404,
+			);
+		}),
+	);
+
+	it.effect("the console's cross-origin requests pass the CORS preflight", () =>
+		Effect.gen(function* () {
+			const preflight = yield* send(
+				request("OPTIONS", "/api/admin/users").pipe(
+					HttpClientRequest.setHeaders({
+						origin: "http://console.test",
+						"access-control-request-method": "POST",
+						"access-control-request-headers":
+							"authorization,content-type,b3,traceparent",
+					}),
+				),
+			);
+			const allowed = (preflight.headers["access-control-allow-headers"] ?? "")
+				.toLowerCase()
+				.split(",")
+				.map((header) => header.trim());
+			for (const header of ["authorization", "content-type", "b3", "traceparent"]) {
+				assert.include(allowed, header);
+			}
 		}),
 	);
 
