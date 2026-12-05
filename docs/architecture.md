@@ -4,14 +4,14 @@ This is the implementation plan for Proposal Intelligence. A sales colleague dis
 
 ## Stack
 
-| Area | Choice |
-| --- | --- |
-| Application | TypeScript and Effect for workflows, typed errors, and service dependencies |
-| Repository | Bun workspaces with a shared lockfile and root scripts |
-| Quality | TypeScript type checking, `fmt` for formatting, Oxlint for linting, and Vitest for tests |
-| Infrastructure as code | Effect-based Alchemy defines the Worker, R2 bucket, and binding |
-| Cloud runtime | Cloudflare Workers serves the platform API and MCP tools |
-| Object storage | Cloudflare R2 holds registered bundle content and search data |
+| Area                   | Choice                                                                                   |
+| ---------------------- | ---------------------------------------------------------------------------------------- |
+| Application            | TypeScript and Effect for workflows, typed errors, and service dependencies              |
+| Repository             | Bun workspaces with a shared lockfile and root scripts                                   |
+| Quality                | TypeScript type checking, `fmt` for formatting, Oxlint for linting, and Vitest for tests |
+| Infrastructure as code | Effect-based Alchemy defines the Worker, R2 bucket, and binding                          |
+| Cloud runtime          | Cloudflare Workers serves the platform API and MCP tools                                 |
+| Object storage         | Cloudflare R2 holds registered bundle content and search data                            |
 
 ## Runtime and data flow
 
@@ -37,25 +37,25 @@ Apply the same policy to search, direct reads, and link navigation before exposi
 
 ## Proposed workspace layout
 
-| Path | Responsibility |
-| --- | --- |
-| `apps/platform/` | Worker entry point, sales interface, and MCP transport |
-| `packages/knowledge/` | OKF parsing, search, concept lookup, and access policy evaluation |
-| `packages/ingest/` | Bundle registration and publication |
-| `alchemy.run.ts` | Cloudflare stack entry point |
+| Path                            | Responsibility                                                    |
+| ------------------------------- | ----------------------------------------------------------------- |
+| `apps/platform/`                | Worker entry point, sales interface, and MCP transport            |
+| `packages/knowledge/`           | OKF parsing, search, concept lookup, and access policy evaluation |
+| `packages/ingest/`              | Bundle registration and publication                               |
+| `alchemy.run.ts`                | Cloudflare stack entry point                                      |
 | `vendor/proposal-intelligence/` | Git submodule with read-only challenge materials and seed bundles |
 
 Keep platform entry points thin. Use Effect to supply storage dependencies at the Worker boundary and test dependencies in Vitest. Bun installs dependencies and runs repo scripts. Deployed application code runs in the Cloudflare Workers runtime.
 
 ## Proposed root scripts
 
-| Command | Purpose |
-| --- | --- |
-| `bun install` | Install workspace dependencies |
+| Command         | Purpose                              |
+| --------------- | ------------------------------------ |
+| `bun install`   | Install workspace dependencies       |
 | `bun run check` | Type-check the TypeScript workspaces |
-| `bun run fmt` | Apply the repository formatter |
-| `bun run lint` | Run Oxlint across the workspaces |
-| `bun run test` | Run Vitest in single-run mode |
+| `bun run fmt`   | Apply the repository formatter       |
+| `bun run lint`  | Run Oxlint across the workspaces     |
+| `bun run test`  | Run Vitest in single-run mode        |
 
 Cover bundle parsing, retrieval, and policy decisions with Vitest. Exercise the Worker with both account personas across search, direct reads, and link navigation. Verify that changing the bundle selection takes effect on the next tool call.
 
