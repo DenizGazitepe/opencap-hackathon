@@ -1,0 +1,25 @@
+
+const CHECK='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const MAIL='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m3.5 7 8.5 6 8.5-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+const CHAT='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H8l-4 4V5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+const K=(()=>{const RM=matchMedia("(prefers-reduced-motion: reduce)").matches,cvs=[...document.querySelectorAll(".cv")],st=document.querySelector(".stage");let vis=true;
+const tpl=document.getElementById("tpl");cvs.forEach(c=>c.appendChild(tpl.content.cloneNode(true)));
+function fit(){const W=st.clientWidth||innerWidth,H=st.clientHeight||innerHeight;if(!W||!H)return;let best=cvs[0],bs=0,bb=0;for(const c of cvs){const s=Math.min(W/+c.dataset.w,H/+c.dataset.h),b=s*+(c.dataset.bias||1);if(b>bb+1e-4){bb=b;bs=s;best=c}}bs=Math.min(bs,1.6);const w=+best.dataset.w,h=+best.dataset.h;best.style.width=w+"px";best.style.height=h+"px";best.style.transform=`translate(${(W-w*bs)/2}px,${(H-h*bs)/2}px) scale(${bs})`;cvs.forEach(c=>c.classList.toggle("on",c===best))}
+addEventListener("resize",fit);if("ResizeObserver"in window)new ResizeObserver(fit).observe(st);fit();
+if("IntersectionObserver"in window)new IntersectionObserver(e=>{vis=e[0].isIntersecting}).observe(document.body);
+const wait=ms=>new Promise(r=>{let left=ms,last=performance.now();(function f(now){if(vis&&!document.hidden)left-=now-last;last=now;left<=0?r():requestAnimationFrame(f)})(last)});
+const $$=s=>document.querySelectorAll(s);
+return{RM,wait,$$,set:(s,f)=>$$(s).forEach(f),cls:(s,c,on=true)=>$$(s).forEach(e=>e.classList.toggle(c,on)),txt:(s,t)=>$$(s).forEach(e=>e.textContent=t),html:(s,t)=>$$(s).forEach(e=>e.innerHTML=t),
+run:(play,still)=>{still&&still();if(RM)return;(async()=>{await wait(900);for(;;)await play()})()},
+env:async()=>{K.cls(".env","go",false);await wait(40);K.cls(".env","go")}}})();
+async function cell(l,c,s){K.set(`.ln[data-l="${l}"] i:nth-of-type(${c+1})`,e=>{e.className=s;e.innerHTML=s==="ok"?CHECK:s==="bad"?"!":""});await K.wait(s==="ok"?280:220)}
+async function ask(icon,who,msg,reply){K.html(".ask",`<div class="msg"><div class="q">${icon}<span><b>${who}</b> ${msg}</span></div><div class="a">${reply}</div></div>`);await K.wait(40);K.cls(".msg","in");await K.wait(1700);K.cls(".msg","rep");await K.wait(1300)}
+function reset(){K.set(".ln i",e=>{e.className="";e.innerHTML=""});K.html(".ask","");K.cls(".foot","show",false);K.cls(".ln","hl",false)}
+function done(){K.set(".res",e=>{e.className="tag res ok";e.innerHTML=CHECK+"All lines matched · ready to post"});K.cls(".foot","show")}
+K.run(async()=>{K.cls(".panel","fade");await K.wait(320);reset();K.cls(".panel","fade",false);await K.wait(600);
+for(let c=0;c<3;c++)await cell(0,c,"ok");await K.wait(200);
+K.cls('.ln[data-l="1"]',"hl");await cell(1,0,"bad");await ask(CHAT,"To the buyer in Teams:","Mounting rails billed at $12.40, the PO says $11.90. Accept the new price?",CHECK.replace('class="ic"','class="ic" style="vertical-align:-1px"')+" Buyer: accepted, price agreed with supplier");
+await cell(1,0,"ok");await cell(1,1,"ok");await cell(1,2,"ok");K.cls('.ln[data-l="1"]',"hl",false);K.cls(".msg","out");await K.wait(300);
+K.cls('.ln[data-l="2"]',"hl");await cell(2,0,"ok");await cell(2,1,"ok");await cell(2,2,"bad");await ask(MAIL,"To the requester in Outlook:","No goods receipt yet for the assembly job. Was it done?",CHECK.replace('class="ic"','class="ic" style="vertical-align:-1px"')+" Requester: done, receipt confirmed");
+await cell(2,2,"ok");K.cls('.ln[data-l="2"]',"hl",false);K.cls(".msg","out");await K.wait(250);done();await K.wait(2600)},
+()=>{for(let l=0;l<3;l++)for(let c=0;c<3;c++)K.set(`.ln[data-l="${l}"] i:nth-of-type(${c+1})`,e=>{e.className="ok";e.innerHTML=CHECK});done()});

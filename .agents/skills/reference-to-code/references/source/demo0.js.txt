@@ -1,0 +1,135 @@
+
+(()=>{
+const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const stage=document.querySelector(".stage"),cv=document.getElementById("cv");
+const SRC=["PDF","Scan","E-mail","XRechnung","ZUGFeRD","Peppol","cXML","Freight"],EINV=[3,4,5,6];
+const GATES=[.1,.3,.52,.74,.94],UJ=.4,CYCLE=25,TSW=7.5;
+const COL=["#7ee2a4","#4d84ff","#ffd27a"],RING=["","rgba(120,160,255,.6)","rgba(255,210,122,.55)"],HIT=["h-ok","h-blue","h-wait"];
+const ENV='<svg class="env" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m3.5 7 8.5 6 8.5-6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>';
+const LAYOUTS={
+ wide:{w:1000,h:520,dir:"h",a0:164,a1:690,c:290,HH:148,NW:18,O:40,O2:28,
+  hdr:{x:28,y:20},sample:{r:28,t:26},
+  chip:i=>({x:28,y:98+i*48,w:104,h:28}),
+  card:j=>({x:752,y:96+j*138,w:220,h:112}),
+  gl:["Read","Check tax & local rules","Match PO & receipt","Code GL & cost centre","Post to ERP"],
+  gate:(i,p)=>({x:p,y:i%2?290+148+16:290-148-16,tx:"-50%"}),
+  bl:p=>({x:p[0]-62,y:290+148+16}),
+  text:[
+   {t:"Posted to ERP",s:"Checked, matched, coded and posted. No one touched it."},
+   {t:["Your AP team","To your AP team"],s:["Keys in, checks and posts every invoice by hand.","Only the cases that need a decision, with a proposal ready."]},
+   {t:"Rejected",s:"The supplier gets the reason by e-mail."}],
+  hl:["Every invoice waits for AP.","Only the hard cases reach your team."]},
+ tall:{w:400,h:620,dir:"v",a0:172,a1:458,c:200,HH:158,NW:16,O:22,O2:22,
+  hdr:{x:20,y:18},sample:{r:20,t:22},
+  chip:i=>({x:20+(i%4)*92,y:84+Math.floor(i/4)*34,w:83,h:26}),
+  card:j=>({x:20+j*122,y:514,w:116,h:86}),
+  gl:["Read","Check","Match","Code","Post"],
+  gate:(i,p)=>i%2?{x:352,y:p-12,tx:"-100%"}:{x:48,y:p-12,tx:"0%"},
+  bl:p=>({x:p[0],y:p[1]+44}),
+  text:[
+   {t:"Posted",s:"No touch"},
+   {t:["AP team","AP team"],s:["Every invoice, by hand","Only what needs a decision"]},
+   {t:"Rejected",s:"Reason sent to supplier"}],
+  hl:["Every invoice waits for AP.","Only the hard cases reach your team."]}
+};
+let cur=null,Lc=null,S=1,cnv,g,cards=[],env,swEl,blEl;
+let dots=[],T=0,acc=0,jam=1,ag=0,isAfter=null,lastHit=[-9,-9,-9],lastEnv=-9;
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),ease=k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+function hh(u){return Lc.HH-(Lc.HH-Lc.NW)*Math.exp(-(((u-UJ)/.16)**2))*jam}
+function P(u,v,f){const a=Lc.a0+u*(Lc.a1-Lc.a0),o=hh(u)*(f==null?.9:f)*v;return Lc.dir==="h"?[a,Lc.c+o]:[Lc.c+o,a]}
+function ctrl(p,s){return Lc.dir==="h"?[p[0]+s,p[1]]:[p[0],p[1]+s]}
+function srcPt(i){const r=Lc.chip(i);return Lc.dir==="h"?[r.x+r.w,r.y+r.h/2]:[r.x+r.w/2,r.y+r.h]}
+function cardEdge(j){const r=Lc.card(j);return Lc.dir==="h"?[r.x,r.y+r.h/2]:[r.x+r.w/2,r.y]}
+function cardIn(j){const p=cardEdge(j);return ctrl(p,14)}
+function vOf(p){return clamp(((Lc.dir==="h"?p[1]:p[0])-Lc.c)/(Lc.HH*.9),-.95,.95)}
+function bz(a,b,c,d,t){const m=1-t;return[m*m*m*a[0]+3*m*m*t*b[0]+3*m*t*t*c[0]+t*t*t*d[0],m*m*m*a[1]+3*m*m*t*b[1]+3*m*t*t*c[1]+t*t*t*d[1]]}
+function curve(a,b,c,d){g.beginPath();g.moveTo(a[0],a[1]);g.bezierCurveTo(b[0],b[1],c[0],c[1],d[0],d[1]);g.stroke()}
+
+function build(){
+ const L=Lc,H=L.dir==="h",two=(x,i)=>Array.isArray(x)?`<span class="tdy">${x[0]}</span><span class="aft">${x[1]}</span>`:x;
+ let h='<div class="frame"></div><canvas></canvas>';
+ h+=`<div class="hdr" style="left:${L.hdr.x}px;top:${L.hdr.y}px"><span class="tag wait tdy">Today</span><span class="tag blue aft">With Invoice Agent</span><span class="hl">${two(L.hl)}</span></div>`;
+ h+=`<span class="sample" style="right:${L.sample.r}px;top:${L.sample.t}px">Illustration</span>`;
+ SRC.forEach((n,i)=>{const r=L.chip(i);h+=`<div class="chip${EINV.includes(i)?" e":""}" style="left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px"><i></i>${n}</div>`});
+ GATES.forEach((gu,i)=>{const p=L.gate(i,L.a0+gu*(L.a1-L.a0));h+=`<span class="tag gate" style="left:${p.x}px;top:${p.y}px;--tx:${p.tx};transition-delay:${i*90}ms">${L.gl[i]}</span>`});
+ L.text.forEach((t,j)=>{const r=L.card(j);h+=`<div class="card o${j}" style="left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px"><div class="ct"><i class="pip"></i><span>${two(t.t)}</span></div><div class="cs">${two(t.s)}</div>${j===2?ENV:""}</div>`});
+ const jp=P(UJ,0),b=L.bl(jp);
+ h+=`<div class="sw" style="left:${jp[0]}px;top:${jp[1]}px"><i class="b"></i>Invoice Agent switched on</div>`;
+ h+=`<span class="tag wait bl" style="left:${b.x}px;top:${b.y}px">Backlog growing</span>`;
+ cv.innerHTML=h;cv.classList.toggle("h",H);cv.classList.toggle("v",!H);cv.classList.toggle("after",!!isAfter);
+ cnv=cv.querySelector("canvas");g=cnv.getContext("2d");cards=[...cv.querySelectorAll(".card")];env=cv.querySelector(".env");swEl=cv.querySelector(".sw");blEl=cv.querySelector(".bl");
+}
+function fit(){
+ const W=stage.clientWidth||innerWidth,Ht=stage.clientHeight||innerHeight;if(!W||!Ht)return;
+ let best="wide",bs=0;for(const k in LAYOUTS){const L=LAYOUTS[k],s=Math.min(W/L.w,Ht/L.h);if(s>bs+1e-4){bs=s;best=k}}
+ S=Math.min(bs,1.6);
+ if(best!==cur){cur=best;Lc=LAYOUTS[cur];build()}
+ const L=Lc,d=Math.min(2,window.devicePixelRatio||1);
+ cv.style.width=L.w+"px";cv.style.height=L.h+"px";
+ cv.style.transform=`translate(${(W-L.w*S)/2}px,${(Ht-L.h*S)/2}px) scale(${S})`;
+ cnv.width=Math.round(L.w*S*d);cnv.height=Math.round(L.h*S*d);cnv.style.width=L.w+"px";cnv.style.height=L.h+"px";
+ g.setTransform(S*d,0,0,S*d,0,0);
+ draw();
+}
+function setAfter(a){if(a===isAfter)return;isAfter=a;cv.classList.toggle("after",a)}
+function spawn(rnd){const r=rnd(),d={ph:0,s:rnd()*8|0,v:rnd()*2-1,k:0,kd:.8+rnd()*.4,u:0,sp:(.8+rnd()*.5)/5.2,f:r<.07?1:r<.13?2:0,on:0,t:1};dots.push(d);return d}
+function reset(){dots=[];T=0;acc=0;jam=1;ag=0;lastHit=[-9,-9,-9];lastEnv=-9;setAfter(false);if(swEl){swEl.classList.remove("show");blEl.classList.remove("show")}}
+function hit(j,col){
+ if(col===0||T-lastHit[j]<.55)return;lastHit[j]=T;const el=cards[j],c=HIT[col];
+ el.classList.remove(...HIT);void el.offsetWidth;el.classList.add(c);clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove(c),240);
+ if(j===2&&T-lastEnv>.9){lastEnv=T;env.classList.remove("go");void env.offsetWidth;env.classList.add("go")}
+}
+function update(dt){
+ T+=dt;if(T>=CYCLE)reset();
+ jam=1-ease(clamp((T-TSW-.35)/1.6,0,1));ag=clamp((T-TSW-.5)/1.2,0,1);
+ setAfter(T>=TSW+.5);
+ swEl.classList.toggle("show",T>=TSW&&T<TSW+2.4);
+ blEl.classList.toggle("show",T>2.6&&T<TSW);
+ cv.style.opacity=T<.5?T/.5:T>CYCLE-.8?Math.max(0,(CYCLE-T)/.8):1;
+ acc+=dt*(ag>.5?18:16);while(acc>=1){if(dots.length<480)spawn(Math.random);acc--}
+ for(let i=dots.length-1;i>=0;i--){const d=dots[i];
+  if(d.ph===0){d.k+=dt/d.kd;if(d.k>=1){d.ph=1;d.u=0}}
+  else if(d.ph===1){
+   const m=d.u<UJ+.07?Math.max(.035,(hh(d.u)/Lc.HH)**2):1;d.u+=dt*d.sp*m*(1+ag*.8);
+   if(ag>.5&&d.u>GATES[1])d.on=1;
+   if(d.u>=1){d.u=1;d.ph=2;d.k=0;if(ag>.5){d.t=d.f;d.on=1}else{d.t=1;d.on=0}}}
+  else{d.k+=dt/.7;if(d.k>=1){hit(d.t,d.on?d.f:2);dots.splice(i,1)}}
+ }
+}
+function pos(d){
+ if(d.ph===0){const a=srcPt(d.s),b=P(0,d.v);return bz(a,ctrl(a,Lc.O),ctrl(b,-Lc.O),b,ease(d.k))}
+ if(d.ph===1)return P(d.u,d.v);
+ const a=P(1,d.v),b=cardIn(d.t);return bz(a,ctrl(a,Lc.O2),ctrl(b,-Lc.O2-14),b,ease(d.k))
+}
+function draw(){
+ if(!g)return;const L=Lc;g.clearRect(0,0,L.w,L.h);
+ g.lineWidth=1;g.setLineDash([2,4]);g.strokeStyle="rgba(255,255,255,.13)";
+ for(let i=0;i<8;i++){const a=srcPt(i),b=P(0,vOf(a));curve(a,ctrl(a,L.O),ctrl(b,-L.O),b)}
+ [-.7,0,.7].forEach((vj,j)=>{const al=j===1?1:ag;if(al<=0)return;const a=P(1,vj),b=cardEdge(j);g.strokeStyle=`rgba(255,255,255,${.16*al})`;curve(a,ctrl(a,L.O2),ctrl(b,-L.O2),b)});
+ g.setLineDash([]);g.lineWidth=1.5;
+ for(const sg of[-1,1]){let pr=P(0,sg,1);for(let s=1;s<=100;s++){const u=s/100,p=P(u,sg,1),n=1-hh(u-.005)/L.HH;g.strokeStyle=n>.45?"rgba(255,210,122,.9)":"rgba(255,255,255,.28)";g.beginPath();g.moveTo(pr[0],pr[1]);g.lineTo(p[0],p[1]);g.stroke();pr=p}}
+ if(ag>0){g.globalAlpha=ag;g.setLineDash([2,5]);g.lineWidth=1;g.strokeStyle="rgba(255,255,255,.34)";for(const gu of GATES){const a=P(gu,-1,1),b=P(gu,1,1);g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke()}g.setLineDash([]);g.globalAlpha=1}
+ for(const d of dots){const p=pos(d);
+  if(!d.on){g.fillStyle="rgba(255,255,255,.82)";g.beginPath();g.arc(p[0],p[1],2.3,0,6.2832);g.fill()}
+  else{g.fillStyle=COL[d.f];g.beginPath();g.arc(p[0],p[1],2.8,0,6.2832);g.fill();
+   if(d.f){g.strokeStyle=RING[d.f];g.lineWidth=1.2;g.beginPath();g.arc(p[0],p[1],6,0,6.2832);g.stroke()}}
+ }
+}
+function staticScene(){
+ let s=7;const rnd=()=>((s=Math.imul(s^s>>>15,s|1)^(s+Math.imul(s^s>>>7,s|61)),((s^s>>>14)>>>0)/4294967296));
+ jam=0;ag=1;setAfter(true);dots=[];
+ for(let i=0;i<150;i++){const d=spawn(rnd);d.ph=1;d.u=rnd();d.on=d.u>GATES[1]?1:0}
+ draw();
+}
+let running=false,visible=true,last=0;
+function loop(now){if(!visible||document.hidden){running=false;return}const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);draw();requestAnimationFrame(loop)}
+let started=false;
+function start(){if(RM||running||!visible||document.hidden)return;if(!started){started=true;reset()}running=true;last=performance.now();requestAnimationFrame(loop)}
+fit();
+staticScene();
+start();
+addEventListener("resize",fit);
+if("ResizeObserver"in window)new ResizeObserver(fit).observe(stage);
+if("IntersectionObserver"in window)new IntersectionObserver(e=>{visible=e[0].isIntersecting;start()}).observe(document.body);
+document.addEventListener("visibilitychange",start);
+})();

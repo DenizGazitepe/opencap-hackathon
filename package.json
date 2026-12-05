@@ -20,7 +20,8 @@
 			"drizzle-kit": "1.0.0-rc.6",
 			"drizzle-orm": "1.0.0-rc.6",
 			"@effect/vitest": "~4.2.0",
-			"vitest": "^5.1.2"
+			"vitest": "^5.1.2",
+			"@fontsource-variable/inter": "^5.3.0"
 		}
 	},
 	"type": "module",
@@ -39,6 +40,7 @@
 		"test": "bun run --filter \"*\" test"
 	},
 	"dependencies": {
+		"@opencap/console": "workspace:*",
 		"@opencap/db": "workspace:*",
 		"@opencap/platform": "workspace:*"
 	},
@@ -48,6 +50,7 @@
 		"@effect/platform-bun": "catalog:",
 		"@effect/platform-node": "catalog:",
 		"@effect/tsgo": "^0.76.0",
+		"@tanstack/intent": "0.5.7",
 		"@types/bun": "catalog:",
 		"alchemy": "catalog:",
 		"effect": "catalog:",
@@ -60,5 +63,19 @@
 	"overrides": {
 		"workerd": "1.20261203.1"
 	},
-	"packageManager": "bun@1.4.5"
+	"packageManager": "bun@1.4.5",
+	"intent": {
+		"skills": [
+			"@tanstack/react-router",
+			"@tanstack/router-core",
+			"@tanstack/router-plugin",
+			"@tanstack/react-table",
+			"@tanstack/table-core"
+		],
+		"exclude": [
+			"*#migrate-v8-to-v9",
+			"@tanstack/react-router#lifecycle/*",
+			"@tanstack/router-core#router-core/ssr"
+		]
+	}
 }
