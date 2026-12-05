@@ -372,6 +372,7 @@ export class BundleAccess extends Context.Service<
 							db
 								.insert(sessionBundles)
 								.values({ sessionId, bundleId })
+								.onConflictDoNothing()
 								.pipe(
 									Effect.orDie,
 									Effect.andThen(

@@ -40,7 +40,10 @@ export function allowedLevels(rules: ReadonlyArray<AccessRule>, bundleId: string
 			(rule.sensitivity === null || rule.sensitivity === level);
 		return (
 			rules.some((rule) => rule.effect === "allow" && applies(rule)) &&
-			!rules.some((rule) => rule.effect === "deny" && applies(rule))
+			// A deny rule with permission `write` takes away only writing.
+			!rules.some(
+				(rule) => rule.effect === "deny" && rule.permission === "read" && applies(rule),
+			)
 		);
 	});
 }

@@ -29,7 +29,7 @@ Who may see and change which sensitivity level of which knowledge bundle. The po
 - **Explicit deny rules between competitors.** Rules 2 to 4 already keep confidential content in the owning team. The deny rules make the hard line hold even if someone later adds a broad allow rule, because a matching deny always wins.
 - **Reserved files need every level.** `index.md` and `log.md` have no sensitivity but list the titles and descriptions of every concept, including confidential ones. They are served only to readers of every level of that bundle. Everyone else gets the file list, filtered to what they may read.
 - **Unlabelled content is confidential.** A concept without a valid `sensitivity` is treated as `confidential`, so a missing label fails closed.
-- **Writing needs every level.** A subject may change a bundle only if it may write all of its levels. Writers therefore cannot overwrite files they cannot see, and a write cannot reveal that a hidden file exists. An agent may never lower a concept's sensitivity, so it cannot move confidential content into view of another team.
+- **Writing needs every level.** A subject may change a bundle only if it may write all of its levels. Writers therefore cannot overwrite files they cannot see, and a write cannot reveal that a hidden file exists. An agent may not relabel a concept to a lower sensitivity in place. This guards against accidental or injected reclassification. It cannot stop a session with write access from copying content into a new file, so write access is granted only to the team that owns the bundle.
 
 ## How it is enforced
 
