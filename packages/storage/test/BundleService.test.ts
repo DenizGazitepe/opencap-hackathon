@@ -197,4 +197,37 @@ Overview body.
 			assert.strictEqual(remainingObjects.length, 0);
 		}),
 	);
+
+	it.effect("indexes concepts with more links and aliases than one D1 query can bind", () =>
+		Effect.gen(function* () {
+			const service = yield* BundleService;
+			const db = yield* Db;
+
+			yield* service.upsertBundle({
+				group: "account",
+				name: "many-links",
+				title: "Many links",
+				description: "A concept with many links and aliases",
+			});
+			const links = Array.from({ length: 30 }, (_, i) => `[Note ${i}](notes/note-${i}.md)`);
+			const aliases = Array.from({ length: 100 }, (_, i) => `old/recap-${i}`);
+			yield* service.writeFile(
+				"account/many-links",
+				"interviews/recap.md",
+				`---\ntype: Interview Recap\ntitle: Recap\naliases: [${aliases.join(", ")}]\n---\n\n${links.join("\n")}\n`,
+			);
+
+			const id = "account/many-links/interviews/recap";
+			const indexedLinks = yield* db
+				.select()
+				.from(conceptLinks)
+				.where(eq(conceptLinks.fromConceptId, id));
+			assert.strictEqual(indexedLinks.length, 30);
+			const indexedAliases = yield* db
+				.select()
+				.from(conceptAliases)
+				.where(eq(conceptAliases.conceptId, id));
+			assert.strictEqual(indexedAliases.length, 100);
+		}),
+	);
 });

@@ -8,6 +8,7 @@ import {
 	type BundleGroup,
 } from "@opencap/db";
 import { and, asc, eq, inArray } from "drizzle-orm";
+import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -84,6 +85,14 @@ export interface UpdateBundlePatch {
 export interface WriteFileOptions {
 	readonly createOnly?: boolean | undefined;
 }
+
+/**
+ * D1 allows at most 100 bound parameters per query. Link rows bind 4 values
+ * each, so 20 rows stay well under it.
+ */
+const MAX_ROWS_PER_INSERT = 20;
+/** Paths per `IN (...)` when re-resolving links, leaving room for the other bindings. */
+const MAX_PATHS_PER_UPDATE = 90;
 
 const bundlePrefix = (bundleId: string) => `${bundleId}/`;
 const objectKey = (bundleId: string, path: string) => `${bundleId}/${path}`;
@@ -244,16 +253,21 @@ export class BundleService extends Context.Service<
 				}
 
 				for (const [targetConceptId, paths] of pathsByTarget) {
-					yield* db
-						.update(conceptLinks)
-						.set({ toConceptId: targetConceptId })
-						.where(
-							and(
-								inArray(conceptLinks.fromConceptId, bundleConceptSubquery),
-								inArray(conceptLinks.toPath, paths),
-							),
-						)
-						.pipe(Effect.orDie);
+					yield* Effect.forEach(
+						Arr.chunksOf(paths, MAX_PATHS_PER_UPDATE),
+						(chunk) =>
+							db
+								.update(conceptLinks)
+								.set({ toConceptId: targetConceptId })
+								.where(
+									and(
+										inArray(conceptLinks.fromConceptId, bundleConceptSubquery),
+										inArray(conceptLinks.toPath, chunk),
+									),
+								)
+								.pipe(Effect.orDie),
+						{ discard: true },
+					);
 				}
 			});
 
@@ -308,22 +322,19 @@ export class BundleService extends Context.Service<
 					.delete(conceptAliases)
 					.where(eq(conceptAliases.conceptId, id))
 					.pipe(Effect.orDie);
-				if (parsed.aliases.length > 0) {
-					yield* db
-						.insert(conceptAliases)
-						.values(
-							parsed.aliases.map((alias) => ({
-								bundleId,
-								alias,
-								conceptId: id,
-							})),
-						)
-						.onConflictDoUpdate({
-							target: [conceptAliases.bundleId, conceptAliases.alias],
-							set: { conceptId: id },
-						})
-						.pipe(Effect.orDie);
-				}
+				yield* Effect.forEach(
+					Arr.chunksOf(parsed.aliases, MAX_ROWS_PER_INSERT),
+					(chunk) =>
+						db
+							.insert(conceptAliases)
+							.values(chunk.map((alias) => ({ bundleId, alias, conceptId: id })))
+							.onConflictDoUpdate({
+								target: [conceptAliases.bundleId, conceptAliases.alias],
+								set: { conceptId: id },
+							})
+							.pipe(Effect.orDie),
+					{ discard: true },
+				);
 
 				// Replace outgoing links for this concept, resolving targets inside the same bundle.
 				yield* db
@@ -350,24 +361,23 @@ export class BundleService extends Context.Service<
 					const byPath = new Map(bundleConcepts.map((c) => [c.path, c.id]));
 					const byAlias = new Map(bundleAliases.map((a) => [a.alias, a.conceptId]));
 
-					yield* db
-						.insert(conceptLinks)
-						.values(
-							parsed.links.map((link) => {
-								const stem = link.toPath.endsWith(".md")
-									? link.toPath.slice(0, -3)
-									: link.toPath;
-								const toConceptId =
-									byPath.get(link.toPath) ?? byAlias.get(stem) ?? null;
-								return {
-									fromConceptId: id,
-									toPath: link.toPath,
-									toConceptId,
-									label: link.label,
-								};
-							}),
-						)
-						.pipe(Effect.orDie);
+					const rows = parsed.links.map((link) => {
+						const stem = link.toPath.endsWith(".md")
+							? link.toPath.slice(0, -3)
+							: link.toPath;
+						const toConceptId = byPath.get(link.toPath) ?? byAlias.get(stem) ?? null;
+						return {
+							fromConceptId: id,
+							toPath: link.toPath,
+							toConceptId,
+							label: link.label,
+						};
+					});
+					yield* Effect.forEach(
+						Arr.chunksOf(rows, MAX_ROWS_PER_INSERT),
+						(chunk) => db.insert(conceptLinks).values(chunk).pipe(Effect.orDie),
+						{ discard: true },
+					);
 				}
 
 				// Re-resolve incoming links for this path, removed aliases, and newly added aliases.
