@@ -1,0 +1,386 @@
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/space-grotesk";
+
+:root {
+	--oc-navy: #12203a;
+	--oc-cream: #f6f5f1;
+	--oc-blue: #306fe0;
+	--oc-sky: #8fb3f4;
+	--oc-mist: #b9c6dc;
+	--oc-ink: #4a5565;
+	--oc-line: #d9dce2;
+	--oc-chip: #e4ebfb;
+	--oc-chip-ink: #1f51ac;
+	--oc-slate: #1a2d4e;
+	--oc-slate-line: #30406b;
+	--oc-display: "Space Grotesk Variable", sans-serif;
+	--oc-text: "Inter Variable", sans-serif;
+}
+
+.slidev-layout.oc {
+	padding: 64px 65px 40px;
+	background: var(--oc-cream);
+	color: var(--oc-navy);
+	font-family: var(--oc-text);
+	font-size: 14px;
+	line-height: 1.45;
+}
+
+.slidev-layout.oc-dark {
+	background: var(--oc-navy);
+	color: var(--oc-cream);
+}
+
+/* Brand mark, top right on every slide */
+.oc-brand {
+	position: absolute;
+	top: 19px;
+	right: 30px;
+	display: flex;
+	gap: 7px;
+	align-items: center;
+	color: var(--oc-blue);
+	font: 700 15.5px/1 var(--oc-display);
+}
+
+.slidev-page:has(.oc-dark) .oc-brand {
+	color: #aac2ef;
+}
+
+.oc-brand-mark {
+	width: 31px;
+	height: 37px;
+	background: currentColor;
+	mask: url("/logo.png") center / contain no-repeat;
+}
+
+/* Type */
+.oc-kicker {
+	color: var(--oc-blue);
+	font: 700 11.5px/1 var(--oc-display);
+	letter-spacing: 0.13em;
+	text-transform: uppercase;
+}
+
+.oc-dark .oc-kicker {
+	color: var(--oc-sky);
+}
+
+.oc-title {
+	margin-top: 15px;
+	font: 700 31px/1.15 var(--oc-display);
+	letter-spacing: -0.01em;
+}
+
+.oc-display {
+	font-family: var(--oc-display);
+	font-weight: 700;
+}
+
+.oc-muted {
+	color: var(--oc-ink);
+}
+
+.oc-dark .oc-muted {
+	color: var(--oc-mist);
+}
+
+.oc-quote {
+	position: absolute;
+	bottom: 66px;
+	left: 65px;
+	font: italic 500 14.5px/1 var(--oc-display);
+}
+
+.oc-footer {
+	position: absolute;
+	right: 65px;
+	bottom: 32px;
+	left: 65px;
+	display: flex;
+	justify-content: space-between;
+	color: #b5c4db;
+	font-size: 12px;
+}
+
+.oc-chips {
+	display: flex;
+	gap: 8px;
+}
+
+.oc-chip {
+	padding: 2px 8.5px;
+	border-radius: 999px;
+	background: var(--oc-chip);
+	color: var(--oc-chip-ink);
+	font-size: 11.5px;
+	font-weight: 700;
+	line-height: 16px;
+}
+
+.oc-chip-green {
+	background: #ddf1e5;
+	color: #1e7a45;
+}
+
+.oc-chip-orange {
+	background: #f7e8da;
+	color: #a3560f;
+}
+
+.oc-cols {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 18px;
+}
+
+/* Title and closing slides */
+.oc-hero {
+	position: absolute;
+	left: 65px;
+}
+
+.oc-hero-title {
+	font: 700 52px/1.05 var(--oc-display);
+	letter-spacing: -0.01em;
+}
+
+.oc-hero-sub {
+	margin-top: 12px;
+	color: var(--oc-mist);
+	font-size: 19.5px;
+	line-height: 1.35;
+}
+
+/* Problem */
+.oc-card {
+	height: 197px;
+	padding: 20px 19px;
+	border: 1px solid var(--oc-line);
+	border-radius: 10px;
+	background: #fff;
+}
+
+.oc-stat {
+	color: var(--oc-blue);
+	font: 700 53px/1 var(--oc-display);
+	letter-spacing: -0.02em;
+}
+
+.oc-card-title {
+	margin: 18px 0 8px;
+	font: 700 14.5px/1.2 var(--oc-display);
+}
+
+.oc-card-body {
+	color: var(--oc-ink);
+	font-size: 13px;
+	line-height: 18.5px;
+}
+
+/* Personas */
+.oc-table {
+	display: grid;
+	grid-template-columns: 289fr 254fr 243fr 242fr 128fr;
+	margin-top: 26px;
+	border-top: 1px solid #c8c7c3;
+	border-left: 1px solid #c8c7c3;
+	font-size: 13px;
+}
+
+.oc-table > div {
+	padding: 0 10px;
+	border-right: 1px solid #c8c7c3;
+	border-bottom: 1px solid #c8c7c3;
+	color: var(--oc-ink);
+	line-height: 32px;
+	white-space: nowrap;
+}
+
+.oc-table > .oc-th {
+	background: #e4e3df;
+	color: var(--oc-navy);
+	font-weight: 600;
+}
+
+.oc-table > .oc-td-first {
+	color: var(--oc-navy);
+}
+
+.oc-notes {
+	position: absolute;
+	top: 412px;
+	right: 65px;
+	left: 65px;
+	color: var(--oc-ink);
+	font-size: 14.5px;
+	line-height: 21px;
+}
+
+.oc-notes > div {
+	padding-right: 24px;
+}
+
+.oc-notes b {
+	color: var(--oc-navy);
+	font-weight: 700;
+}
+
+/* How it works */
+.oc-how {
+	display: grid;
+	grid-template-columns: 400px 400px;
+	gap: 32px;
+	margin-top: 24px;
+}
+
+.oc-step {
+	display: flex;
+	padding: 11px 0 12px;
+	border-bottom: 1px solid #dbe0ea;
+}
+
+.oc-step-no {
+	width: 42px;
+	flex: none;
+	color: var(--oc-blue);
+	font: 700 26px/1 var(--oc-display);
+}
+
+.oc-step-title {
+	font-size: 14.5px;
+	font-weight: 600;
+}
+
+.oc-step-text {
+	color: var(--oc-ink);
+	font-size: 13px;
+	line-height: 18.5px;
+}
+
+.oc-panel {
+	height: 250px;
+	padding: 22px 22px 0;
+	border-radius: 13px;
+	background: var(--oc-navy);
+	color: var(--oc-cream);
+}
+
+.oc-panel .oc-kicker {
+	color: var(--oc-sky);
+	font-size: 11px;
+}
+
+.oc-panel-title {
+	margin: 13px 0 10px;
+	font-size: 15px;
+	font-weight: 600;
+	line-height: 21px;
+}
+
+.oc-panel-text {
+	margin-bottom: 8px;
+	color: var(--oc-mist);
+	font-size: 13px;
+	line-height: 19px;
+}
+
+/* Architecture */
+.oc-flow {
+	display: flex;
+	align-items: center;
+	margin-top: 32px;
+}
+
+.oc-node {
+	height: 220px;
+	flex: 1;
+	padding: 15px 14px;
+	border: 1px solid var(--oc-line);
+	border-radius: 10px;
+	background: #fff;
+}
+
+.oc-node-title {
+	margin-bottom: 9px;
+	font: 700 15px/1.2 var(--oc-display);
+}
+
+.oc-node-text {
+	color: var(--oc-ink);
+	font-size: 12px;
+	line-height: 16.5px;
+}
+
+.oc-node-hot {
+	border-color: var(--oc-navy);
+	background: var(--oc-navy);
+	color: var(--oc-cream);
+}
+
+.oc-node-hot .oc-node-text {
+	color: var(--oc-mist);
+}
+
+.oc-arrow {
+	width: 20px;
+	flex: none;
+	margin: 0 8px;
+	color: var(--oc-blue);
+}
+
+.oc-facts {
+	position: absolute;
+	top: 414px;
+	right: 65px;
+	left: 65px;
+	font-size: 14.5px;
+	line-height: 21px;
+}
+
+.oc-facts .oc-display {
+	margin-bottom: 7px;
+	font-size: 14.5px;
+}
+
+/* Scorecard */
+.oc-score {
+	display: grid;
+	grid-template-columns: 390px 391px;
+	gap: 49px;
+	margin-top: 22px;
+}
+
+.oc-score-row {
+	display: flex;
+	height: 35px;
+	align-items: center;
+	justify-content: space-between;
+	border-bottom: 1px solid var(--oc-slate-line);
+	font-size: 13px;
+}
+
+.oc-score-row b {
+	font-weight: 700;
+}
+
+.oc-weak-title {
+	margin: 4px 0 11px;
+	font: 600 15.5px/1.2 var(--oc-display);
+}
+
+.oc-weak {
+	margin-bottom: 8px;
+	padding: 11px 12px;
+	border: 1px solid var(--oc-slate-line);
+	border-radius: 8px;
+	background: var(--oc-slate);
+	color: #b7c5dd;
+	font-size: 12.5px;
+	line-height: 18px;
+}
+
+.oc-weak b {
+	color: #dfe6f2;
+	font-weight: 700;
+}
