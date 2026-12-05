@@ -199,7 +199,8 @@ export const parseOkfDocument = (path: string, raw: string): ParsedOkfDocument =
 		type: parseString(frontmatter["type"]),
 		title,
 		description: parseString(frontmatter["description"]),
-		sensitivity: isSensitivity(sensitivityRaw) ? sensitivityRaw : "internal",
+		// Fail closed: a file without a valid level is treated as confidential.
+		sensitivity: isSensitivity(sensitivityRaw) ? sensitivityRaw : "confidential",
 		tags: parseStringArray(frontmatter["tags"]),
 		aliases: parseStringArray(frontmatter["aliases"]).map((alias) =>
 			alias.endsWith(".md") ? alias.slice(0, -3) : alias,

@@ -273,12 +273,17 @@ export class BundlesGroup extends HttpApiGroup.make("bundles")
 				createOnly: Schema.optional(Schema.Boolean),
 			}),
 			success: BundleFile,
-			error: [HttpApiError.NotFound, HttpApiError.BadRequest, HttpApiError.Conflict],
+			error: [
+				HttpApiError.NotFound,
+				HttpApiError.BadRequest,
+				HttpApiError.Conflict,
+				HttpApiError.Forbidden,
+			],
 		}),
 		HttpApiEndpoint.delete("deleteFile", "/:group/:name/file", {
 			params: BundlePath,
 			query: FileQuery,
-			error: [HttpApiError.NotFound, HttpApiError.BadRequest],
+			error: [HttpApiError.NotFound, HttpApiError.BadRequest, HttpApiError.Forbidden],
 		}),
 	)
 	.middleware(SessionAuthorization)
