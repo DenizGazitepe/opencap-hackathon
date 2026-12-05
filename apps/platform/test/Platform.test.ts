@@ -993,6 +993,17 @@ layer(TestLayer, { timeout: 60_000 })("Platform", (it) => {
 				.where(eq(sessionBundles.sessionId, delphine.session.sessionId));
 			assert.isAbove(left.length, 0);
 
+			// A change whose bundles are all rejected keeps the selection as it is.
+			yield* client.callTool({
+				tool: tool("confirm_knowledge"),
+				arguments: { bundles: ["account/unknown"] },
+			});
+			const kept = yield* db
+				.select({ bundleId: sessionBundles.bundleId })
+				.from(sessionBundles)
+				.where(eq(sessionBundles.sessionId, delphine.session.sessionId));
+			assert.deepStrictEqual(kept, left);
+
 			yield* db.delete(sessionBundles);
 			yield* db.delete(accessRules);
 		}).pipe(Effect.scoped),

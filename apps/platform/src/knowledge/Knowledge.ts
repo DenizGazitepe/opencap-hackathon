@@ -346,6 +346,12 @@ export class Knowledge extends Context.Service<
 						readableLevels(rules, session.principal, id).length > 0,
 				);
 				const rejected = unique.filter((id) => !selected.includes(id));
+				// Only an explicit empty list clears the selection. A request whose
+				// bundles were all rejected keeps the current one, since clearing it
+				// would open every readable bundle.
+				if (selected.length === 0 && unique.length > 0) {
+					return { selected, rejected };
+				}
 				// Add the new bundles before removing the old ones, so a concurrent
 				// request never sees an empty selection (which means every bundle).
 				// The delete runs only while a bundle of this selection is still
