@@ -27,6 +27,7 @@ import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as Random from "effect/Random";
 import * as Redacted from "effect/Redacted";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 import * as HttpApiError from "effect/http-api/HttpApiError";
@@ -94,9 +95,11 @@ const toRule = (row: typeof accessRules.$inferSelect) =>
 
 /**
  * Ids to try, in order, for a new user without one: the name as a slug, such
- * as `delphine-achterberg`, then the slug with a counter.
+ * as `delphine-achterberg`, then the slug with a counter, then the slug with
+ * `randomSuffix` once the counter runs out (names without Latin letters all
+ * share the slug `user`).
  */
-const userIdCandidates = (name: string) => {
+const userIdCandidates = (name: string, randomSuffix: string) => {
 	const slug =
 		name
 			.normalize("NFKD")
@@ -105,7 +108,7 @@ const userIdCandidates = (name: string) => {
 			.replaceAll(/[^a-z0-9]+/g, "-")
 			.slice(0, 48)
 			.replaceAll(/^-+|-+$/g, "") || "user";
-	return [slug, ...Arr.makeBy(19, (i) => `${slug}-${i + 2}`)];
+	return [slug, ...Arr.makeBy(19, (i) => `${slug}-${i + 2}`), `${slug}-${randomSuffix}`];
 };
 
 /** Fails with an empty 404 when an update or delete matched no row. */
@@ -294,9 +297,14 @@ const AdminGroupLive = HttpApiBuilder.group(
 				Effect.fn("PlatformApi.createUser")(function* ({ payload }) {
 					const { id, ...fields } = payload;
 					const values = yield* userChanges(undefined, fields);
-					for (const candidate of id === undefined
-						? userIdCandidates(fields.name)
-						: [id]) {
+					const candidates =
+						id === undefined
+							? userIdCandidates(
+									fields.name,
+									(yield* Random.nextIntBetween(0, 36 ** 6)).toString(36),
+								)
+							: [id];
+					for (const candidate of candidates) {
 						// Skips a taken id (or an email taken since the check) instead of overwriting it.
 						const [row] = yield* db
 							.insert(users)

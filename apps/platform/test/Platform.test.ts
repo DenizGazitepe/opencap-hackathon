@@ -1,7 +1,15 @@
 import { assert, layer } from "@effect/vitest";
 import { Bundle, BundleFile, BundleFileSummary, IssuedSession, User } from "@opencap/api";
 import { AuthSession } from "@opencap/auth";
-import { accessLog, accessRules, bundles, concepts, Db, sessionBundles } from "@opencap/db";
+import {
+	accessLog,
+	accessRules,
+	bundles,
+	concepts,
+	Db,
+	sessionBundles,
+	users as usersTable,
+} from "@opencap/db";
 import { DbTest, LocalD1 } from "@opencap/db/testing";
 import { BundleStore } from "@opencap/storage";
 import { eq } from "drizzle-orm";
@@ -579,6 +587,18 @@ layer(TestLayer, { timeout: 60_000 })("Platform", (it) => {
 				),
 				zoe,
 			);
+
+			// Names without Latin letters share the slug `user`; past the counter, a random suffix finds a free id.
+			const db = yield* Db;
+			yield* db.insert(usersTable).values(
+				["user", ...Array.from({ length: 19 }, (_, i) => `user-${i + 2}`)].map((id) => ({
+					id,
+					name: "张伟",
+				})),
+			);
+			const zhang = yield* create({ name: "张伟" }).pipe(Effect.flatMap(decodeCreated));
+			assert.match(zhang.id, /^user-[0-9a-z]+$/);
+			assert.isFalse(/^user-([2-9]|1[0-9]|20)$/.test(zhang.id));
 
 			assert.strictEqual(
 				(yield* create({ name: "Lost", teamId: "no-such-team" })).status,
