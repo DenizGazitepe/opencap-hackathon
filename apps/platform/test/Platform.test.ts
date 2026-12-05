@@ -895,6 +895,35 @@ layer(TestLayer, { timeout: 60_000 })("Platform", (it) => {
 				.where(eq(sessionBundles.sessionId, delphine.session.sessionId));
 			assert.strictEqual(yield* get(delphine.token, "account/ferrostahl", "profile.md"), 200);
 
+			// An agent token of an admin user follows the policy and its selection
+			// too; only admin console sessions manage every bundle.
+			const me = yield* send(request("GET", "/api/auth/me"), adminToken).pipe(
+				Effect.flatMap(decode(AuthSession)),
+			);
+			const adminAgent = yield* send(
+				request("POST", `/api/admin/users/${me.principal.userId}/sessions`).pipe(
+					HttpClientRequest.bodyJsonUnsafe({}),
+				),
+				adminToken,
+			).pipe(Effect.flatMap(decodeIssued));
+			assert.strictEqual(yield* get(adminAgent.token, "account/ferrostahl", "deal.md"), 404);
+			assert.strictEqual(
+				yield* put(
+					adminAgent.token,
+					"account/ferrostahl",
+					"deal.md",
+					labelled("confidential", "X"),
+				),
+				403,
+			);
+			yield* db
+				.insert(sessionBundles)
+				.values({ sessionId: adminAgent.session.sessionId, bundleId: "account/alutech" });
+			assert.strictEqual(
+				yield* get(adminAgent.token, "account/ferrostahl", "profile.md"),
+				404,
+			);
+
 			yield* db.delete(sessionBundles);
 			yield* db.delete(accessRules);
 		}).pipe(Effect.scoped),

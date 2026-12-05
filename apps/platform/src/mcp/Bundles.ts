@@ -42,7 +42,7 @@ const ReadBundleFile = Tool.make("read_bundle_file", {
 
 const WriteBundleFile = Tool.make("write_bundle_file", {
 	description:
-		"Creates or updates a Markdown file in a knowledge bundle and updates its indexed concept metadata. Only the team that owns the bundle may write, and only content marked 'sensitivity: confidential' (or unmarked, which means confidential); a platform admin publishes it at a lower level.",
+		"Creates or updates a Markdown file in a knowledge bundle and updates its indexed concept metadata. Only the team that owns the bundle may write, and only content marked 'sensitivity: confidential' (or unmarked, which means confidential); an admin publishes it at a lower level in the console.",
 	parameters: Schema.Struct({
 		bundleId: Schema.NonEmptyString,
 		path: Schema.NonEmptyString,
@@ -85,12 +85,12 @@ export const BundlesHandlers = BundlesToolkit.toLayer(
 		return {
 			list_bundle_files: Effect.fn("Mcp.list_bundle_files")(function* ({ bundleId }) {
 				const session = yield* CurrentSession;
+				// A missing bundle fails like one the session may not use, so
+				// guesses do not reveal which bundles exist.
 				const files = yield* service.listFiles(bundleId).pipe(
 					Effect.catchTags({
 						BundleNotFound: () =>
-							Effect.fail(
-								new BundleToolError({ message: `Bundle not found: ${bundleId}` }),
-							),
+							Effect.fail(denied("File not found, or not available to you.")),
 						StorageError: (error) => Effect.die(error),
 					}),
 				);

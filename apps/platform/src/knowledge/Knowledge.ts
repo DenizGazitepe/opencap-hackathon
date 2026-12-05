@@ -13,7 +13,7 @@ import {
 	sessionBundles,
 } from "@opencap/db";
 import { parseOkfDocument } from "@opencap/storage";
-import { and, asc, desc, eq, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, notInArray, sql, type SQL } from "drizzle-orm";
 import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -105,6 +105,12 @@ type ConceptRow = typeof concepts.$inferSelect;
 const NOT_AVAILABLE = "Concept not found, or not available to you.";
 const FILE_NOT_AVAILABLE = "File not found, or not available to you.";
 
+/**
+ * Admin console sessions manage every bundle. Agent sessions follow the policy
+ * and their selection even when the user is an admin, as search and open do.
+ */
+const unrestricted = (session: AuthSession): boolean => session.kind === "admin";
+
 const levelsSql = (levels: ReadonlyArray<Sensitivity>) =>
 	sql.join(
 		levels.map((level) => sql`${level}`),
@@ -186,8 +192,8 @@ export class Knowledge extends Context.Service<
 			paths: ReadonlyArray<string>,
 		) => Effect.Effect<ReadonlyArray<string>, string>;
 		/**
-		 * Writes and deletes: platform admins, or the team that owns a bundle
-		 * in the session's selection. Anyone but an admin writes content only
+		 * Writes and deletes: admin console sessions, or the team that owns a bundle
+		 * in the session's selection. Any session but an admin console session writes content only
 		 * as `confidential`, so no rewrite, copy or delete-and-recreate can
 		 * move content to a level another team may read.
 		 */
@@ -340,10 +346,8 @@ export class Knowledge extends Context.Service<
 						readableLevels(rules, session.principal, id).length > 0,
 				);
 				const rejected = unique.filter((id) => !selected.includes(id));
-				yield* db
-					.delete(sessionBundles)
-					.where(eq(sessionBundles.sessionId, session.sessionId))
-					.pipe(Effect.orDie);
+				// Add the new bundles before removing the old ones, so a concurrent
+				// request never sees an empty selection (which means every bundle).
 				if (selected.length > 0) {
 					yield* db
 						.insert(sessionBundles)
@@ -353,8 +357,20 @@ export class Knowledge extends Context.Service<
 								bundleId,
 							})),
 						)
+						.onConflictDoNothing()
 						.pipe(Effect.orDie);
 				}
+				yield* db
+					.delete(sessionBundles)
+					.where(
+						selected.length > 0
+							? and(
+									eq(sessionBundles.sessionId, session.sessionId),
+									notInArray(sessionBundles.bundleId, selected),
+								)
+							: eq(sessionBundles.sessionId, session.sessionId),
+					)
+					.pipe(Effect.orDie);
 				return { selected, rejected };
 			});
 
@@ -651,9 +667,8 @@ export class Knowledge extends Context.Service<
 			 */
 			const fileScope = Effect.fnUntraced(function* (session: AuthSession, bundleId: string) {
 				const rules = yield* loadRules;
-				const selected =
-					session.principal.isAdmin || (yield* inSelection(session, bundleId));
-				const levels: ReadonlyArray<Sensitivity> = session.principal.isAdmin
+				const selected = unrestricted(session) || (yield* inSelection(session, bundleId));
+				const levels: ReadonlyArray<Sensitivity> = unrestricted(session)
 					? sensitivities
 					: selected
 						? readableLevels(rules, session.principal, bundleId)
@@ -687,8 +702,8 @@ export class Knowledge extends Context.Service<
 				const level = levelOf.get(conceptPath(path));
 				const conceptId = level === undefined ? null : `${bundleId}/${conceptPath(path)}`;
 				const allowed = levels.length > 0 && readable(path);
-				const decision = session.principal.isAdmin
-					? { ruleId: null, reason: "Platform admin." }
+				const decision = unrestricted(session)
+					? { ruleId: null, reason: "Admin console session." }
 					: !selected
 						? {
 								ruleId: null,
@@ -758,7 +773,7 @@ export class Knowledge extends Context.Service<
 				bundleId: string,
 				write?: { readonly path: string; readonly content: string },
 			) {
-				if (session.principal.isAdmin) {
+				if (unrestricted(session)) {
 					return undefined;
 				}
 				if (!(yield* inSelection(session, bundleId))) {
@@ -778,7 +793,7 @@ export class Knowledge extends Context.Service<
 					parseOkfDocument(write.path, write.content).sensitivity !== "confidential"
 				) {
 					return yield* Effect.fail(
-						"Write content as 'sensitivity: confidential' (or leave it out). Only a platform admin can publish content at a lower level.",
+						"Write content as 'sensitivity: confidential' (or leave it out). Only an admin, in the console, can publish content at a lower level.",
 					);
 				}
 				return undefined;
