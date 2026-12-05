@@ -2,6 +2,13 @@ Pitch:
 
 - Neues angebot erhalten, jetzt erstmal hin und herrennen um die ganzen informationen zu sammeln für ein angebot -> das ist nervig
 
+Live demo:
+
+- zugriff wer hat auf was zugriff? Wie bekommt man in Claude Zugriff? Wie wird das sichergestellt und einfach für user?
+- wie kommen daten rein, werden diese geupdatet? Sieht man das irgnedwo?
+- Was macht der Agent? Datenquellen auswählen die zulässig sind, andere sollten dann ja garnicht erst ausgewählt werden? Dann Analysen machen oder sowas?
+- Angebot und Analyse kommt raus
+
 Ausgangspunkt:
 
 - Viel wissen verstreut verteilt
@@ -29,7 +36,17 @@ Lösung:
 - **Das ganze Firmenwissen im Angebot:** Portfolio, Referenzen und Kundenkontext kommen zusammen, statt nur das, was die Leute im Raum wissen.
 - **Kein Leak durch Architektur:** Die Trennung ist physisch pro Kunde und nicht nur ein Filter, der hoffentlich hält.
 - **Ease of use:** „Kein Bock auf Technik“ ist kein Problem.
+- Quellen ob wahr transparacy wird direkt erkannt
+- Risiko und alles sollte abgeschätzt werden kann auch alles erfüllt werden und sowas die kriterien und sowas Zeig mir wie viele bits für diesen kunden schon
+  welche kontaktdaten sind da drin welche grafen sind da drin, baue mir doch ein pitchdeck
+  Wie werden daten eingespeist und weiterhin gepflegt
+  wann wurden daten zueltzt aktualisiert das muss auch mitgegeben werden
+  Damit man so sieht ok so ein score oder sowas und was das angebot dann abdeckt und sowa svllt auch checkst du?
+
+## Nice to have:
+
 - "Wie kann sich das angebot besser durchsetzen" Marktanalyse der competitors welche es gibt, KI schaut sich das unternehmen an, an das das Angebot rausgeht und entscheidet dementsprechend welche punkte überzeugen können mit welchen preis.
+- Vollautomation: Versand per Mail, Antwort geht direkt an Kunden
 
 ## Lösung
 

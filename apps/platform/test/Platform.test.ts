@@ -256,12 +256,17 @@ layer(TestLayer, { timeout: 60_000 })("Platform", (it) => {
 					"confirm_knowledge",
 					"delete_bundle_file",
 					"follow_links",
+					"gather_evidence",
 					"hello",
 					"list_bundle_files",
 					"list_bundles",
 					"read_bundle_file",
 					"read_concept",
+					"read_draft",
+					"report_step",
+					"save_draft",
 					"search_concepts",
+					"session_activity",
 					"whoami",
 					"write_bundle_file",
 				]);
@@ -364,7 +369,10 @@ layer(TestLayer, { timeout: 60_000 })("Platform", (it) => {
 			const view = yield* client.readResource({ uri: VIEW_URI });
 			const content = view.contents[0]!;
 			assert.strictEqual(content.mimeType, "text/html;profile=mcp-app");
-			assert.include("text" in content ? content.text : "", "ui/initialize");
+			const html = "text" in content ? content.text : "";
+			assert.include(html, "ui/initialize");
+			// Bundlers may rewrite non-ASCII in String.raw templates, so the page stays ASCII.
+			assert.notMatch(html, /[^\t\n\r -~]/);
 
 			const result = yield* client.callTool({
 				tool,
@@ -391,9 +399,237 @@ layer(TestLayer, { timeout: 60_000 })("Platform", (it) => {
 			const alutech = data.bundles.find((b) => b.id === "account/alutech");
 			assert.isTrue(sap?.picked);
 			assert.strictEqual(alutech?.access, "public");
+
+			// Hosts that do not relay view tool calls: the view reads its session over HTTP.
+			assert.deepStrictEqual(content["_meta"], { ui: { csp: { connectDomains: [origin] } } });
+			const { view: direct } = yield* Schema.decodeUnknownEffect(
+				Schema.Struct({
+					view: Schema.Struct({ origin: Schema.String, token: Schema.String }),
+				}),
+			)(result.structuredContent);
+			assert.strictEqual(direct.origin, origin);
+			const activity = yield* send(request("GET", "/view/activity"), direct.token).pipe(
+				Effect.flatMap(decode(Schema.Struct({ selection: Schema.Array(Schema.String) }))),
+			);
+			assert.deepStrictEqual(activity.selection.toSorted(), [
+				"account/alutech",
+				"portfolio/sap",
+			]);
+			assert.strictEqual(yield* status(request("GET", "/view/activity")), 401);
+			// A view token is not a session token, and a session token is not a view token.
+			assert.strictEqual(
+				yield* status(request("GET", "/view/activity"), sessions.delphine.token),
+				401,
+			);
+			assert.strictEqual(yield* status(request("POST", "/mcp"), direct.token), 401);
+			assert.strictEqual(
+				yield* status(request("GET", "/view/draft?name=bid-note"), direct.token),
+				404,
+			);
 			yield* db.delete(bundles);
 			yield* db.delete(accessRules);
 		}).pipe(Effect.scoped),
+	);
+
+	it.effect(
+		"the proposal workspace gathers evidence, keeps drafts and builds the source map",
+		() =>
+			Effect.gen(function* () {
+				const sessions = yield* seedExamples(yield* login());
+				const db = yield* Db;
+				yield* db.insert(bundles).values([
+					{ id: "portfolio/sap", group: "portfolio", title: "SAP", description: "SAP" },
+					{
+						id: "account/ferrostahl",
+						group: "account",
+						title: "Ferrostahl",
+						description: "Ferrostahl",
+					},
+				]);
+				yield* db.insert(concepts).values([
+					{
+						id: "portfolio/sap/cutover-factory",
+						bundleId: "portfolio/sap",
+						path: "cutover-factory.md",
+						title: "Cutover factory",
+						sensitivity: "public",
+						frontmatter: { maturity: "proven", status: "active" },
+						body: "Rehearsed weekend cutover with a tested fallback.",
+					},
+					{
+						id: "account/ferrostahl/project-health",
+						bundleId: "account/ferrostahl",
+						path: "project-health.md",
+						title: "Project health",
+						sensitivity: "confidential",
+						body: "The running cutover project is behind plan.",
+					},
+				]);
+				yield* db.insert(accessRules).values([
+					{
+						subjectKind: "everyone",
+						bundlePattern: "portfolio/*",
+						effect: "allow",
+						reason: "Portfolios are open",
+					},
+					{
+						subjectKind: "team",
+						subjectId: "ferrostahl",
+						bundlePattern: "account/ferrostahl",
+						effect: "allow",
+						reason: "Own account",
+					},
+				]);
+
+				const client = yield* mcpClient(sessions.delphine.token);
+				const tools = yield* client.listTools();
+				const call = (name: string, args: Schema.JsonObject) => {
+					const tool = tools.find((t) => t.name === name);
+					assert.isDefined(tool, name);
+					return client.callTool({ tool, arguments: args });
+				};
+
+				const evidence = yield* call("gather_evidence", {
+					topics: [{ id: "R3", query: "cutover" }],
+				});
+				const gathered = yield* Schema.decodeUnknownEffect(
+					Schema.Struct({
+						topics: Schema.Array(
+							Schema.Struct({ id: Schema.String, hits: Schema.Array(Schema.Any) }),
+						),
+						concepts: Schema.Array(
+							Schema.Struct({
+								id: Schema.String,
+								maturity: Schema.NullOr(Schema.String),
+							}),
+						),
+					}),
+				)(evidence.structuredContent);
+				assert.strictEqual(gathered.topics[0]?.hits.length, 2);
+				assert.sameMembers(
+					gathered.concepts.map((c) => c.id),
+					["portfolio/sap/cutover-factory", "account/ferrostahl/project-health"],
+				);
+				assert.strictEqual(
+					gathered.concepts.find((c) => c.id === "portfolio/sap/cutover-factory")
+						?.maturity,
+					"proven",
+				);
+
+				yield* call("report_step", { id: "evidence", label: "Evidenz", status: "running" });
+				yield* call("report_step", {
+					id: "evidence",
+					label: "Evidenz",
+					status: "done",
+					detail: "1 Anforderung",
+				});
+
+				const saved = yield* call("save_draft", {
+					name: "bid-presentation",
+					title: "Bid presentation",
+					format: "html",
+					audience: "customer",
+					content: "<!doctype html><p>C01 C02 C03 C04</p>",
+					claims: [
+						{
+							id: "C01",
+							requirement: "R3",
+							statement: "Rehearsed cutover",
+							kind: "fact",
+							concepts: ["portfolio/sap/cutover-factory"],
+						},
+						{
+							id: "C02",
+							requirement: "R3",
+							statement: "Project status",
+							kind: "fact",
+							concepts: ["account/ferrostahl/project-health"],
+						},
+						{
+							id: "C03",
+							statement: "Unread source",
+							kind: "fact",
+							concepts: ["portfolio/sap/never-opened"],
+						},
+						{ id: "C04", statement: "No evidence yet", kind: "gap", concepts: [] },
+					],
+				});
+				const check = yield* Schema.decodeUnknownEffect(
+					Schema.Struct({
+						sourceMap: Schema.NullOr(Schema.String),
+						check: Schema.Struct({
+							unverified: Schema.Array(Schema.String),
+							confidentialInCustomerDraft: Schema.Array(Schema.String),
+							gaps: Schema.Array(Schema.String),
+						}),
+					}),
+				)(saved.structuredContent);
+				assert.strictEqual(check.sourceMap, "source-map");
+				assert.deepStrictEqual(check.check, {
+					unverified: ["C03"],
+					confidentialInCustomerDraft: ["C02"],
+					gaps: ["C04"],
+				});
+
+				const map = yield* call("read_draft", { name: "source-map" });
+				const mapText = yield* Schema.decodeUnknownEffect(
+					Schema.Struct({ audience: Schema.String, content: Schema.String }),
+				)(map.structuredContent);
+				assert.strictEqual(mapText.audience, "internal");
+				assert.include(mapText.content, "Generated by the platform");
+				assert.include(mapText.content, "`portfolio/sap/never-opened` (NOT ACCESSED)");
+
+				assert.isTrue(
+					(yield* call("save_draft", {
+						name: "source-map",
+						title: "Mine",
+						format: "markdown",
+						audience: "internal",
+						content: "x",
+					})).isError,
+				);
+
+				const activity = yield* Schema.decodeUnknownEffect(
+					Schema.Struct({
+						steps: Schema.Array(
+							Schema.Struct({ id: Schema.String, status: Schema.String }),
+						),
+						drafts: Schema.Array(Schema.Struct({ name: Schema.String })),
+						opened: Schema.Array(Schema.Struct({ id: Schema.String })),
+						totals: Schema.Struct({ opened: Schema.Finite, denied: Schema.Finite }),
+					}),
+				)((yield* call("session_activity", {})).structuredContent);
+				assert.deepStrictEqual(activity.steps, [{ id: "evidence", status: "done" }]);
+				assert.sameMembers(
+					activity.drafts.map((d) => d.name),
+					["bid-presentation", "source-map"],
+				);
+				assert.strictEqual(activity.totals.opened, 2);
+				assert.strictEqual(activity.totals.denied, 0);
+
+				// Another session sees none of it.
+				const other = yield* mcpClient(sessions.teodoro.token);
+				const otherTools = yield* other.listTools();
+				const otherCall = (name: string, args: Schema.JsonObject) =>
+					other.callTool({
+						tool: otherTools.find((t) => t.name === name)!,
+						arguments: args,
+					});
+				assert.isTrue(
+					(yield* otherCall("read_draft", { name: "bid-presentation" })).isError,
+				);
+				const otherActivity = yield* Schema.decodeUnknownEffect(
+					Schema.Struct({
+						drafts: Schema.Array(Schema.Any),
+						steps: Schema.Array(Schema.Any),
+					}),
+				)((yield* otherCall("session_activity", {})).structuredContent);
+				assert.strictEqual(otherActivity.drafts.length, 0);
+				assert.strictEqual(otherActivity.steps.length, 0);
+
+				yield* db.delete(bundles);
+				yield* db.delete(accessRules);
+			}).pipe(Effect.scoped),
 	);
 
 	it.effect("admin sign-in accepts only the admin's password and ends on logout", () =>

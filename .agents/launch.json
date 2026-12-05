@@ -1,0 +1,11 @@
+{
+	"version": "0.0.1",
+	"configurations": [
+		{
+			"name": "workspace-view-preview",
+			"runtimeExecutable": "bun",
+			"runtimeArgs": ["run", "--cwd", "apps/platform", "preview:view"],
+			"port": 4319
+		}
+	]
+}

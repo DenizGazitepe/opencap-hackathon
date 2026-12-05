@@ -1,10 +1,12 @@
-import { CurrentSession, type Principal } from "@opencap/auth";
+import { Auth, CurrentSession, type Principal } from "@opencap/auth";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 import * as McpServer from "effect/ai/McpServer";
 import * as Tool from "effect/ai/Tool";
 import * as Toolkit from "effect/ai/Toolkit";
+import { PlatformOrigin } from "../auth/McpAuth.ts";
 import { Knowledge } from "../knowledge/Knowledge.ts";
 import { chooseKnowledgeView } from "./ChooseKnowledgeView.ts";
 
@@ -55,8 +57,15 @@ const ChooseKnowledge = Tool.make("choose_knowledge", {
 		task: Schema.String,
 		user: Schema.String,
 		bundles: Schema.Array(BundleView),
+		view: Schema.Struct({
+			origin: Schema.String,
+			token: Schema.String,
+		}).annotate({
+			description:
+				"Where the inline view reads this session's activity directly, and its read-only token",
+		}),
 	}),
-	dependencies: [CurrentSession],
+	dependencies: [CurrentSession, PlatformOrigin],
 }).annotate(Tool.Meta, { ui: { resourceUri: VIEW_URI }, "ui/resourceUri": VIEW_URI });
 
 const ConfirmKnowledge = Tool.make("confirm_knowledge", {
@@ -77,6 +86,7 @@ export const ChooseKnowledgeToolkit = Toolkit.make(ChooseKnowledge, ConfirmKnowl
 export const ChooseKnowledgeHandlers = ChooseKnowledgeToolkit.toLayer(
 	Effect.gen(function* () {
 		const knowledge = yield* Knowledge;
+		const auth = yield* Auth;
 		return {
 			choose_knowledge: ({ task, picks }) =>
 				Effect.gen(function* () {
@@ -87,6 +97,9 @@ export const ChooseKnowledgeHandlers = ChooseKnowledgeToolkit.toLayer(
 						picks.map((pick) => pick.bundle),
 					);
 					const catalog = yield* knowledge.catalog(session);
+					// Hosts that do not relay the view's tool calls leave it this way to read the workspace.
+					const token = yield* auth.issueViewToken(session);
+					const origin = yield* PlatformOrigin;
 					return {
 						task,
 						user: describe(session.principal),
@@ -102,6 +115,7 @@ export const ChooseKnowledgeHandlers = ChooseKnowledgeToolkit.toLayer(
 								reason: pick?.reason,
 							};
 						}),
+						view: { origin, token: Redacted.value(token) },
 					};
 				}),
 			confirm_knowledge: ({ bundles }) =>
@@ -124,7 +138,18 @@ export const ChooseKnowledgeView = McpServer.resource({
 	name: "Choose knowledge",
 	description: "Inline view to review the knowledge bundles the agent picked.",
 	mimeType: VIEW_MIME_TYPE,
-	content: Effect.succeed(chooseKnowledgeView),
+	// The view may call the platform's origin directly (MCP Apps `ui.csp`).
+	// oxlint-disable-next-line typescript/no-unsafe-class-instance-assignment -- McpSchema.ReadResourceResult is opaque, and the server accepts its plain shape
+	content: Effect.map(PlatformOrigin, (origin) => ({
+		contents: [
+			{
+				uri: VIEW_URI,
+				mimeType: VIEW_MIME_TYPE,
+				text: chooseKnowledgeView,
+				_meta: { ui: { csp: { connectDomains: origin ? [origin] : [] } } },
+			},
+		],
+	})),
 });
 
 export const ChooseKnowledgeLive = Layer.mergeAll(

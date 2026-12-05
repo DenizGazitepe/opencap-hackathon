@@ -8,6 +8,7 @@ import { HelloHandlers, HelloToolkit } from "./Hello.ts";
 import { Knowledge } from "../knowledge/Knowledge.ts";
 import { KnowledgeToolsLive } from "./KnowledgeTools.ts";
 import { ProposalSkills } from "./ProposalSkills.ts";
+import { ProposalToolsLive } from "./ProposalTools.ts";
 import { WhoAmIHandlers, WhoAmIToolkit } from "./WhoAmI.ts";
 
 /**
@@ -31,5 +32,6 @@ export const McpLive = McpServer.layerHttpRequestScoped({
 		ProposalSkills,
 		ChooseKnowledgeLive,
 		KnowledgeToolsLive,
+		ProposalToolsLive,
 	),
 }).pipe(Layer.provide(McpAuth.layer));
