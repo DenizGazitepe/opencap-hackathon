@@ -1,0 +1,9 @@
+{
+	"opencap": {
+		"type": "http",
+		"url": "https://opencaphackathon-platform-live-deniz-tfs6rghfofagwfwx.dg102-88f.workers.dev/mcp",
+		"headers": {
+			"Authorization": "Bearer ${user_config.session_token}"
+		}
+	}
+}
