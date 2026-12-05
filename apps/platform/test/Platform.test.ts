@@ -924,6 +924,26 @@ layer(TestLayer, { timeout: 60_000 })("Platform", (it) => {
 				404,
 			);
 
+			// Overlapping selection changes leave one of them, never an empty
+			// selection (which would open every readable bundle).
+			const changes = yield* Effect.forEach(
+				Array.from({ length: 8 }, (_, index) =>
+					index % 2 === 0 ? "account/ferrostahl" : "account/alutech",
+				),
+				(bundleId) =>
+					client.callTool({
+						tool: tool("confirm_knowledge"),
+						arguments: { bundles: [bundleId] },
+					}),
+				{ concurrency: 8 },
+			);
+			assert.isTrue(changes.every((change) => change.isError !== true));
+			const left = yield* db
+				.select({ bundleId: sessionBundles.bundleId })
+				.from(sessionBundles)
+				.where(eq(sessionBundles.sessionId, delphine.session.sessionId));
+			assert.isAbove(left.length, 0);
+
 			yield* db.delete(sessionBundles);
 			yield* db.delete(accessRules);
 		}).pipe(Effect.scoped),

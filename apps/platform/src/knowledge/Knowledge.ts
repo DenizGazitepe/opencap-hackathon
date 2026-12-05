@@ -13,7 +13,7 @@ import {
 	sessionBundles,
 } from "@opencap/db";
 import { parseOkfDocument } from "@opencap/storage";
-import { and, asc, desc, eq, notInArray, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, exists, inArray, notInArray, sql, type SQL } from "drizzle-orm";
 import * as Arr from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -348,6 +348,9 @@ export class Knowledge extends Context.Service<
 				const rejected = unique.filter((id) => !selected.includes(id));
 				// Add the new bundles before removing the old ones, so a concurrent
 				// request never sees an empty selection (which means every bundle).
+				// The delete runs only while a bundle of this selection is still
+				// there, so two overlapping replacements leave one of them in place
+				// instead of each deleting the other's rows.
 				if (selected.length > 0) {
 					yield* db
 						.insert(sessionBundles)
@@ -367,6 +370,17 @@ export class Knowledge extends Context.Service<
 							? and(
 									eq(sessionBundles.sessionId, session.sessionId),
 									notInArray(sessionBundles.bundleId, selected),
+									exists(
+										db
+											.select({ bundleId: sessionBundles.bundleId })
+											.from(sessionBundles)
+											.where(
+												and(
+													eq(sessionBundles.sessionId, session.sessionId),
+													inArray(sessionBundles.bundleId, selected),
+												),
+											),
+									),
 								)
 							: eq(sessionBundles.sessionId, session.sessionId),
 					)
