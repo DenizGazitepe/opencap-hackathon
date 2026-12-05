@@ -14,8 +14,11 @@ layout: default
 class: oc oc-dark
 ---
 
-<div class="oc-abs oc-hero oc-rise" style="top: 219px; left: 64px">Proposal Intelligence</div>
-<div class="oc-abs oc-lead oc-rise" style="--i: 1; top: 291px; left: 64px">Unsere Angebote sind no cap: Jede Aussage hat eine Quelle.</div>
+<div class="oc-abs oc-rise" style="top: 150px; left: 64px; display: flex; gap: 28px; align-items: center">
+<span class="oc-logo" style="width: 112px; height: 132px; color: #fff"></span>
+<span class="oc-hero" style="font-size: 128px; line-height: 1">OpenCap</span>
+</div>
+<div class="oc-abs oc-lead oc-rise" style="--i: 1; top: 330px; left: 64px; font-size: 24px">Unsere Angebote sind no cap: Jede Aussage hat eine Quelle.</div>
 <div class="oc-footer oc-rise" style="--i: 3">
 <span>OpenCap · 5. Dezember 2026</span>
 <span class="oc-display" style="color: var(--oc-sky)">fr fr · on god</span>
@@ -31,37 +34,42 @@ Kurze Frage an euch: Wer hat schon mal zehn Leute nach einer Info gefragt und el
 class: oc
 ```
 
-<div class="oc-kicker oc-rise">Das Problem</div>
-<div class="oc-title oc-rise" style="--i: 1">Zehn Leute fragen oder einmal fragen?</div>
-<div class="oc-row-label" style="top: 166px">Heute</div>
-<div class="oc-crowd">
-<span class="oc-pop" style="--i: 0"><lucide-user class="oc-icon" /></span>
-<span class="oc-pop" style="--i: 1"><lucide-user class="oc-icon" /></span>
-<span class="oc-pop" style="--i: 2"><lucide-user class="oc-icon" /></span>
-<span class="oc-pop" style="--i: 3"><lucide-user class="oc-icon" /></span>
-<span class="oc-pop" style="--i: 4"><lucide-user class="oc-icon" /></span>
-<span class="oc-pop" style="--i: 5"><lucide-user class="oc-icon" /></span>
-<span class="oc-pop" style="--i: 6"><lucide-user class="oc-icon" /></span>
-<span class="oc-pop" style="--i: 7"><lucide-user class="oc-icon" /></span>
-<span class="oc-pop" style="--i: 8"><lucide-user class="oc-icon" /></span>
-<span class="oc-pop" style="--i: 9"><lucide-user class="oc-icon" /></span>
+<div class="oc-title oc-big-title oc-rise">
+<span v-click.hide="2" class="oc-reveal oc-swap">Heute</span>
+<span v-click="2" class="oc-reveal oc-swap" style="color: var(--oc-blue)">Mit OpenCap</span>
 </div>
-<div class="oc-bar oc-wipe" style="--i: 8; top: 218px; width: 610px; background: #e9c9a6; color: #5a2f06">Wochen voller Meetings</div>
-<div v-click class="oc-reveal">
-<div class="oc-row-label" style="top: 258px; color: var(--oc-blue)">Mit uns</div>
-<div class="oc-abs" style="top: 258px; left: 180px"><lucide-bot class="oc-icon" style="width: 26px; height: 26px" /></div>
-<div class="oc-bar" style="top: 298px; width: 130px; background: var(--oc-blue); color: var(--oc-cream)">Minuten</div>
+<div class="oc-people" :class="{ 'oc-collapsed': $clicks >= 2 }">
+<span class="oc-person-slot oc-keep" style="--i: 0; --tx: 129px"><span class="oc-pop" style="--i: 0"><lucide-user class="oc-icon" /></span></span>
+<span class="oc-person-slot" style="--i: 1; --tx: 47px"><span class="oc-pop" style="--i: 1"><lucide-user class="oc-icon" /></span></span>
+<span class="oc-person-slot" style="--i: 2; --tx: -35px"><span class="oc-pop" style="--i: 2"><lucide-user class="oc-icon" /></span></span>
+<span class="oc-person-slot" style="--i: 3; --tx: -117px"><span class="oc-pop" style="--i: 3"><lucide-user class="oc-icon" /></span></span>
+<span class="oc-person-slot" style="--i: 4; --tx: -199px"><span class="oc-pop" style="--i: 4"><lucide-user class="oc-icon" /></span></span>
+<span class="oc-person-slot" style="--i: 5; --tx: -281px"><span class="oc-pop" style="--i: 5"><lucide-user class="oc-icon" /></span></span>
+<span class="oc-person-slot" style="--i: 6; --tx: -363px"><span class="oc-pop" style="--i: 6"><lucide-user class="oc-icon" /></span></span>
+<span class="oc-person-slot" style="--i: 7; --tx: -445px"><span class="oc-pop" style="--i: 7"><lucide-user class="oc-icon" /></span></span>
+<span class="oc-person-slot" style="--i: 8; --tx: -527px"><span class="oc-pop" style="--i: 8"><lucide-user class="oc-icon" /></span></span>
+<span class="oc-person-slot" style="--i: 9; --tx: -609px"><span class="oc-pop" style="--i: 9"><lucide-user class="oc-icon" /></span></span>
 </div>
-<div class="oc-pains">
-<div class="oc-card oc-pain oc-rise" style="--i: 2"><lucide-inbox class="oc-icon" />Viele RfPs parallel</div>
-<div class="oc-card oc-pain oc-rise" style="--i: 3"><lucide-megaphone class="oc-icon" />Lauteste Meinung gewinnt</div>
-<div class="oc-card oc-pain oc-rise" style="--i: 4"><lucide-folder-x class="oc-icon" />Portfolio bleibt liegen</div>
-<div class="oc-card oc-pain oc-rise" style="--i: 5"><lucide-euro class="oc-icon" />Preis-Hebel verschenkt</div>
+<div v-click="[1, 2]" class="oc-reveal oc-problems">
+<lucide-arrow-down class="oc-icon oc-down" />
+<div class="oc-problem-list">
+<div style="--i: 0"><lucide-clock class="oc-icon" />Zeitverlust</div>
+<div style="--i: 1"><lucide-trending-down class="oc-icon" />Weniger effizient</div>
+<div style="--i: 2"><lucide-megaphone class="oc-icon" />Lauteste Meinung gewinnt</div>
+<div style="--i: 3"><lucide-euro class="oc-icon" />Preis-Hebel verschenkt</div>
 </div>
-<div class="oc-note oc-rise" style="--i: 6">Beispielhafte Darstellung · „Experts are scarce and time is short.“ (Aufgabe)</div>
+</div>
+<div v-click="2" class="oc-reveal oc-solution">
+<lucide-arrow-right class="oc-icon oc-solution-arrow" />
+<span class="oc-logo" style="width: 58px; height: 68px; color: var(--oc-navy)"></span>
+<div>
+<div class="oc-solution-name">OpenCap</div>
+<div class="oc-solution-sub">Ein Satz rein. Angebot in Minuten.</div>
+</div>
+</div>
 
 <!--
-So läuft es heute: Für eine Ausschreibung fragt man zehn Leute, jeder hat eine eigene Meinung, und es dauert Wochen. Am Ende gewinnt die lauteste Meinung, das Portfolio bleibt liegen, und beim Preis wird verschenkt, was möglich wäre. [click] Mit uns fragt man einmal, und nach Minuten steht der Entwurf. Die Zahlen hier sind beispielhaft, aber die Aufgabe sagt es selbst: Experten sind knapp und die Zeit ist kurz.
+So läuft es heute: Für eine Ausschreibung fragt man zehn Leute, und jeder hat eine eigene Meinung. [click] Das kostet Wochen, ist ineffizient, am Ende gewinnt die lauteste Meinung, und beim Preis wird verschenkt, was möglich wäre. [click] Mit OpenCap fragt eine Person einmal, und nach Minuten steht der Entwurf. Die Aufgabe sagt es selbst: Experten sind knapp und die Zeit ist kurz.
 -->
 
 ---
@@ -92,8 +100,8 @@ class: oc
 ```
 
 <div class="oc-kicker oc-rise">Ein Tag mit Delphine, Bid Managerin</div>
-<div class="oc-title oc-rise" style="--i: 1">„Hallo Claude, hier ist dein Wissen“</div>
-<div class="oc-questions">
+<div class="oc-title oc-rise" style="--i: 1">„Hallo Claude, erstelle ein Angebot für Ferrostahl“</div>
+<div class="oc-questions" style="top: 170px">
 <div class="oc-card oc-question oc-rise" style="--i: 2">
 <lucide-compass class="oc-icon" />
 <div class="oc-question-title">Wo fange ich an?</div>
@@ -113,7 +121,7 @@ class: oc
 <div class="oc-after">Festpreis + Erfolgsbeteiligung</div>
 </div>
 </div>
-<div class="oc-abs oc-panel oc-rise" style="--i: 6; top: 311px; left: 64px; width: 832px; height: 58px">
+<div class="oc-abs oc-panel oc-rise" style="--i: 6; top: 326px; left: 64px; width: 832px; height: 58px">
 <lucide-message-circle class="oc-icon" />
 <div>
 <div>„Ich nutze: Ferrostahl, SAP, Operations, Commercial Models. Passt das?“</div>
