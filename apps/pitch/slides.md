@@ -206,19 +206,19 @@ class: oc oc-dark
 ```
 
 <div class="oc-kicker oc-rise oc-live"><span class="oc-live-dot"></span>Live-Demo</div>
-<div class="oc-abs oc-hero oc-rise" style="--i: 1; top: 118px; right: 64px; left: 64px; font-size: 64px; text-align: center">Jetzt zeigen wir’s.</div>
-<div class="oc-bubble oc-rise" style="--i: 2"><span class="oc-type">„Angebot für Ferrostahl, hier ist das RfP.“</span></div>
+<div class="oc-abs oc-hero oc-rise" style="--i: 1; top: 150px; right: 64px; left: 64px; font-size: 64px; text-align: center">Null Klicks. Volle Kontrolle.</div>
+<div class="oc-abs oc-rise" style="--i: 2; top: 238px; right: 64px; left: 64px; color: var(--oc-mist); font-size: 16px; text-align: center">Delphine Achterberg · Bid Managerin · Team Ferrostahl</div>
 <div class="oc-watch">
-<div class="oc-watch-card oc-rise" style="--i: 8"><lucide-bot class="oc-icon" /><div class="oc-watch-title">Der Agent wählt selbst</div><div class="oc-watch-text">„Ich nutze: Ferrostahl, SAP, Operations, Commercial Models. Passt das?“</div></div>
-<div class="oc-watch-card oc-rise" style="--i: 9"><lucide-file-text class="oc-icon" /><div class="oc-watch-title">A, B und C entstehen</div><div class="oc-watch-text">Angebot, interne Notiz, Quellen</div></div>
-<div class="oc-watch-card oc-rise" style="--i: 10"><lucide-lock class="oc-icon" /><div class="oc-watch-title">Gegenprobe</div><div class="oc-watch-text">Teodoro von AluTech fragt dasselbe und bekommt „gesperrt“.</div></div>
+<div class="oc-watch-card oc-rise" style="--i: 6"><lucide-bot class="oc-icon" /><div class="oc-watch-title">Agent wählt selbst</div><div class="oc-watch-text">Passendes Wissen zum RfP, nur bestätigen</div></div>
+<div class="oc-watch-card oc-rise" style="--i: 7"><lucide-id-card class="oc-icon" /><div class="oc-watch-title">Ausweis regelt Zugriff</div><div class="oc-watch-text">AluTech nur öffentlich</div></div>
+<div class="oc-watch-card oc-rise" style="--i: 8"><lucide-lock class="oc-icon" /><div class="oc-watch-title">Gegenprobe</div><div class="oc-watch-text">Teodoro fragt dasselbe und bekommt „gesperrt“</div></div>
 </div>
-<div class="oc-footer oc-rise" style="--i: 11">
+<div class="oc-footer oc-rise" style="--i: 9">
 <span class="oc-display" style="margin-left: auto; color: var(--oc-sky)">no cap, alles live</span>
 </div>
 
 <!--
-Genug Folien, jetzt zeigen wir es live. Wir tippen genau einen Satz: Angebot für Ferrostahl, hier ist das RfP. Achtet auf drei Dinge: Erstens wählt der Agent das Wissen selbst und fragt nur, ob es passt. Zweitens entstehen A, B und C: das Angebot, die interne Notiz und die Quellen. Drittens die Gegenprobe: Teodoro von AluTech stellt dieselbe Frage und bekommt „gesperrt“. No cap, alles live.
+Achtet auf drei Dinge: Wer wählt das Wissen aus? Was darf Delphine sehen? Und was passiert, wenn der Konkurrent fragt? Wir zeigen’s live.
 -->
 
 ---
