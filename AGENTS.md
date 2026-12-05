@@ -19,7 +19,7 @@ Use Bun for everything: `bun install`, `bun add`, `bunx`. Never use npm, pnpm, y
 - `bun fmt`: formats (tabs, width 4, sorted `package.json`; see `oxfmt.config.ts`).
 - `bun run lint`: oxlint with the Effect rules (`oxlint.config.ts`).
 - `bun run typecheck`: `bun check -b` over every referenced workspace.
-- `bun run test`: Vitest in every workspace that has a `test` script.
+- `bun run test`: Vitest in every workspace that has a `test` script. CI runs it too.
 - Database schema changes: edit `packages/db/src/schema.ts`, then run `bun run generate --name <change>` in `packages/db` and commit the migration (see `packages/db/README.md`).
 - `bun run plan` / `deploy` / `destroy` / `dev`: Alchemy. `deploy` and `destroy` change the live Cloudflare account, so run them only when the user asks. `plan` is safe once the state store exists. `dev` runs Workers locally but deploys cloud-only resources, so tell the user what it will create first. On an account without a state store, both deploy it first (see the `alchemy` skill).
 
