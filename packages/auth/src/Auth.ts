@@ -1,4 +1,4 @@
-import { Db, sessions, users } from "@opencap/db";
+import { Db, sessions, users, viewTokens } from "@opencap/db";
 import { and, eq, isNull } from "drizzle-orm";
 import * as Context from "effect/Context";
 import * as Digest from "effect/crypto/Digest";
@@ -26,6 +26,9 @@ export interface SessionLifetimes {
 	readonly agent: Duration.Input;
 	readonly admin: Duration.Input;
 }
+
+/** How long a view token from `issueViewToken` reads its session's workspace. */
+export const viewTokenLifetime = Duration.hours(12);
 
 export const defaultLifetimes: SessionLifetimes = {
 	agent: Duration.days(30),
@@ -70,6 +73,15 @@ export class Auth extends Context.Service<
 			kind: SessionKind,
 		) => Effect.Effect<AuthSession, Unauthenticated>;
 		/** Revokes a session; `false` when no live session has this id. */
+		/**
+		 * A read-only token for the inline view of an agent session, valid for
+		 * `viewTokenLifetime` and never longer than the session itself.
+		 */
+		readonly issueViewToken: (session: AuthSession) => Effect.Effect<Redacted.Redacted>;
+		/** The live agent session a view token belongs to. */
+		readonly authenticateView: (
+			token: Redacted.Redacted,
+		) => Effect.Effect<AuthSession, Unauthenticated>;
 		readonly revokeSession: (sessionId: string) => Effect.Effect<boolean>;
 		/** Revokes every live session of this kind the user has, and returns how many. */
 		readonly revokeUserSessions: (userId: string, kind: SessionKind) => Effect.Effect<number>;
@@ -193,6 +205,65 @@ export class Auth extends Context.Service<
 					});
 				});
 
+				const issueViewToken = Effect.fn("Auth.issueViewToken")(function* (
+					session: AuthSession,
+				) {
+					const token = yield* provideCrypto(Token.generate);
+					const tokenHash = yield* provideCrypto(Token.hash(token));
+					const now = yield* DateTime.now;
+					const expiresAt = DateTime.min(
+						DateTime.addDuration(now, viewTokenLifetime),
+						session.expiresAt,
+					);
+					yield* db
+						.insert(viewTokens)
+						.values({
+							tokenHash,
+							sessionId: session.sessionId,
+							expiresAt: DateTime.toDateUtc(expiresAt),
+						})
+						.pipe(Effect.orDie);
+					return token;
+				});
+
+				const authenticateView = Effect.fn("Auth.authenticateView")(function* (
+					token: Redacted.Redacted,
+				) {
+					if (!Redacted.value(token).startsWith(Token.prefix)) {
+						return yield* new Unauthenticated({ reason: "invalid_token" });
+					}
+					const tokenHash = yield* provideCrypto(Token.hash(token));
+					const view = yield* db.query.viewTokens
+						.findFirst({ where: { tokenHash } })
+						.pipe(Effect.orDie);
+					if (view === undefined) {
+						return yield* new Unauthenticated({ reason: "invalid_token" });
+					}
+					const now = yield* DateTime.now;
+					if (!DateTime.isLessThan(now, DateTime.fromDateUnsafe(view.expiresAt))) {
+						return yield* new Unauthenticated({ reason: "expired" });
+					}
+					const row = yield* db.query.sessions
+						.findFirst({ where: { id: view.sessionId }, with: { user: true } })
+						.pipe(Effect.orDie);
+					if (row === undefined || row.kind !== "agent") {
+						return yield* new Unauthenticated({ reason: "invalid_token" });
+					}
+					if (row.revokedAt !== null) {
+						return yield* new Unauthenticated({ reason: "revoked" });
+					}
+					const expiresAt = DateTime.fromDateUnsafe(row.expiresAt);
+					if (!DateTime.isLessThan(now, expiresAt)) {
+						return yield* new Unauthenticated({ reason: "expired" });
+					}
+					return new AuthSession({
+						sessionId: row.id,
+						kind: row.kind,
+						expiresAt,
+						principal: toPrincipal(row.user),
+					});
+				});
+
 				const revokeSession = Effect.fn("Auth.revokeSession")(function* (
 					sessionId: string,
 				) {
@@ -274,6 +345,8 @@ export class Auth extends Context.Service<
 				return Auth.of({
 					issueSession,
 					authenticate,
+					issueViewToken,
+					authenticateView,
 					revokeSession,
 					revokeUserSessions,
 					login,

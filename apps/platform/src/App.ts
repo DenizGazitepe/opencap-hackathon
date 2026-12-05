@@ -8,6 +8,7 @@ import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpServer from "effect/http/HttpServer";
 import { ApiLive } from "./api/ApiLive.ts";
 import { McpLive } from "./mcp/McpLive.ts";
+import { ViewRoutesLive } from "./view/ViewRoutes.ts";
 
 const CorsLive = HttpRouter.cors({
 	allowedOrigins: ["*"],
@@ -15,8 +16,11 @@ const CorsLive = HttpRouter.cors({
 	allowedHeaders: ["Authorization", "Content-Type"],
 });
 
-/** Every route of the platform: the admin API under `/api` and MCP at `/mcp`. Needs `Db` and `BundleStore`. */
-export const AppLive = Layer.mergeAll(McpLive, ApiLive, CorsLive).pipe(
+/**
+ * Every route of the platform: the admin API under `/api`, MCP at `/mcp` and
+ * the inline view's read routes under `/view`. Needs `Db` and `BundleStore`.
+ */
+export const AppLive = Layer.mergeAll(McpLive, ApiLive, ViewRoutesLive, CorsLive).pipe(
 	Layer.provide(BundleService.layer),
 	Layer.provide(Auth.layer),
 	// HttpApi asks for file and ETag services it uses only for files, which the API never serves.
