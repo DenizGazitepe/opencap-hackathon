@@ -1,0 +1,441 @@
+import { assert, layer } from "@effect/vitest";
+import { AuthSession } from "@opencap/auth";
+import { bundles, Db } from "@opencap/db";
+import { DbTest, LocalD1 } from "@opencap/db/testing";
+import * as ConfigProvider from "effect/ConfigProvider";
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as Schema from "effect/Schema";
+import * as McpClient from "effect/ai/McpClient";
+import * as McpProtocol from "effect/ai/McpProtocol";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientRequest from "effect/http/HttpClientRequest";
+import * as HttpClientResponse from "effect/http/HttpClientResponse";
+import * as HttpEffect from "effect/http/HttpEffect";
+import draftRfpResponse from "../skills/draft-rfp-response/SKILL.md?raw";
+import recommendBidStrategy from "../skills/recommend-bid-strategy/SKILL.md?raw";
+import selectKnowledgeBundles from "../skills/select-knowledge-bundles/SKILL.md?raw";
+import { Bundle, IssuedSession, User } from "../src/api/Api.ts";
+import { makeFetch } from "../src/App.ts";
+
+const origin = "http://platform.test";
+const adminEmail = "admin@opencap.local";
+const adminPassword = "test admin password";
+
+/**
+ * An `HttpClient` that sends every request to the platform's Worker `fetch`
+ * handler, on a fresh local D1. Like a Worker, it builds the router on the
+ * first request.
+ */
+const PlatformClient = Layer.effect(
+	HttpClient.HttpClient,
+	Effect.gen(function* () {
+		const d1 = yield* LocalD1;
+		const { fetch } = yield* makeFetch(Effect.succeed(d1)).pipe(
+			Effect.provideService(
+				ConfigProvider.ConfigProvider,
+				ConfigProvider.fromUnknown({ OPENCAP_ADMIN_PASSWORD: adminPassword }),
+			),
+		);
+		const context = yield* Effect.context();
+		const handler = HttpEffect.toWebHandler(fetch);
+		return HttpClient.make((request, _url, signal) =>
+			HttpClientRequest.toWeb(request, { signal }).pipe(
+				Effect.flatMap((web) => Effect.promise(() => handler(web, context))),
+				Effect.map((response) => HttpClientResponse.fromWeb(request, response)),
+				Effect.orDie,
+			),
+		);
+	}),
+);
+
+const TestLayer = PlatformClient.pipe(Layer.provideMerge(DbTest));
+
+const request = (method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE", path: string) =>
+	HttpClientRequest.make(method)(`${origin}${path}`);
+
+/** Sends a request to the platform, with `token` as its bearer token when given. */
+const send = Effect.fnUntraced(function* (
+	req: HttpClientRequest.HttpClientRequest,
+	token?: string,
+) {
+	const http = yield* HttpClient.HttpClient;
+	return yield* http
+		.execute(token === undefined ? req : HttpClientRequest.bearerToken(req, token))
+		.pipe(Effect.orDie);
+});
+
+const status = (req: HttpClientRequest.HttpClientRequest, token?: string) =>
+	Effect.map(send(req, token), (response) => response.status);
+
+const decode =
+	<S extends Schema.Constraint>(schema: S) =>
+	(response: HttpClientResponse.HttpClientResponse) => {
+		assert.strictEqual(response.status, 200);
+		return HttpClientResponse.schemaBodyJson(schema)(response).pipe(Effect.orDie);
+	};
+
+const decodeIssued = decode(IssuedSession);
+
+const login = Effect.fnUntraced(function* (email = adminEmail, password = adminPassword) {
+	const response = yield* send(
+		request("POST", "/api/auth/login").pipe(
+			HttpClientRequest.bodyJsonUnsafe({ email, password }),
+		),
+	);
+	return (yield* decodeIssued(response)).token;
+});
+
+/** An MCP client for `/mcp` that sends `token` as its bearer token. */
+const mcpClient = Effect.fnUntraced(function* (token: string | undefined) {
+	const http = yield* HttpClient.HttpClient;
+	const context = yield* Layer.build(
+		McpClient.layerHttp({
+			name: "platform-test",
+			version: "0.0.0",
+			protocol: McpProtocol.v2026_07_28,
+			extensions: { skills: true },
+			url: `${origin}/mcp`,
+		}).pipe(
+			Layer.provide(
+				Layer.succeed(
+					HttpClient.HttpClient,
+					token === undefined
+						? http
+						: HttpClient.mapRequest(http, HttpClientRequest.bearerToken(token)),
+				),
+			),
+		),
+	);
+	return Context.get(context, McpClient.McpClient);
+});
+
+const listTools = (token: string) =>
+	Effect.flatMap(mcpClient(token), (client) => client.listTools());
+
+/** A raw JSON-RPC POST to `/mcp`, to read the HTTP status and headers. */
+const mcpPost = (token?: string) =>
+	send(
+		request("POST", "/mcp").pipe(
+			HttpClientRequest.bodyJsonUnsafe({
+				jsonrpc: "2.0",
+				id: 1,
+				method: "tools/list",
+				params: {},
+			}),
+		),
+		token,
+	);
+
+/** Teams, personas and agent sessions, set up through the admin API. */
+const seedExamples = Effect.fnUntraced(function* (adminToken: string) {
+	const put = Effect.fnUntraced(function* (req: HttpClientRequest.HttpClientRequest) {
+		assert.strictEqual(yield* status(req, adminToken), 200);
+	});
+	yield* put(
+		request("PUT", "/api/admin/teams/ferrostahl").pipe(
+			HttpClientRequest.bodyJsonUnsafe({ name: "Ferrostahl account team" }),
+		),
+	);
+	yield* put(
+		request("PUT", "/api/admin/teams/alutech").pipe(
+			HttpClientRequest.bodyJsonUnsafe({ name: "AluTech account team" }),
+		),
+	);
+	yield* put(
+		request("PUT", "/api/admin/users/delphine-achterberg").pipe(
+			HttpClientRequest.bodyJsonUnsafe({
+				name: "Delphine Achterberg",
+				role: "bid-manager",
+				teamId: "ferrostahl",
+			}),
+		),
+	);
+	yield* put(
+		request("PUT", "/api/admin/users/teodoro-landvik").pipe(
+			HttpClientRequest.bodyJsonUnsafe({
+				name: "Teodoro Landvik",
+				role: "bid-manager",
+				teamId: "alutech",
+			}),
+		),
+	);
+	const delphine = yield* send(
+		request("POST", "/api/admin/users/delphine-achterberg/sessions").pipe(
+			HttpClientRequest.bodyJsonUnsafe({}),
+		),
+		adminToken,
+	).pipe(Effect.flatMap(decodeIssued));
+	const teodoro = yield* send(
+		request("POST", "/api/admin/users/teodoro-landvik/sessions").pipe(
+			HttpClientRequest.bodyJsonUnsafe({ lifetimeHours: 2 }),
+		),
+		adminToken,
+	).pipe(Effect.flatMap(decodeIssued));
+	return { delphine, teodoro };
+});
+
+layer(TestLayer, { timeout: 60_000 })("Platform", (it) => {
+	it.effect("MCP rejects requests without a valid agent session token", () =>
+		Effect.gen(function* () {
+			const missing = yield* mcpPost();
+			assert.strictEqual(missing.status, 401);
+			assert.strictEqual(missing.headers["www-authenticate"], 'Bearer realm="opencap"');
+
+			const invalid = yield* mcpPost("ocp_not-a-real-session");
+			assert.strictEqual(invalid.status, 401);
+			assert.strictEqual(
+				invalid.headers["www-authenticate"],
+				'Bearer realm="opencap", error="invalid_token"',
+			);
+
+			const adminToken = yield* login();
+			assert.strictEqual((yield* mcpPost(adminToken)).status, 401);
+
+			yield* Effect.flip(mcpClient(undefined));
+		}).pipe(Effect.scoped),
+	);
+
+	it.effect("MCP tools see the session of the token that called them", () =>
+		Effect.gen(function* () {
+			const sessions = yield* seedExamples(yield* login());
+
+			for (const [issued, userId, teamId] of [
+				[sessions.delphine, "delphine-achterberg", "ferrostahl"],
+				[sessions.teodoro, "teodoro-landvik", "alutech"],
+			] as const) {
+				const client = yield* mcpClient(issued.token);
+				const tools = yield* client.listTools();
+				assert.deepStrictEqual(tools.map((tool) => tool.name).toSorted(), [
+					"hello",
+					"whoami",
+				]);
+				const whoami = tools.find((tool) => tool.name === "whoami");
+				assert.isDefined(whoami);
+				const result = yield* client.callTool({ tool: whoami, arguments: {} });
+				const session = yield* Schema.decodeUnknownEffect(Schema.toCodecJson(AuthSession))(
+					result.structuredContent,
+				);
+				assert.strictEqual(session.sessionId, issued.session.sessionId);
+				assert.strictEqual(session.kind, "agent");
+				assert.strictEqual(session.principal.userId, userId);
+				assert.strictEqual(session.principal.teamId, teamId);
+			}
+		}).pipe(Effect.scoped),
+	);
+
+	it.effect("revoking an agent session locks its token out of MCP", () =>
+		Effect.gen(function* () {
+			const adminToken = yield* login();
+			const sessions = yield* seedExamples(adminToken);
+			yield* listTools(sessions.delphine.token);
+
+			assert.strictEqual(
+				yield* status(
+					request("DELETE", `/api/admin/sessions/${sessions.delphine.session.sessionId}`),
+					adminToken,
+				),
+				204,
+			);
+			assert.strictEqual((yield* mcpPost(sessions.delphine.token)).status, 401);
+			yield* Effect.flip(listTools(sessions.delphine.token));
+			yield* listTools(sessions.teodoro.token);
+		}).pipe(Effect.scoped),
+	);
+
+	it.effect("serves the portable proposal skill files and their manifests over MCP", () =>
+		Effect.gen(function* () {
+			const adminToken = yield* login();
+			const sessions = yield* seedExamples(adminToken);
+			const sourceByName = new Map([
+				["draft-rfp-response", draftRfpResponse],
+				["recommend-bid-strategy", recommendBidStrategy],
+				["select-knowledge-bundles", selectKnowledgeBundles],
+			]);
+			const client = yield* mcpClient(sessions.delphine.token);
+			const skills = yield* client.listSkills();
+			assert.sameMembers(
+				skills.map((skill) => skill.frontmatter.name),
+				Array.from(sourceByName.keys()),
+			);
+
+			for (const listed of skills) {
+				const skill = yield* client.getSkill({ uri: listed.uri });
+				assert.deepStrictEqual(skill, listed);
+				assert.isArray(skill.resources);
+				const result = yield* client.readSkillResource({ skill, uri: skill.uri });
+				const source = sourceByName.get(skill.frontmatter.name);
+				const content = result.contents[0];
+				assert.strictEqual(content && "text" in content ? content.text : undefined, source);
+			}
+		}).pipe(Effect.scoped),
+	);
+
+	it.effect("admin sign-in accepts only the admin's password and ends on logout", () =>
+		Effect.gen(function* () {
+			assert.strictEqual(
+				yield* status(
+					request("POST", "/api/auth/login").pipe(
+						HttpClientRequest.bodyJsonUnsafe({ email: adminEmail, password: "guess" }),
+					),
+				),
+				401,
+			);
+
+			const token = yield* login();
+			const me = yield* send(request("GET", "/api/auth/me"), token).pipe(
+				Effect.flatMap(decode(AuthSession)),
+			);
+			assert.strictEqual(me.kind, "admin");
+			assert.isTrue(me.principal.isAdmin);
+
+			assert.strictEqual(yield* status(request("POST", "/api/auth/logout"), token), 204);
+			assert.strictEqual(yield* status(request("GET", "/api/auth/me"), token), 401);
+		}),
+	);
+
+	it.effect("demoting an admin ends their admin sessions for good", () =>
+		Effect.gen(function* () {
+			const token = yield* login();
+			const putSecond = (isAdmin: boolean) =>
+				status(
+					request("PUT", "/api/admin/users/second-admin").pipe(
+						HttpClientRequest.bodyJsonUnsafe({
+							name: "Second admin",
+							email: "second@opencap.local",
+							isAdmin,
+							password: "second password",
+						}),
+					),
+					token,
+				);
+			assert.strictEqual(yield* putSecond(true), 200);
+			const second = yield* login("second@opencap.local", "second password");
+			assert.strictEqual(yield* status(request("GET", "/api/auth/me"), second), 200);
+
+			assert.strictEqual(yield* putSecond(false), 200);
+			assert.strictEqual(yield* status(request("GET", "/api/auth/me"), second), 401);
+			assert.strictEqual(
+				yield* status(
+					request("PUT", "/api/admin/users/second-admin").pipe(
+						HttpClientRequest.bodyJsonUnsafe({ name: "Second admin", isAdmin: true }),
+					),
+					token,
+				),
+				200,
+			);
+			// Promoting them again does not bring the old session back.
+			assert.strictEqual(yield* status(request("GET", "/api/auth/me"), second), 401);
+		}),
+	);
+
+	it.effect("the admin API refuses missing and agent tokens", () =>
+		Effect.gen(function* () {
+			const adminToken = yield* login();
+			const sessions = yield* seedExamples(adminToken);
+			const teams = request("GET", "/api/admin/teams");
+			assert.strictEqual(yield* status(teams), 401);
+			assert.strictEqual(yield* status(teams, sessions.delphine.token), 401);
+			assert.strictEqual(yield* status(teams, adminToken), 200);
+		}),
+	);
+
+	it.effect("admins manage teams, users and bundle ownership", () =>
+		Effect.gen(function* () {
+			const db = yield* Db;
+			const token = yield* login();
+			yield* seedExamples(token);
+
+			const usersResponse = yield* send(request("GET", "/api/admin/users"), token);
+			assert.notInclude(yield* Effect.orDie(usersResponse.text), "pbkdf2");
+			const users = yield* decode(Schema.Array(User))(usersResponse);
+			assert.deepStrictEqual(
+				users.find((user) => user.id === "delphine-achterberg"),
+				new User({
+					id: "delphine-achterberg",
+					name: "Delphine Achterberg",
+					role: "bid-manager",
+					teamId: "ferrostahl",
+					email: null,
+					isAdmin: false,
+					hasPassword: false,
+				}),
+			);
+
+			assert.strictEqual(
+				yield* status(
+					request("PUT", "/api/admin/users/someone").pipe(
+						HttpClientRequest.bodyJsonUnsafe({
+							name: "Someone",
+							teamId: "no-such-team",
+						}),
+					),
+					token,
+				),
+				404,
+			);
+			assert.strictEqual(
+				yield* status(
+					request("PUT", "/api/admin/users/someone").pipe(
+						HttpClientRequest.bodyJsonUnsafe({ name: "Someone", email: adminEmail }),
+					),
+					token,
+				),
+				409,
+			);
+
+			yield* db.insert(bundles).values({
+				id: "account/ferrostahl",
+				group: "account",
+				title: "Ferrostahl",
+				description: "What 3C knows about Ferrostahl",
+			});
+			const owned = yield* send(
+				request("PATCH", "/api/admin/bundles/account/ferrostahl").pipe(
+					HttpClientRequest.bodyJsonUnsafe({ ownerTeam: "ferrostahl" }),
+				),
+				token,
+			).pipe(Effect.flatMap(decode(Bundle)));
+			assert.strictEqual(owned.ownerTeam, "ferrostahl");
+			const listed = yield* send(request("GET", "/api/admin/bundles"), token).pipe(
+				Effect.flatMap(decode(Schema.Array(Bundle))),
+			);
+			assert.deepStrictEqual(
+				listed.map((bundle) => bundle.id),
+				["account/ferrostahl"],
+			);
+			const deleteTeam = request("DELETE", "/api/admin/teams/ferrostahl");
+			assert.strictEqual(yield* status(deleteTeam, token), 409);
+			const deleteBundle = request("DELETE", "/api/admin/bundles/account/ferrostahl");
+			assert.strictEqual(yield* status(deleteBundle, token), 204);
+			assert.strictEqual(yield* status(deleteBundle, token), 404);
+			assert.strictEqual(yield* status(deleteTeam, token), 204);
+			assert.strictEqual(
+				yield* status(request("DELETE", "/api/admin/teams/alutech"), token),
+				204,
+			);
+		}),
+	);
+});
+
+layer(TestLayer, { timeout: 60_000 })("Platform Worker", (it) => {
+	it.effect("the first request leaves nothing of itself in the router", () =>
+		Effect.gen(function* () {
+			// The router is built while handling this request.
+			assert.strictEqual((yield* mcpPost()).status, 401);
+
+			assert.strictEqual(
+				yield* status(
+					request("POST", "/api/auth/login").pipe(
+						HttpClientRequest.bodyJsonUnsafe({ email: adminEmail, password: "guess" }),
+					),
+				),
+				401,
+			);
+			const token = yield* login();
+			assert.strictEqual(yield* status(request("GET", "/api/auth/me"), token), 200);
+			assert.strictEqual(yield* status(request("GET", "/api/auth/me")), 401);
+		}),
+	);
+});

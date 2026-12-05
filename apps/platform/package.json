@@ -6,16 +6,22 @@
 		".": "./src/Platform.ts"
 	},
 	"scripts": {
+		"seed:examples": "bun --env-file=../../.env scripts/seed-examples.ts",
 		"test": "vitest run"
 	},
 	"dependencies": {
 		"@alchemy.run/cloudflare": "catalog:",
+		"@opencap/auth": "workspace:*",
+		"@opencap/db": "workspace:*",
 		"alchemy": "catalog:",
+		"drizzle-orm": "catalog:",
 		"effect": "catalog:"
 	},
 	"devDependencies": {
 		"@cloudflare/workers-types": "catalog:",
+		"@effect/platform-bun": "catalog:",
 		"@effect/vitest": "catalog:",
+		"@types/bun": "catalog:",
 		"vitest": "catalog:"
 	}
 }

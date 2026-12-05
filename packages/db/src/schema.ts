@@ -28,6 +28,10 @@ export type AccessAction = (typeof accessActions)[number];
 export const accessDecisions = ["allowed", "denied"] as const;
 export type AccessDecision = (typeof accessDecisions)[number];
 
+/** `agent`: an MCP client acting for a user. `admin`: a signed-in platform admin. */
+export const sessionKinds = ["agent", "admin"] as const;
+export type SessionKind = (typeof sessionKinds)[number];
+
 const nowMs = sql`(cast(unixepoch('subsec') * 1000 as integer))`;
 
 const timestamp = (name: string) => integer(name, { mode: "timestamp_ms" });
@@ -152,7 +156,11 @@ export const teams = sqliteTable(
 	() => [idNotNull("teams")],
 );
 
-/** A person who uses the platform (a persona in the demo). */
+/**
+ * A person who uses the platform (a persona in the demo). `isAdmin` lets the
+ * user manage bundles, teams and users; admins sign in with `email` and the
+ * password whose PHC hash is `passwordHash`.
+ */
 export const users = sqliteTable(
 	"users",
 	{
@@ -160,9 +168,16 @@ export const users = sqliteTable(
 		name: text("name").notNull(),
 		role: text("role"),
 		teamId: text("team_id").references(() => teams.id, { onDelete: "set null" }),
+		email: text("email"),
+		passwordHash: text("password_hash"),
+		isAdmin: integer("is_admin", { mode: "boolean" }).notNull().default(false),
 		createdAt: createdAt(),
 	},
-	(table) => [idNotNull("users"), index("users_team_idx").on(table.teamId)],
+	(table) => [
+		idNotNull("users"),
+		index("users_team_idx").on(table.teamId),
+		uniqueIndex("users_email_idx").on(table.email),
+	],
 );
 
 /**
@@ -199,7 +214,12 @@ export const accessRules = sqliteTable(
 	],
 );
 
-/** An agent session of one user. */
+/**
+ * A signed-in session of one user: an agent session for MCP clients or an
+ * admin session. The client holds a random bearer token; only its SHA-256 hex
+ * digest is stored, so a database leak reveals no usable tokens. A session
+ * authenticates until `expiresAt` unless `revokedAt` is set.
+ */
 export const sessions = sqliteTable(
 	"sessions",
 	{
@@ -207,10 +227,19 @@ export const sessions = sqliteTable(
 		userId: text("user_id")
 			.notNull()
 			.references(() => users.id, { onDelete: "cascade" }),
+		kind: text("kind", { enum: sessionKinds }).notNull().default("agent"),
+		tokenHash: text("token_hash").notNull(),
+		expiresAt: timestamp("expires_at").notNull(),
+		revokedAt: timestamp("revoked_at"),
 		createdAt: createdAt(),
 		lastActiveAt: timestamp("last_active_at").notNull().default(nowMs),
 	},
-	(table) => [idNotNull("sessions"), index("sessions_user_idx").on(table.userId)],
+	(table) => [
+		idNotNull("sessions"),
+		index("sessions_user_idx").on(table.userId),
+		uniqueIndex("sessions_token_hash_idx").on(table.tokenHash),
+		check("sessions_kind_check", inList("kind", sessionKinds)),
+	],
 );
 
 /** The bundles a session has selected. Agent tools only read these. */

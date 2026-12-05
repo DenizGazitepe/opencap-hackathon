@@ -27,10 +27,12 @@
 					"effect/ai",
 					"effect/http",
 					"effect/http-api",
+					"effect/crypto",
 					"effect/FileSystem",
 					"effect/Path",
 					"@effect/sql-d1",
 					"@effect/platform-node",
+					"@effect/platform-bun",
 					"@effect/vitest"
 				]
 			}

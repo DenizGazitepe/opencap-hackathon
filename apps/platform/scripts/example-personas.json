@@ -1,0 +1,28 @@
+{
+	"teams": [
+		{ "id": "ferrostahl", "name": "Ferrostahl account team" },
+		{ "id": "alutech", "name": "AluTech account team" },
+		{ "id": "sap-portfolio", "name": "SAP portfolio team" }
+	],
+	"users": [
+		{
+			"id": "delphine-achterberg",
+			"name": "Delphine Achterberg",
+			"role": "bid-manager",
+			"teamId": "ferrostahl"
+		},
+		{
+			"id": "teodoro-landvik",
+			"name": "Teodoro Landvik",
+			"role": "bid-manager",
+			"teamId": "alutech"
+		},
+		{
+			"id": "claudia-mertens",
+			"name": "Claudia Mertens",
+			"role": "portfolio-lead",
+			"teamId": "sap-portfolio"
+		},
+		{ "id": "new-employee", "name": "New Employee", "role": null, "teamId": null }
+	]
+}

@@ -1,12 +1,16 @@
 import * as Layer from "effect/Layer";
 import * as McpProtocol from "effect/ai/McpProtocol";
 import * as McpServer from "effect/ai/McpServer";
+import { McpAuth } from "../auth/McpAuth.ts";
 import { HelloHandlers, HelloToolkit } from "./Hello.ts";
 import { ProposalSkills } from "./ProposalSkills.ts";
+import { WhoAmIHandlers, WhoAmIToolkit } from "./WhoAmI.ts";
 
 /**
  * The MCP endpoint at `/mcp`. Workers give no long-lived process, so each POST
  * runs its own server, which needs the sessionless 2026-07-28 protocol.
+ * `McpAuth` admits only requests with a live agent session token and gives
+ * the tools that session as `CurrentSession`.
  */
 export const McpLive = McpServer.layerHttpRequestScoped({
 	name: "opencap-platform",
@@ -15,6 +19,7 @@ export const McpLive = McpServer.layerHttpRequestScoped({
 	protocols: [McpProtocol.v2026_07_28],
 	registrations: Layer.mergeAll(
 		McpServer.toolkit(HelloToolkit).pipe(Layer.provide(HelloHandlers)),
+		McpServer.toolkit(WhoAmIToolkit).pipe(Layer.provide(WhoAmIHandlers)),
 		ProposalSkills,
 	),
-});
+}).pipe(Layer.provide(McpAuth.layer));
