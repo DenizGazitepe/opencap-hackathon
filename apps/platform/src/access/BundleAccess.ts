@@ -349,7 +349,13 @@ export class BundleAccess extends Context.Service<
 
 				getBundle: Effect.fn("BundleAccess.getBundle")(function* (bundleId: string) {
 					const access = yield* currentAccess;
-					return yield* requireBundle(access, bundleId, "list_bundles", false);
+					const row = yield* requireBundle(access, bundleId, "list_bundles", false);
+					yield* record(access, {
+						action: "list_bundles",
+						bundleId,
+						decision: allowedBy("Read the bundle's description."),
+					});
+					return row;
 				}),
 
 				selectBundles: Effect.fn("BundleAccess.selectBundles")(function* (

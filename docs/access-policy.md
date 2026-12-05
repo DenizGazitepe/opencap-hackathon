@@ -30,7 +30,7 @@ Who may see and change which sensitivity level of which knowledge bundle. The po
 - **Reserved files need every level.** `index.md` and `log.md` have no sensitivity but list the titles and descriptions of every concept, including confidential ones. They are served only to readers of every level of that bundle. Everyone else gets the file list, filtered to what they may read.
 - **Unlabelled content is confidential.** A concept without a valid `sensitivity` is treated as `confidential`, so a missing label fails closed.
 - **Writing needs every level.** A subject may change a bundle only if it may write all of its levels. Writers therefore cannot overwrite files they cannot see, and a write cannot reveal that a hidden file exists.
-- **Agents publish nothing.** Every concept an agent writes must be `confidential`, so no rewrite, copy, or delete-and-recreate (accidental or injected) can move content to a level another team may read. Lowering a concept's sensitivity is an admin action in the console.
+- **Agents publish nothing.** Every concept an agent writes must be `confidential`, so no rewrite, copy, or delete-and-recreate within a bundle (accidental or injected) can move content to a level another team may read. Copies across bundles stay safe while write access goes only to a bundle's owner team, as in the rules above. Lowering a concept's sensitivity is an admin action in the console.
 
 ## How it is enforced
 

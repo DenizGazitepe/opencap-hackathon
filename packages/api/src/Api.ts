@@ -223,7 +223,8 @@ export class AdminGroup extends HttpApiGroup.make("admin")
 				subjectKind: SubjectKind,
 				// Null exactly when the subject is everyone.
 				subjectId: Schema.NullOr(Id),
-				bundlePattern: Id,
+				// `*`, a prefix such as `portfolio/*`, or an exact id such as `portfolio/cloud`.
+				bundlePattern: Id.check(Schema.isPattern(/^(?:\*|[^*]+\/\*|[^*]+)$/)),
 				sensitivity: Schema.NullOr(Sensitivity),
 				effect: RuleEffect,
 				permission: Schema.optional(RulePermission),

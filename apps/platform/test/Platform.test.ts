@@ -797,10 +797,11 @@ layer(TestLayer, { timeout: 60_000 })("Platform access", (it) => {
 			const listedOverHttp = yield* send(
 				request("GET", "/api/bundles/account/ferrostahl/files"),
 				teodoro.token,
+			).pipe(Effect.flatMap(decode(Schema.Array(BundleFileSummary))));
+			assert.deepStrictEqual(
+				listedOverHttp.map((file) => file.path),
+				["profile/company-profile.md"],
 			);
-			const listedText = yield* Effect.orDie(listedOverHttp.text);
-			assert.notInclude(listedText, "risks");
-			assert.notInclude(listedText, "sap-landscape");
 
 			// No write path either, over MCP or HTTP.
 			const write = toolError(
@@ -995,6 +996,22 @@ layer(TestLayer, { timeout: 60_000 })("Platform access", (it) => {
 							sensitivity: null,
 							effect: "allow",
 							reason: "Invalid",
+						}),
+					),
+					adminToken,
+				),
+				400,
+			);
+			assert.strictEqual(
+				yield* status(
+					request("POST", "/api/admin/access-rules").pipe(
+						HttpClientRequest.bodyJsonUnsafe({
+							subjectKind: "everyone",
+							subjectId: null,
+							bundlePattern: "portfolio*",
+							sensitivity: null,
+							effect: "deny",
+							reason: "Not a valid pattern",
 						}),
 					),
 					adminToken,
