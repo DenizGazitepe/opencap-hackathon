@@ -171,7 +171,7 @@ class: oc oc-dark
 ```
 
 <div class="oc-kicker oc-rise">Wie wir es gebaut haben</div>
-<div class="oc-title oc-rise" style="--i: 1">Architektur und ehrliche Bilanz</div>
+<div class="oc-title oc-rise" style="--i: 1">Architektur</div>
 <div class="oc-flow">
 <div class="oc-node oc-rise" style="--i: 2"><lucide-user class="oc-icon" /><div class="oc-node-title">Vertriebler</div><div class="oc-node-text">schreibt einen Satz und gibt das RfP</div></div>
 <div class="oc-flow-arrow oc-pop" style="--i: 3"><lucide-arrow-right class="oc-icon" /></div>
@@ -185,14 +185,6 @@ class: oc oc-dark
 <div class="oc-node oc-rise" style="--i: 10"><lucide-server class="oc-icon" />Portfolio</div>
 </div>
 </div>
-<div class="oc-weaknesses oc-rise" style="--i: 11">
-<div class="oc-block-title">Drei größte Schwächen</div>
-<div class="oc-weak-list">
-<div>Noch kein echtes Login, SSO fehlt.</div>
-<div>Nur so gut wie die gepflegten Bundles.</div>
-<div>Kosten und Pricing sind noch offen.</div>
-</div>
-</div>
 <div class="oc-stack oc-rise" style="--i: 13">
 <simple-icons-typescript class="oc-stack-logo" role="img" aria-label="TypeScript" />
 <simple-icons-effect class="oc-stack-logo" role="img" aria-label="Effect-TS" />
@@ -204,7 +196,29 @@ class: oc oc-dark
 </div>
 
 <!--
-So haben wir es gebaut, mit TypeScript und Effect-TS in einem Bun-Monorepo, Infrastruktur als Code mit Alchemy auf Cloudflare. Der Vertriebler schreibt einen Satz und gibt das RfP. Über MCP holt sich der Agent das Wissen. Die Policy ist der Ausweis: Sie wird beim Login gesetzt, prüft jeden Aufruf, und weder Nutzer noch Agent können sie ändern. Dahinter liegt pro Kunde ein eigener Server, dazu einer für das Portfolio, und jeder Zugriff wird protokolliert. Unsere drei Schwächen: Es gibt noch kein echtes Login, die Qualität hängt an gepflegten Bundles, und Kosten und Pricing sind noch offen.
+So haben wir es gebaut, mit TypeScript und Effect-TS in einem Bun-Monorepo, Infrastruktur als Code mit Alchemy auf Cloudflare. Der Vertriebler schreibt einen Satz und gibt das RfP. Über MCP holt sich der Agent das Wissen. Die Policy ist der Ausweis: Sie wird beim Login gesetzt, prüft jeden Aufruf, und weder Nutzer noch Agent können sie ändern. Dahinter liegt pro Kunde ein eigener Server, dazu einer für das Portfolio, und jeder Zugriff wird protokolliert.
+-->
+
+---
+
+```yaml
+class: oc oc-dark
+```
+
+<div class="oc-kicker oc-rise oc-live"><span class="oc-live-dot"></span>Live-Demo</div>
+<div class="oc-abs oc-hero oc-rise" style="--i: 1; top: 118px; right: 64px; left: 64px; font-size: 64px; text-align: center">Jetzt zeigen wir’s.</div>
+<div class="oc-bubble oc-rise" style="--i: 2"><span class="oc-type">„Angebot für Ferrostahl, hier ist das RfP.“</span></div>
+<div class="oc-watch">
+<div class="oc-watch-card oc-rise" style="--i: 8"><lucide-bot class="oc-icon" /><div class="oc-watch-title">Der Agent wählt selbst</div><div class="oc-watch-text">„Ich nutze: Ferrostahl, SAP, Operations, Commercial Models. Passt das?“</div></div>
+<div class="oc-watch-card oc-rise" style="--i: 9"><lucide-file-text class="oc-icon" /><div class="oc-watch-title">A, B und C entstehen</div><div class="oc-watch-text">Angebot, interne Notiz, Quellen</div></div>
+<div class="oc-watch-card oc-rise" style="--i: 10"><lucide-lock class="oc-icon" /><div class="oc-watch-title">Gegenprobe</div><div class="oc-watch-text">Teodoro von AluTech fragt dasselbe und bekommt „gesperrt“.</div></div>
+</div>
+<div class="oc-footer oc-rise" style="--i: 11">
+<span class="oc-display" style="margin-left: auto; color: var(--oc-sky)">no cap, alles live</span>
+</div>
+
+<!--
+Genug Folien, jetzt zeigen wir es live. Wir tippen genau einen Satz: Angebot für Ferrostahl, hier ist das RfP. Achtet auf drei Dinge: Erstens wählt der Agent das Wissen selbst und fragt nur, ob es passt. Zweitens entstehen A, B und C: das Angebot, die interne Notiz und die Quellen. Drittens die Gegenprobe: Teodoro von AluTech stellt dieselbe Frage und bekommt „gesperrt“. No cap, alles live.
 -->
 
 ---

@@ -530,11 +530,11 @@
 
 .oc-flow {
 	position: absolute;
-	top: 160px;
+	top: 178px;
 	left: 64px;
 	display: flex;
 	width: 832px;
-	height: 184px;
+	height: 230px;
 	align-items: stretch;
 }
 
@@ -556,14 +556,14 @@
 }
 
 .oc-node-title {
-	margin: 12px 0 6px;
-	font: 700 20px/1.2 var(--oc-display);
+	margin: 16px 0 8px;
+	font: 700 22px/1.2 var(--oc-display);
 }
 
 .oc-node-text {
 	color: var(--oc-mist);
-	font-size: 14px;
-	line-height: 20px;
+	font-size: 15px;
+	line-height: 21px;
 }
 
 .oc-flow-arrow {
@@ -584,7 +584,7 @@
 	gap: 10px;
 	align-items: center;
 	padding: 0 16px;
-	font: 700 16px/1 var(--oc-display);
+	font: 700 17px/1 var(--oc-display);
 }
 
 .oc-mcps .oc-icon {
@@ -596,41 +596,78 @@
 	font: 700 16px/21px var(--oc-display);
 }
 
-.oc-weaknesses {
-	position: absolute;
-	top: 372px;
-	right: 64px;
-	left: 64px;
+/* ---------- Live demo ---------- */
+
+.oc-live {
+	display: flex;
+	gap: 8px;
+	align-items: center;
 }
 
-.oc-weak-list {
+.oc-live-dot {
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: #ff5a5f;
+	animation: oc-blink 1.4s ease-in-out infinite;
+}
+
+@keyframes oc-blink {
+	50% {
+		opacity: 0.25;
+	}
+}
+
+.oc-bubble {
+	position: absolute;
+	top: 222px;
+	left: 50%;
+	padding: 16px 26px;
+	border-radius: 18px 18px 18px 4px;
+	background: var(--oc-cream);
+	color: var(--oc-navy);
+	font: 700 22px/1 var(--oc-display);
+	translate: -50% 0;
+	white-space: nowrap;
+}
+
+.oc-watch {
+	position: absolute;
+	top: 322px;
+	right: 64px;
+	left: 64px;
 	display: grid;
-	margin-top: 10px;
-	counter-reset: weak;
 	gap: 16px;
 	grid-template-columns: repeat(3, 1fr);
 }
 
-.oc-weak-list > div {
-	padding-top: 10px;
-	border-top: 1px solid var(--oc-slate-line);
-	color: var(--oc-mist);
-	counter-increment: weak;
-	font-size: 14px;
-	line-height: 20px;
+.oc-watch-card {
+	padding: 16px 18px;
+	border: 1px solid var(--oc-slate-line);
+	border-radius: 12px;
+	background: var(--oc-slate);
 }
 
-.oc-weak-list > div::before {
-	margin-right: 6px;
+.oc-watch-card .oc-icon {
+	width: 24px;
+	height: 24px;
 	color: var(--oc-sky);
-	content: counter(weak);
-	font-family: var(--oc-display);
-	font-weight: 700;
+}
+
+.oc-watch-title {
+	margin: 10px 0 4px;
+	font: 700 16px/1.2 var(--oc-display);
+}
+
+.oc-watch-text {
+	color: var(--oc-mist);
+	font-size: 13px;
+	line-height: 18px;
 }
 
 .oc-stack {
 	position: absolute;
-	top: 482px;
+	top: 456px;
 	left: 64px;
 	display: flex;
 	gap: 30px;
@@ -770,7 +807,8 @@
 	.slidev-page-active .oc-pop,
 	.slidev-page-active .oc-wipe,
 	.slidev-page-active .oc-type,
-	.slidev-page-active .oc-before::after {
+	.slidev-page-active .oc-before::after,
+	.oc-live-dot {
 		animation: none;
 	}
 
