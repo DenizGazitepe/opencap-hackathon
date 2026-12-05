@@ -1,13 +1,13 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
-import { createQueryClient } from "@/shared/api/query-client";
+import { createRouterContext } from "./router-context";
 import { routeTree } from "./routeTree.gen";
 
 export function createAppRouter() {
-	const queryClient = createQueryClient();
+	const context = createRouterContext();
 	return createRouter({
 		routeTree,
-		context: { queryClient },
+		context,
 		// Let TanStack Query own freshness; the router only coordinates loading.
 		defaultPreloadStaleTime: 0,
 		defaultPreload: "intent",
@@ -15,7 +15,7 @@ export function createAppRouter() {
 		defaultPendingMinMs: 300,
 		scrollRestoration: true,
 		Wrap: ({ children }) => (
-			<QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+			<QueryClientProvider client={context.queryClient}>{children}</QueryClientProvider>
 		),
 	});
 }

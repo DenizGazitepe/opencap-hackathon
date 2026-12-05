@@ -22,11 +22,12 @@ import { Switch } from "@/components/ui/switch";
 import { AccessRulesList } from "@/features/access/access-rules-list";
 import { patternCovers } from "@/features/access/model";
 import { accessRulesQuery } from "@/features/access/queries";
+import { BundleFilesPanel } from "@/features/bundles/bundle-files-panel";
 import { BundleFormSheet } from "@/features/bundles/bundle-form-sheet";
 import { BundleStatusBadge } from "@/features/bundles/bundle-status";
 import { bundleQuery, useSetBundleEnabled, useSyncBundle } from "@/features/bundles/queries";
 import { useTeamName } from "@/features/teams/queries";
-import { isNotFound } from "@/shared/api";
+import { api, isNotFound } from "@/shared/api";
 import {
 	formatBytes,
 	formatDate,
@@ -98,15 +99,17 @@ function BundlePage() {
 				description={bundle.description}
 				actions={
 					<>
-						<Button
-							onClick={startSync}
-							disabled={syncing || bundle.status === "disabled"}
-						>
-							<RefreshCwIcon
-								className={syncing ? "motion-safe:animate-spin" : undefined}
-							/>
-							{syncing ? "Syncing" : "Sync now"}
-						</Button>
+						{api.mode === "mock" ? (
+							<Button
+								onClick={startSync}
+								disabled={syncing || bundle.status === "disabled"}
+							>
+								<RefreshCwIcon
+									className={syncing ? "motion-safe:animate-spin" : undefined}
+								/>
+								{syncing ? "Syncing" : "Sync now"}
+							</Button>
+						) : null}
 						<Button variant="primary" onClick={() => setEditOpen(true)}>
 							<PencilIcon />
 							Edit
@@ -205,23 +208,25 @@ function BundlePage() {
 				<div className="flex flex-col gap-4">
 					<Panel>
 						<PanelHeader icon={PlugIcon} title="MCP" />
-						<label
-							htmlFor="mcp-exposure"
-							className="flex items-center justify-between gap-3 border-b border-rule px-(--pad-x) py-2.5"
-						>
-							<span className="flex flex-col">
-								<span className="text-base text-ink">Expose to agents</span>
-								<span className="text-2xs text-ink-3">
-									Selectable in agent sessions
+						{api.mode === "mock" ? (
+							<label
+								htmlFor="mcp-exposure"
+								className="flex items-center justify-between gap-3 border-b border-rule px-(--pad-x) py-2.5"
+							>
+								<span className="flex flex-col">
+									<span className="text-base text-ink">Expose to agents</span>
+									<span className="text-2xs text-ink-3">
+										Selectable in agent sessions
+									</span>
 								</span>
-							</span>
-							<Switch
-								id="mcp-exposure"
-								checked={bundle.mcp.enabled}
-								disabled={setEnabled.isPending}
-								onCheckedChange={toggleExposure}
-							/>
-						</label>
+								<Switch
+									id="mcp-exposure"
+									checked={bundle.mcp.enabled}
+									disabled={setEnabled.isPending}
+									onCheckedChange={toggleExposure}
+								/>
+							</label>
+						) : null}
 						<KeyValueList>
 							<KeyValue label="Endpoint">
 								<span className="text-ink-2">/mcp</span>
@@ -263,6 +268,7 @@ function BundlePage() {
 					</Panel>
 				</div>
 			</div>
+			<BundleFilesPanel bundleId={bundle.id} />
 			<BundleFormSheet open={editOpen} onOpenChange={setEditOpen} bundle={bundle} />
 		</>
 	);

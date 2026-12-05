@@ -102,6 +102,10 @@ function BundleForm({
 	const [input, setInput] = useState(() => toInput(bundle));
 	const [submitted, setSubmitted] = useState(false);
 	const teams = useQuery(teamsQuery());
+	const ownerItems = [
+		{ value: NO_TEAM, label: "No owner" },
+		...(teams.data ?? []).map((team) => ({ value: team.id, label: team.name })),
+	];
 	const register = useRegisterBundle();
 	const update = useUpdateBundle();
 	const pending = register.isPending || update.isPending;
@@ -186,6 +190,7 @@ function BundleForm({
 				<div className="grid grid-cols-2 gap-3">
 					<FormField id="bundle-owner" label="Owner team">
 						<Select
+							items={ownerItems}
 							value={input.ownerTeam ?? NO_TEAM}
 							onValueChange={(value) =>
 								set("ownerTeam", value === NO_TEAM ? null : value)
@@ -195,10 +200,9 @@ function BundleForm({
 								<SelectValue />
 							</SelectTrigger>
 							<SelectContent>
-								<SelectItem value={NO_TEAM}>No owner</SelectItem>
-								{(teams.data ?? []).map((team) => (
-									<SelectItem key={team.id} value={team.id}>
-										{team.name}
+								{ownerItems.map((item) => (
+									<SelectItem key={item.value} value={item.value}>
+										{item.label}
 									</SelectItem>
 								))}
 							</SelectContent>

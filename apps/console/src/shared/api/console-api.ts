@@ -1,17 +1,12 @@
 import type { AccessRule } from "@/features/access/model";
-import type { Bundle, BundleInput } from "@/features/bundles/model";
+import type { Bundle, BundleFile, BundleFileSummary, BundleInput } from "@/features/bundles/model";
 import type { Team } from "@/features/teams/model";
 import type { User, UserInput } from "@/features/users/model";
 
 /**
  * The console's typed API contract. Every screen talks to the backend only
- * through this interface, so swapping the mock adapter for an HTTP adapter is
- * a one-line change in `./index.ts`.
- *
- * The platform has no HTTP management API yet (only the D1 schema in
- * `@opencap/db` and a hello-world MCP endpoint). Row shapes come from that
- * schema; methods and PROVISIONAL fields are proposals to align with the
- * backend team, not existing endpoints.
+ * through this interface, so swapping the mock adapter for the `@opencap/api`
+ * HTTP adapter is controlled in `./index.ts`.
  */
 export type ConsoleApi = {
 	readonly mode: "mock" | "http";
@@ -30,6 +25,16 @@ export type ConsoleApi = {
 	updateBundle: (id: string, input: BundleInput) => Promise<Bundle>;
 	setBundleEnabled: (id: string, enabled: boolean) => Promise<Bundle>;
 	syncBundle: (id: string) => Promise<Bundle>;
+
+	listBundleFiles: (bundleId: string) => Promise<ReadonlyArray<BundleFileSummary>>;
+	getBundleFile: (bundleId: string, path: string) => Promise<BundleFile>;
+	putBundleFile: (
+		bundleId: string,
+		path: string,
+		content: string,
+		options?: { createOnly?: boolean },
+	) => Promise<BundleFile>;
+	deleteBundleFile: (bundleId: string, path: string) => Promise<void>;
 
 	listAccessRules: () => Promise<ReadonlyArray<AccessRule>>;
 };

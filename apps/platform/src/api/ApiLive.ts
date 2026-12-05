@@ -1,16 +1,25 @@
-import { Auth, CurrentSession, type IssuedSession as IssuedSessionWithSecret } from "@opencap/auth";
 import {
-	accessLog,
-	accessRules,
-	bundles,
-	conceptAliases,
-	conceptLinks,
-	concepts,
-	Db,
-	teams,
-	users,
-} from "@opencap/db";
-import { asc, desc, eq, sql } from "drizzle-orm";
+	AccessLogEntry,
+	AccessRule,
+	AdminAuthorization,
+	Bundle,
+	BundleFile,
+	BundleFileSummary,
+	IssuedSession,
+	PlatformApi,
+	SessionAuthorization,
+	Team,
+	User,
+} from "@opencap/api";
+import { Auth, CurrentSession, type IssuedSession as IssuedSessionWithSecret } from "@opencap/auth";
+import { accessLog, accessRules, Db, teams, users } from "@opencap/db";
+import {
+	type BundleFileContent,
+	type BundleFileEntry,
+	type BundleRow,
+	BundleService,
+} from "@opencap/storage";
+import { asc, desc, eq } from "drizzle-orm";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
@@ -21,16 +30,6 @@ import * as Redacted from "effect/Redacted";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 import * as HttpApiError from "effect/http-api/HttpApiError";
 import { AdminBootstrap } from "../auth/AdminBootstrap.ts";
-import {
-	AccessLogEntry,
-	AccessRule,
-	AdminAuthorization,
-	Bundle,
-	IssuedSession,
-	PlatformApi,
-	Team,
-	User,
-} from "./Api.ts";
 
 const toTeam = (row: typeof teams.$inferSelect) =>
 	new Team({ id: row.id, name: row.name, description: row.description });
@@ -46,16 +45,35 @@ const toUser = (row: typeof users.$inferSelect) =>
 		hasPassword: row.passwordHash !== null,
 	});
 
-const toBundle = (row: typeof bundles.$inferSelect) =>
+const toBundle = (row: BundleRow) =>
 	new Bundle({
 		id: row.id,
 		group: row.group,
 		title: row.title,
 		description: row.description,
 		ownerTeam: row.ownerTeam,
+		okfVersion: row.okfVersion,
 		conceptCount: row.conceptCount,
 		sizeBytes: row.sizeBytes,
+		registeredAt: DateTime.fromDateUnsafe(row.registeredAt),
 		updatedAt: DateTime.fromDateUnsafe(row.updatedAt),
+	});
+
+const toBundleFileSummary = (entry: BundleFileEntry) =>
+	new BundleFileSummary({
+		path: entry.path,
+		sizeBytes: entry.sizeBytes,
+		etag: entry.etag,
+		updatedAt: entry.updatedAt,
+	});
+
+const toBundleFile = (file: BundleFileContent) =>
+	new BundleFile({
+		path: file.path,
+		content: file.content,
+		sizeBytes: file.sizeBytes,
+		etag: file.etag,
+		updatedAt: file.updatedAt,
 	});
 
 const toIssued = (issued: IssuedSessionWithSecret) =>
@@ -71,10 +89,6 @@ const toRule = (row: typeof accessRules.$inferSelect) =>
 		effect: row.effect,
 		reason: row.reason,
 	});
-
-/** A Date from an ISO string, or null when it is missing or invalid. */
-const toDate = (value: string | null): Date | null =>
-	Option.getOrNull(Option.map(DateTime.make(value ?? ""), DateTime.toDateUtc));
 
 /** Fails with an empty 404 when an update or delete matched no row. */
 const requireRow = (rows: ReadonlyArray<{ readonly id: string }>) =>
@@ -92,6 +106,24 @@ export const AdminAuthorizationLive = Layer.effect(
 					auth
 						.authenticate(credential, "admin")
 						.pipe(Effect.mapError(() => new HttpApiError.Unauthorized())),
+				),
+		});
+	}),
+);
+
+export const SessionAuthorizationLive = Layer.effect(
+	SessionAuthorization,
+	Effect.gen(function* () {
+		const auth = yield* Auth;
+		return SessionAuthorization.of({
+			bearer: (httpEffect, { credential }) =>
+				Effect.provideServiceEffect(
+					httpEffect,
+					CurrentSession,
+					auth.authenticate(credential, "admin").pipe(
+						Effect.catch(() => auth.authenticate(credential, "agent")),
+						Effect.mapError(() => new HttpApiError.Unauthorized()),
+					),
 				),
 		});
 	}),
@@ -133,6 +165,7 @@ const AdminGroupLive = HttpApiBuilder.group(
 	Effect.fn("AdminGroupLive")(function* (handlers) {
 		const auth = yield* Auth;
 		const db = yield* Db;
+		const bundleService = yield* BundleService;
 		return handlers
 			.handle("listTeams", () =>
 				db
@@ -281,176 +314,38 @@ const AdminGroupLive = HttpApiBuilder.group(
 				}),
 			)
 			.handle("listBundles", () =>
-				db
-					.select()
-					.from(bundles)
-					.orderBy(asc(bundles.id))
-					.pipe(
-						Effect.map((rows) => rows.map(toBundle)),
-						Effect.orDie,
-					),
+				bundleService.listBundles.pipe(Effect.map((rows) => rows.map(toBundle))),
 			)
-			.handle(
-				"updateBundle",
-				Effect.fn("PlatformApi.updateBundle")(function* ({ params, payload }) {
-					if (payload.ownerTeam !== null) {
-						const team = yield* db.query.teams
-							.findFirst({ where: { id: payload.ownerTeam }, columns: { id: true } })
-							.pipe(Effect.orDie);
-						if (team === undefined) {
-							return yield* new HttpApiError.NotFound();
-						}
-					}
-					const now = yield* DateTime.now;
-					const rows = yield* db
-						.update(bundles)
-						.set({ ownerTeam: payload.ownerTeam, updatedAt: DateTime.toDateUtc(now) })
-						.where(eq(bundles.id, `${params.group}/${params.name}`))
-						.returning()
-						.pipe(Effect.orDie);
-					const [row] = rows;
-					if (row === undefined) {
-						return yield* new HttpApiError.NotFound();
-					}
-					return toBundle(row);
-				}),
-			)
-			.handle(
-				"putBundle",
-				Effect.fn("PlatformApi.putBundle")(function* ({ params, payload }) {
-					const id = `${params.group}/${params.name}`;
-					const group = params.group === "account" ? "account" : "portfolio";
-					const now = DateTime.toDateUtc(yield* DateTime.now);
-					const values = {
+			.handle("putBundle", ({ params, payload }) =>
+				bundleService
+					.upsertBundle({
+						group: params.group,
+						name: params.name,
 						title: payload.title,
 						description: payload.description,
 						ownerTeam: payload.ownerTeam,
-						okfVersion: payload.okfVersion,
-						conceptCount: 0,
-						sizeBytes: 0,
-						updatedAt: now,
-					};
-					// Re-registering replaces every concept; links, aliases and the
-					// search index follow through cascades and triggers.
-					yield* db.delete(concepts).where(eq(concepts.bundleId, id)).pipe(Effect.orDie);
-					const [row] = yield* db
-						.insert(bundles)
-						.values({ id, group, ...values })
-						.onConflictDoUpdate({ target: bundles.id, set: values })
-						.returning()
-						.pipe(Effect.orDie);
-					return toBundle(row!);
-				}),
+					})
+					.pipe(
+						Effect.map(toBundle),
+						Effect.catchTag("TeamNotFound", () =>
+							Effect.fail(new HttpApiError.NotFound()),
+						),
+					),
 			)
-			.handle(
-				"addConcepts",
-				Effect.fn("PlatformApi.addConcepts")(function* ({ params, payload }) {
-					const bundleId = `${params.group}/${params.name}`;
-					const bundle = yield* db.query.bundles
-						.findFirst({ where: { id: bundleId }, columns: { id: true } })
-						.pipe(Effect.orDie);
-					if (bundle === undefined) {
-						return yield* new HttpApiError.NotFound();
-					}
-					const rows = payload.concepts.map((concept) => ({
-						id: `${bundleId}/${concept.path}`,
-						bundleId,
-						path: concept.path,
-						type: concept.type,
-						title: concept.title,
-						description: concept.description,
-						sensitivity: concept.sensitivity,
-						tags: concept.tags,
-						frontmatter: concept.frontmatter,
-						body: concept.body,
-						generatedAt: toDate(concept.generatedAt),
-						staleAfter: toDate(concept.staleAfter),
-					}));
-					// D1 binds at most 100 parameters per statement.
-					yield* Effect.forEach(
-						Arr.chunksOf(rows, 8),
-						(chunk) => db.insert(concepts).values(chunk).pipe(Effect.orDie),
-						{ discard: true },
-					);
-					const links = payload.concepts.flatMap((concept) => {
-						const seen = new Set<string>();
-						return concept.links.flatMap((link) => {
-							if (seen.has(link.toPath)) {
-								return [];
-							}
-							seen.add(link.toPath);
-							return [
-								{
-									fromConceptId: `${bundleId}/${concept.path}`,
-									toPath: link.toPath,
-									label: link.label,
-								},
-							];
-						});
-					});
-					yield* Effect.forEach(
-						Arr.chunksOf(links, 30),
-						(chunk) => db.insert(conceptLinks).values(chunk).pipe(Effect.orDie),
-						{ discard: true },
-					);
-					const aliases = payload.concepts.flatMap((concept) =>
-						concept.aliases.map((alias) => ({
-							bundleId,
-							alias,
-							conceptId: `${bundleId}/${concept.path}`,
-						})),
-					);
-					yield* Effect.forEach(
-						Arr.chunksOf(aliases, 30),
-						(chunk) =>
-							db
-								.insert(conceptAliases)
-								.values(chunk)
-								.onConflictDoNothing()
-								.pipe(Effect.orDie),
-						{ discard: true },
-					);
-					return { added: rows.length };
-				}),
-			)
-			.handle(
-				"finalizeBundle",
-				Effect.fn("PlatformApi.finalizeBundle")(function* ({ params }) {
-					const id = `${params.group}/${params.name}`;
-					yield* db
-						.run(
-							sql`update concept_links set to_concept_id = (
-								select c.id from concepts c where c.bundle_id = ${id} and c.path = concept_links.to_path
-							) where from_concept_id in (select id from concepts where bundle_id = ${id})`,
-						)
-						.pipe(Effect.orDie);
-					const stats = yield* db
-						.get<{ n: number; size: number; latest: number | null }>(
-							sql`select count(*) as n, coalesce(sum(length(body)), 0) as size, max(generated_at) as latest
-							from concepts where bundle_id = ${id}`,
-						)
-						.pipe(Effect.orDie);
-					const now = DateTime.toDateUtc(yield* DateTime.now);
-					const rows = yield* db
-						.update(bundles)
-						.set({
-							conceptCount: stats?.n ?? 0,
-							sizeBytes: stats?.size ?? 0,
-							sourceUpdatedAt:
-								stats?.latest === null || stats?.latest === undefined
-									? null
-									: DateTime.toDateUtc(DateTime.makeUnsafe(stats.latest)),
-							updatedAt: now,
-						})
-						.where(eq(bundles.id, id))
-						.returning()
-						.pipe(Effect.orDie);
-					const [row] = rows;
-					if (row === undefined) {
-						return yield* new HttpApiError.NotFound();
-					}
-					return toBundle(row);
-				}),
+			.handle("updateBundle", ({ params, payload }) =>
+				bundleService
+					.updateBundle(`${params.group}/${params.name}`, {
+						title: payload.title,
+						description: payload.description,
+						ownerTeam: payload.ownerTeam,
+					})
+					.pipe(
+						Effect.map(toBundle),
+						Effect.catchTags({
+							BundleNotFound: () => Effect.fail(new HttpApiError.NotFound()),
+							TeamNotFound: () => Effect.fail(new HttpApiError.NotFound()),
+						}),
+					),
 			)
 			.handle("listAccessRules", () =>
 				db
@@ -511,22 +406,84 @@ const AdminGroupLive = HttpApiBuilder.group(
 						Effect.orDie,
 					),
 			)
-			.handle(
-				"deleteBundle",
-				Effect.fn("PlatformApi.deleteBundle")(function* ({ params }) {
-					const rows = yield* db
-						.delete(bundles)
-						.where(eq(bundles.id, `${params.group}/${params.name}`))
-						.returning({ id: bundles.id })
-						.pipe(Effect.orDie);
-					yield* requireRow(rows);
-				}),
+			.handle("deleteBundle", ({ params }) =>
+				bundleService.deleteBundle(`${params.group}/${params.name}`).pipe(
+					Effect.catchTags({
+						BundleNotFound: () => Effect.fail(new HttpApiError.NotFound()),
+						StorageError: (error) => Effect.die(error),
+					}),
+				),
 			);
 	}),
 );
 
-/** The platform's HTTP API routes. Needs `Auth` and `Db`. */
+const BundlesGroupLive = HttpApiBuilder.group(
+	PlatformApi,
+	"bundles",
+	Effect.fn("BundlesGroupLive")(function* (handlers) {
+		const bundleService = yield* BundleService;
+		return handlers
+			.handle("list", () =>
+				bundleService.listBundles.pipe(Effect.map((rows) => rows.map(toBundle))),
+			)
+			.handle("get", ({ params }) =>
+				bundleService.getBundle(`${params.group}/${params.name}`).pipe(
+					Effect.map(toBundle),
+					Effect.catchTag("BundleNotFound", () =>
+						Effect.fail(new HttpApiError.NotFound()),
+					),
+				),
+			)
+			.handle("listFiles", ({ params }) =>
+				bundleService.listFiles(`${params.group}/${params.name}`).pipe(
+					Effect.map((files) => files.map(toBundleFileSummary)),
+					Effect.catchTags({
+						BundleNotFound: () => Effect.fail(new HttpApiError.NotFound()),
+						StorageError: (error) => Effect.die(error),
+					}),
+				),
+			)
+			.handle("getFile", ({ params, query }) =>
+				bundleService.readFile(`${params.group}/${params.name}`, query.path).pipe(
+					Effect.map(toBundleFile),
+					Effect.catchTags({
+						BundleNotFound: () => Effect.fail(new HttpApiError.NotFound()),
+						BundleFileNotFound: () => Effect.fail(new HttpApiError.NotFound()),
+						InvalidBundlePath: () => Effect.fail(new HttpApiError.BadRequest()),
+						StorageError: (error) => Effect.die(error),
+					}),
+				),
+			)
+			.handle("putFile", ({ params, query, payload }) =>
+				bundleService
+					.writeFile(`${params.group}/${params.name}`, query.path, payload.content, {
+						createOnly: payload.createOnly,
+					})
+					.pipe(
+						Effect.map(toBundleFile),
+						Effect.catchTags({
+							BundleNotFound: () => Effect.fail(new HttpApiError.NotFound()),
+							BundleFileAlreadyExists: () => Effect.fail(new HttpApiError.Conflict()),
+							InvalidBundlePath: () => Effect.fail(new HttpApiError.BadRequest()),
+							StorageError: (error) => Effect.die(error),
+						}),
+					),
+			)
+			.handle("deleteFile", ({ params, query }) =>
+				bundleService.deleteFile(`${params.group}/${params.name}`, query.path).pipe(
+					Effect.catchTags({
+						BundleNotFound: () => Effect.fail(new HttpApiError.NotFound()),
+						BundleFileNotFound: () => Effect.fail(new HttpApiError.NotFound()),
+						InvalidBundlePath: () => Effect.fail(new HttpApiError.BadRequest()),
+						StorageError: (error) => Effect.die(error),
+					}),
+				),
+			);
+	}),
+);
+
+/** The platform's HTTP API routes. Needs `Auth`, `Db` and `BundleService`. */
 export const ApiLive = HttpApiBuilder.layer(PlatformApi).pipe(
-	Layer.provide([AuthGroupLive, AdminGroupLive]),
-	Layer.provide(AdminAuthorizationLive),
+	Layer.provide([AuthGroupLive, AdminGroupLive, BundlesGroupLive]),
+	Layer.provide([AdminAuthorizationLive, SessionAuthorizationLive]),
 );

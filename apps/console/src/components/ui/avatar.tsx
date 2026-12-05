@@ -1,8 +1,7 @@
-import { Avatar as AvatarPrimitive } from "radix-ui";
-import type * as React from "react";
+import { Avatar as AvatarPrimitive } from "@base-ui/react/avatar";
 import { cn } from "@/shared/utils";
 
-function Avatar({ className, ...props }: React.ComponentProps<typeof AvatarPrimitive.Root>) {
+function Avatar({ className, ...props }: AvatarPrimitive.Root.Props) {
 	return (
 		<AvatarPrimitive.Root
 			data-slot="avatar"
@@ -15,10 +14,7 @@ function Avatar({ className, ...props }: React.ComponentProps<typeof AvatarPrimi
 	);
 }
 
-function AvatarFallback({
-	className,
-	...props
-}: React.ComponentProps<typeof AvatarPrimitive.Fallback>) {
+function AvatarFallback({ className, ...props }: AvatarPrimitive.Fallback.Props) {
 	return (
 		<AvatarPrimitive.Fallback
 			data-slot="avatar-fallback"

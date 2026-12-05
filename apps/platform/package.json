@@ -6,14 +6,17 @@
 		".": "./src/Platform.ts"
 	},
 	"scripts": {
-		"register:bundles": "bun --env-file=../../.env scripts/register-bundles.ts",
+		"register:policy": "bun --env-file=../../.env scripts/register-policy.ts",
+		"seed:bundles": "bun --env-file=../../.env scripts/seed-bundles.ts",
 		"seed:examples": "bun --env-file=../../.env scripts/seed-examples.ts",
 		"test": "vitest run"
 	},
 	"dependencies": {
 		"@alchemy.run/cloudflare": "catalog:",
+		"@opencap/api": "workspace:*",
 		"@opencap/auth": "workspace:*",
 		"@opencap/db": "workspace:*",
+		"@opencap/storage": "workspace:*",
 		"alchemy": "catalog:",
 		"drizzle-orm": "catalog:",
 		"effect": "catalog:"

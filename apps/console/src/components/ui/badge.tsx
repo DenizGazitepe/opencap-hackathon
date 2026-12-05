@@ -1,5 +1,6 @@
+import { mergeProps } from "@base-ui/react/merge-props";
+import { useRender } from "@base-ui/react/use-render";
 import { cva, type VariantProps } from "class-variance-authority";
-import { Slot } from "radix-ui";
 import type * as React from "react";
 import { cn } from "@/shared/utils";
 
@@ -29,11 +30,15 @@ type BadgeTone = NonNullable<VariantProps<typeof badgeVariants>["tone"]>;
 function Badge({
 	className,
 	tone,
-	asChild = false,
+	render,
 	...props
-}: React.ComponentProps<"span"> & VariantProps<typeof badgeVariants> & { asChild?: boolean }) {
-	const Comp = asChild ? Slot.Root : "span";
-	return <Comp data-slot="badge" className={cn(badgeVariants({ tone }), className)} {...props} />;
+}: useRender.ComponentProps<"span"> & VariantProps<typeof badgeVariants>) {
+	return useRender({
+		defaultTagName: "span",
+		props: mergeProps<"span">({ className: cn(badgeVariants({ tone }), className) }, props),
+		render,
+		state: { slot: "badge" },
+	});
 }
 
 /** The Lio `.chip`: 22px, hairline, a 6px square dot that turns blue when `active`. */

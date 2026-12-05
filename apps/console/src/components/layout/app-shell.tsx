@@ -25,14 +25,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 					<div className="ml-auto flex items-center gap-2">
 						{api.mode === "mock" ? (
 							<Tooltip>
-								<TooltipTrigger asChild>
-									<Badge
-										tone="wait"
-										tabIndex={0}
-										className="outline-none focus-visible:shadow-focus"
-									>
-										Mock data
-									</Badge>
+								<TooltipTrigger
+									render={
+										<Badge
+											tone="wait"
+											tabIndex={0}
+											className="outline-none focus-visible:shadow-focus"
+										/>
+									}
+								>
+									Mock data
 								</TooltipTrigger>
 								<TooltipContent side="bottom" align="end" className="max-w-64">
 									The platform has no management API yet. Changes live in memory

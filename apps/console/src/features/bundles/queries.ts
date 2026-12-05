@@ -7,6 +7,8 @@ export const bundleKeys = {
 	all: ["bundles"] as const,
 	list: () => [...bundleKeys.all, "list"] as const,
 	detail: (id: string) => [...bundleKeys.all, "detail", id] as const,
+	files: (id: string) => [...bundleKeys.all, "files", id] as const,
+	file: (id: string, path: string) => [...bundleKeys.all, "file", id, path] as const,
 };
 
 /** While any bundle syncs, poll so its status advances without a reload. */
@@ -55,3 +57,53 @@ export const useSetBundleEnabled = () =>
 	useBundleMutation(({ id, enabled }: { id: string; enabled: boolean }) =>
 		api.setBundleEnabled(id, enabled),
 	);
+
+export const bundleFilesQuery = (bundleId: string) =>
+	queryOptions({
+		queryKey: bundleKeys.files(bundleId),
+		queryFn: () => api.listBundleFiles(bundleId),
+	});
+
+export const bundleFileQuery = (bundleId: string, path: string) =>
+	queryOptions({
+		queryKey: bundleKeys.file(bundleId, path),
+		queryFn: () => api.getBundleFile(bundleId, path),
+	});
+
+export const useSaveBundleFile = (bundleId: string) => {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: ({
+			path,
+			content,
+			createOnly,
+		}: {
+			path: string;
+			content: string;
+			createOnly?: boolean;
+		}) =>
+			api.putBundleFile(
+				bundleId,
+				path,
+				content,
+				createOnly === undefined ? undefined : { createOnly },
+			),
+		onSuccess: (file) => {
+			queryClient.setQueryData(bundleKeys.file(bundleId, file.path), file);
+			void queryClient.invalidateQueries({ queryKey: bundleKeys.files(bundleId) });
+			void queryClient.invalidateQueries({ queryKey: bundleKeys.detail(bundleId) });
+		},
+	});
+};
+
+export const useDeleteBundleFile = (bundleId: string) => {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: (path: string) => api.deleteBundleFile(bundleId, path),
+		onSuccess: (_data, path) => {
+			queryClient.removeQueries({ queryKey: bundleKeys.file(bundleId, path) });
+			void queryClient.invalidateQueries({ queryKey: bundleKeys.files(bundleId) });
+			void queryClient.invalidateQueries({ queryKey: bundleKeys.detail(bundleId) });
+		},
+	});
+};

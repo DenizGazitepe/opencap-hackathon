@@ -11,26 +11,28 @@
 - **The customer's internal budget for the HANA migration is EUR 2.4m.** It was approved only as a fixed price, and procurement wants a cost guarantee. A later S/4HANA conversion is expected to be tendered separately in 2028. [account/ferrostahl/initiatives/initiatives-assessment]
 - **Strategy of the owners:** consolidate behind one strategic partner, freeze optional IT spend until SAP is stable, then a group-wide S/4HANA template and a SEQ-Master successor from 2028. Innovation budget follows only once TISAX is secured. [account/ferrostahl/commercial/customer-strategy]
 - **Decision makers:**
-  - Klaus Hartmann owns budget and reporting, thinks in ROI and business cases, and wants hard facts and early bad news.
-  - Frank Weber approved the transition and will intervene personally if the cut-over fails.
-  - Thomas Wagner is described as rarely available, but he knows everyone in the company.
-  - Sevda Aksoy is methodically strong but lacks an internal network and SAP depth.
+    - Klaus Hartmann owns budget and reporting, thinks in ROI and business cases, and wants hard facts and early bad news.
+    - Frank Weber approved the transition and will intervene personally if the cut-over fails.
+    - Thomas Wagner is described as rarely available, but he knows everyone in the company.
+    - Sevda Aksoy is methodically strong but lacks an internal network and SAP depth.
 
-  [account/ferrostahl/people/klaus-hartmann-assessment] [account/ferrostahl/people/thomas-wagner-assessment] [account/ferrostahl/people/sevda-aksoy-assessment] [account/ferrostahl/risks/transition-outcome]
+    [account/ferrostahl/people/klaus-hartmann-assessment] [account/ferrostahl/people/thomas-wagner-assessment] [account/ferrostahl/people/sevda-aksoy-assessment] [account/ferrostahl/risks/transition-outcome]
+
 - **Success criteria (Hartmann):** no production downtime, strict budget adherence, on-time cut-over. [account/ferrostahl/requirements/transition-success-criteria]
 
 ## 2. Recommended solution and why the pieces fit (Recommendation)
 
-| Order | Offering | Bundle | Maturity / status | Role in the bid |
-|---|---|---|---|---|
-| 1 | 3C.CleanCore: custom code analysis (Code Factory) | portfolio/sap/items/clean-core | 8, stable | R1 baseline: its retire/keep/remediate/move classes map onto works/repair/rebuild/retire |
-| 2 | 3C.RISEPath: test automation, rehearsed cut-over, readiness assessment | portfolio/sap/items/rise-path | 10, stable | R2, R3; Lot C readiness assessment |
-| 3 | 3C.FixedScope: milestones, gate, contingency | portfolio/commercial-models/items/fixed-scope | 10, stable | R6 price model for Lot A |
-| 4 | 3C.OutcomeShare: fee at risk, bonus-malus | portfolio/commercial-models/items/outcome-share | 5, stable | R7 (Lot A) and the availability fee (Lot B) |
-| 5 | 3C.AppRun: SAP application management | portfolio/operations/items/app-run | 10, stable | Lot B |
-| 6 | 3C.TrustLayer: AI governance and human sign-off | portfolio/ai/items/trust-layer | 7, stable | R9 governance |
+| Order | Offering                                                               | Bundle                                          | Maturity / status | Role in the bid                                                                          |
+| ----- | ---------------------------------------------------------------------- | ----------------------------------------------- | ----------------- | ---------------------------------------------------------------------------------------- |
+| 1     | 3C.CleanCore: custom code analysis (Code Factory)                      | portfolio/sap/items/clean-core                  | 8, stable         | R1 baseline: its retire/keep/remediate/move classes map onto works/repair/rebuild/retire |
+| 2     | 3C.RISEPath: test automation, rehearsed cut-over, readiness assessment | portfolio/sap/items/rise-path                   | 10, stable        | R2, R3; Lot C readiness assessment                                                       |
+| 3     | 3C.FixedScope: milestones, gate, contingency                           | portfolio/commercial-models/items/fixed-scope   | 10, stable        | R6 price model for Lot A                                                                 |
+| 4     | 3C.OutcomeShare: fee at risk, bonus-malus                              | portfolio/commercial-models/items/outcome-share | 5, stable         | R7 (Lot A) and the availability fee (Lot B)                                              |
+| 5     | 3C.AppRun: SAP application management                                  | portfolio/operations/items/app-run              | 10, stable        | Lot B                                                                                    |
+| 6     | 3C.TrustLayer: AI governance and human sign-off                        | portfolio/ai/items/trust-layer                  | 7, stable         | R9 governance                                                                            |
 
 **Why this order:**
+
 - The baseline (1) comes first because everything else depends on it. The documentation risk is what broke our current price.
 - The single gate (3) turns that risk into a one-time, evidence-based re-price instead of an open-ended loss.
 - RISEPath's rehearsal method (2) carries R3 and R4.
@@ -44,19 +46,20 @@
 
 All rates sit inside the 3C rate bands [portfolio/commercial-models/overview/commercial-principles] and the Ferrostahl rate card [account/ferrostahl/commercial/commercial-terms].
 
-| Item | Assumption |
-|---|---|
-| Lot A effort | ~1,750 person-days (Feb–Sep 2027, ~9.5 FTE, similar to the current 9 FTE) |
-| Location mix | 35% onshore (~EUR 1,250/day mixed consultant / senior / architect), 35% nearshore (EUR 620), 30% offshore (EUR 380) |
-| Blended rate | ~EUR 768/day (band EUR 650–1,050 ✔; above the EUR 720 used for earlier fixed prices) |
-| Effort value | ~EUR 1.34m |
-| Risk contingency | 12% (FixedScope band 8–15%) → **fixed price ~EUR 1.51m** |
-| Re-baselining corridor | ±15% at gate G1 → maximum ~EUR 1.73m |
-| Fee at risk | 25% (~EUR 375k): R1 5%, R3 10%, R4 10% (OutcomeShare band 15–30% ✔) |
-| Lot B | AppRun base fee per package plus an availability fee share of 10–15% after six months of stabilisation. **Not priced:** it needs 12 months of ticket data per the OutcomeShare prerequisite [portfolio/commercial-models/items/outcome-share] |
-| Lot C | ~120 person-days at ~EUR 900/day → ~EUR 110k fixed (assumption) |
+| Item                   | Assumption                                                                                                                                                                                                                                    |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Lot A effort           | ~1,750 person-days (Feb–Sep 2027, ~9.5 FTE, similar to the current 9 FTE)                                                                                                                                                                     |
+| Location mix           | 35% onshore (~EUR 1,250/day mixed consultant / senior / architect), 35% nearshore (EUR 620), 30% offshore (EUR 380)                                                                                                                           |
+| Blended rate           | ~EUR 768/day (band EUR 650–1,050 ✔; above the EUR 720 used for earlier fixed prices)                                                                                                                                                          |
+| Effort value           | ~EUR 1.34m                                                                                                                                                                                                                                    |
+| Risk contingency       | 12% (FixedScope band 8–15%) → **fixed price ~EUR 1.51m**                                                                                                                                                                                      |
+| Re-baselining corridor | ±15% at gate G1 → maximum ~EUR 1.73m                                                                                                                                                                                                          |
+| Fee at risk            | 25% (~EUR 375k): R1 5%, R3 10%, R4 10% (OutcomeShare band 15–30% ✔)                                                                                                                                                                           |
+| Lot B                  | AppRun base fee per package plus an availability fee share of 10–15% after six months of stabilisation. **Not priced:** it needs 12 months of ticket data per the OutcomeShare prerequisite [portfolio/commercial-models/items/outcome-share] |
+| Lot C                  | ~120 person-days at ~EUR 900/day → ~EUR 110k fixed (assumption)                                                                                                                                                                               |
 
 **Notes:**
+
 - **Headroom:** the price stays well below the customer's internal EUR 2.4m budget. Never anchor on that figure with the customer.
 - **Price rise vs. the running contract:** the new Lot A price is ~16% above the running EUR 1.3m. The account rule says the shortfall is not passed to the customer before the first milestone review [account/ferrostahl/commercial/commercial-terms]. The RfP's own gate mechanism is the legitimate route. **Account leadership must decide whether to accept the price step** or absorb part of it.
 - **Benchmark:** procurement benchmarks against the incumbent's blended rate of ~EUR 780/day. We sit at ~EUR 768 ✔.
@@ -67,11 +70,12 @@ All rates sit inside the 3C rate bands [portfolio/commercial-models/overview/com
 
 1. **Deal Desk.** Total contract value above EUR 1m. Deal Desk lead tier, since it is below EUR 5m. [commercial-principles]
 2. **Legal and Finance:**
-   - fee-at-risk baselines and the malus cap (non-standard terms)
-   - the R6 waiver of change requests for documentation deficiencies
-   - the liability cap
+    - fee-at-risk baselines and the malus cap (non-standard terms)
+    - the R6 waiver of change requests for documentation deficiencies
+    - the liability cap
 
-   [commercial-principles]
+    [commercial-principles]
+
 3. **Operations (Vikram Choudhary, AppRun):** the R10 deviation, and whether 2 h P1 restore for runbook-covered classes is deliverable. Note that AutonomousOps has maturity 3, so do not promise it as a product [portfolio/operations/items/autonomous-ops]. Also the 99.95% target, which is the ManagedCloud level, not the AppRun one [portfolio/operations/items/managed-cloud-service-levels].
 4. **Offering owners:** clearance to use internal portfolio facts and anonymised references externally. That covers RISEPath, CleanCore, FixedScope (Oliver Brennan), OutcomeShare (Felix Ostermann), AppRun and TrustLayer (Margaux Delacroix).
 5. **3C security:** evidence of a TISAX assessment and controls (R8). **Gap: nothing in the selected bundles documents 3C's own TISAX status.** Without it, R8 stays "met, with condition".
@@ -80,10 +84,10 @@ All rates sit inside the 3C rate bands [portfolio/commercial-models/overview/com
 ## 5. Delivery risks and scope limits
 
 - **Knowledge holders:**
-  - Only Cemile Arslan knows which CDS views work. She may leave and is waiting for an offer from 3C [account/ferrostahl/risks/hana-team-staffing].
-  - Dieter Grossmann is unlikely to share knowledge, and Wolfgang Krause's follow-up contract is still pending [account/ferrostahl/risks/knowledge-holder-availability], [account/ferrostahl/decisions/2026-07-15-post-cut-over-consulting-contract].
-  - Hans-Jürgen Vogel alone knows the OEM mappings in PI/PO [account/ferrostahl/risks/pi-po-mapping-knowledge].
-  - → Plan knowledge-capture sessions in the first two weeks. R1 must not depend on one person.
+    - Only Cemile Arslan knows which CDS views work. She may leave and is waiting for an offer from 3C [account/ferrostahl/risks/hana-team-staffing].
+    - Dieter Grossmann is unlikely to share knowledge, and Wolfgang Krause's follow-up contract is still pending [account/ferrostahl/risks/knowledge-holder-availability], [account/ferrostahl/decisions/2026-07-15-post-cut-over-consulting-contract].
+    - Hans-Jürgen Vogel alone knows the OEM mappings in PI/PO [account/ferrostahl/risks/pi-po-mapping-knowledge].
+    - → Plan knowledge-capture sessions in the first two weeks. R1 must not depend on one person.
 - **R4:** the EDI provider warns that unannounced IDoc or PI/PO changes break OEM flows [account/ferrostahl/risks/interface-change-coordination]. Make joint tests a contractual dependency.
 - **R3:** 4 h downtime is not backed by our references (weekend windows; automotive under 40 h per wave). That is why it is "with condition" and confirmed in rehearsal 2. The fallback relies on Oracle staying available, and an Oracle-to-Chemnitz standby replication exists [account/ferrostahl/integrations/oracle-production-to-chemnitz-standby]. **Check** with Basis whether it can carry the 2 h fallback.
 - **TISAX:** the open network-segmentation finding can cost Ferrostahl its label. That is not in scope, but any delay in security remediation by 3C becomes our reputational risk [account/ferrostahl/risks/tisax-label-status].

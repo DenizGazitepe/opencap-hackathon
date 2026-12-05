@@ -1,71 +1,96 @@
-import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui";
+import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import type * as React from "react";
 import { cn } from "@/shared/utils";
 
-function DropdownMenu(props: React.ComponentProps<typeof DropdownMenuPrimitive.Root>) {
-	return <DropdownMenuPrimitive.Root data-slot="dropdown-menu" {...props} />;
+function DropdownMenu(props: MenuPrimitive.Root.Props) {
+	return <MenuPrimitive.Root data-slot="dropdown-menu" {...props} />;
 }
 
-function DropdownMenuTrigger(props: React.ComponentProps<typeof DropdownMenuPrimitive.Trigger>) {
-	return <DropdownMenuPrimitive.Trigger data-slot="dropdown-menu-trigger" {...props} />;
+function DropdownMenuTrigger(props: MenuPrimitive.Trigger.Props) {
+	return <MenuPrimitive.Trigger data-slot="dropdown-menu-trigger" {...props} />;
 }
 
-function DropdownMenuGroup(props: React.ComponentProps<typeof DropdownMenuPrimitive.Group>) {
-	return <DropdownMenuPrimitive.Group data-slot="dropdown-menu-group" {...props} />;
+function DropdownMenuGroup(props: MenuPrimitive.Group.Props) {
+	return <MenuPrimitive.Group data-slot="dropdown-menu-group" {...props} />;
 }
 
 /** Glass popover, 12px radius (component-specs: Dropdown menu). */
 function DropdownMenuContent({
 	className,
+	align = "start",
+	alignOffset = 0,
+	side = "bottom",
 	sideOffset = 6,
 	...props
-}: React.ComponentProps<typeof DropdownMenuPrimitive.Content>) {
+}: MenuPrimitive.Popup.Props &
+	Pick<MenuPrimitive.Positioner.Props, "align" | "alignOffset" | "side" | "sideOffset">) {
 	return (
-		<DropdownMenuPrimitive.Portal>
-			<DropdownMenuPrimitive.Content
-				data-slot="dropdown-menu-content"
+		<MenuPrimitive.Portal>
+			<MenuPrimitive.Positioner
+				className="isolate z-50 outline-none"
+				align={align}
+				alignOffset={alignOffset}
+				side={side}
 				sideOffset={sideOffset}
-				className={cn(
-					"glass z-50 max-h-(--radix-dropdown-menu-content-available-height) min-w-44 overflow-y-auto rounded-md p-1 text-ink",
-					"animate-overlay-in data-[state=closed]:animate-overlay-out",
-					className,
-				)}
-				{...props}
-			/>
-		</DropdownMenuPrimitive.Portal>
+			>
+				<MenuPrimitive.Popup
+					data-slot="dropdown-menu-content"
+					className={cn(
+						"glass max-h-(--available-height) min-w-44 overflow-y-auto rounded-md p-1 text-ink outline-none",
+						"animate-overlay-in data-closed:animate-overlay-out",
+						className,
+					)}
+					{...props}
+				/>
+			</MenuPrimitive.Positioner>
+		</MenuPrimitive.Portal>
 	);
 }
+
+const itemClass = [
+	"relative flex h-7 cursor-default items-center gap-2 rounded-xs px-2 text-base text-ink-2 outline-none select-none",
+	"transition-colors duration-fast data-highlighted:bg-surface-2 data-highlighted:text-ink",
+	"data-disabled:pointer-events-none data-disabled:opacity-40",
+	"data-[variant=destructive]:text-danger data-[variant=destructive]:data-highlighted:bg-danger-bg",
+	"[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-icon-sm",
+].join(" ");
 
 function DropdownMenuItem({
 	className,
 	variant = "default",
 	...props
-}: React.ComponentProps<typeof DropdownMenuPrimitive.Item> & {
-	variant?: "default" | "destructive";
-}) {
+}: MenuPrimitive.Item.Props & { variant?: "default" | "destructive" }) {
 	return (
-		<DropdownMenuPrimitive.Item
+		<MenuPrimitive.Item
 			data-slot="dropdown-menu-item"
 			data-variant={variant}
-			className={cn(
-				"relative flex h-7 cursor-default items-center gap-2 rounded-xs px-2 text-base text-ink-2 outline-none select-none",
-				"transition-colors duration-fast focus:bg-surface-2 focus:text-ink",
-				"data-[disabled]:pointer-events-none data-[disabled]:opacity-40",
-				"data-[variant=destructive]:text-danger data-[variant=destructive]:focus:bg-danger-bg",
-				"[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-icon-sm",
-				className,
-			)}
+			className={cn(itemClass, className)}
 			{...props}
 		/>
 	);
 }
 
-function DropdownMenuLabel({
+/** A menu item that navigates; compose a router link with `render={<Link … />}`. */
+function DropdownMenuLinkItem({
 	className,
+	closeOnClick = true,
 	...props
-}: React.ComponentProps<typeof DropdownMenuPrimitive.Label>) {
+}: MenuPrimitive.LinkItem.Props) {
 	return (
-		<DropdownMenuPrimitive.Label
+		<MenuPrimitive.LinkItem
+			data-slot="dropdown-menu-item"
+			data-variant="default"
+			closeOnClick={closeOnClick}
+			className={cn(itemClass, className)}
+			{...props}
+		/>
+	);
+}
+
+/** Static header text inside the menu, e.g. who is signed in. Not a group label. */
+function DropdownMenuLabel({ className, ...props }: React.ComponentProps<"div">) {
+	return (
+		<div
 			data-slot="dropdown-menu-label"
 			className={cn("px-2 py-1.5 text-base", className)}
 			{...props}
@@ -73,12 +98,9 @@ function DropdownMenuLabel({
 	);
 }
 
-function DropdownMenuSeparator({
-	className,
-	...props
-}: React.ComponentProps<typeof DropdownMenuPrimitive.Separator>) {
+function DropdownMenuSeparator({ className, ...props }: MenuPrimitive.Separator.Props) {
 	return (
-		<DropdownMenuPrimitive.Separator
+		<MenuPrimitive.Separator
 			data-slot="dropdown-menu-separator"
 			className={cn("-mx-1 my-1 h-px bg-rule", className)}
 			{...props}
@@ -92,6 +114,7 @@ export {
 	DropdownMenuGroup,
 	DropdownMenuItem,
 	DropdownMenuLabel,
+	DropdownMenuLinkItem,
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 };
