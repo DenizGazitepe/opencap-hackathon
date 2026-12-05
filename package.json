@@ -30,6 +30,7 @@
 		"deploy": "alchemy deploy",
 		"destroy": "alchemy destroy",
 		"dev": "alchemy dev",
+		"dev:mcp": "bun apps/platform/src/local/server.ts",
 		"fix": "bun run --sequential lint:fix fmt",
 		"fmt": "bun fmt --no-script",
 		"fmt:check": "bun fmt --no-script --check",
@@ -37,7 +38,8 @@
 		"lint:fix": "effect-tsgo oxlint --type-aware --fix",
 		"plan": "alchemy plan",
 		"typecheck": "bun check --no-script -b",
-		"test": "bun run --filter \"*\" test"
+		"test": "bun run --filter \"*\" test",
+		"test:mcp:local": "bun apps/platform/test/local-smoke.ts"
 	},
 	"dependencies": {
 		"@opencap/console": "workspace:*",

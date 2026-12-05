@@ -1,0 +1,17 @@
+{
+	"$schema": "https://opencode.ai/config.json",
+	"experimental": {
+		"mcp_skills": true
+	},
+	"mcp": {
+		"servers": {
+			"opencap-local": {
+				"type": "remote",
+				"url": "http://127.0.0.1:4718/mcp",
+				"oauth": false,
+				"codemode": false,
+				"protocol": "2026-07-28"
+			}
+		}
+	}
+}
