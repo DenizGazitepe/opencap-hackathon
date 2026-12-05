@@ -2,6 +2,8 @@
 
 Our solution to the **Proposal Intelligence** challenge of the AI Hackathon by START Stuttgart at Capgemini (5 December 2026).
 
+[![Install OpenCap in Claude Code](https://img.shields.io/badge/Claude%20Code-Install%20OpenCap-D97757)](#install-opencap-in-claude-code)
+
 The problem statement, knowledge bundles and example RfP live in the upstream repository, vendored here as a git submodule:
 
 ```
@@ -9,6 +11,20 @@ vendor/proposal-intelligence   →   git@github.com:cgkblan/proposal-intelligenc
 ```
 
 > All data in the upstream repository is artificial. The companies, people, systems, prices, references and contracts are invented.
+
+## Install OpenCap in Claude Code
+
+Run this in your terminal with Claude Code 2.1.337 or newer:
+
+```sh
+claude plugin install opencap --marketplace https://github.com/DenizGazitepe/opencap-hackathon.git
+```
+
+Ask the pitch team for your OpenCap agent session token. If you administer the demo, open **Users** in the [management console](https://opencaphackathon-console-live-deniz-gk2glnnf6iz64tlo.dg102-88f.workers.dev), select the user, and click **Issue agent token**.
+
+Start `claude`, run `/plugin configure opencap@opencap-hackathon`, and paste the token into the masked field. Run `/reload-plugins` and check `/mcp` for the OpenCap connection. Try `/opencap:recommend-bid-strategy` with your RfP question.
+
+Claude Code downloads the plugin and its three proposal skills from this repository. The plugin connects to the live OpenCap MCP server, where your agent session determines which knowledge bundles you can access.
 
 ## Production deployment
 

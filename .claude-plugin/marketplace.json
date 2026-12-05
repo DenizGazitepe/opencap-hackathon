@@ -1,0 +1,13 @@
+{
+	"name": "opencap-hackathon",
+	"owner": {
+		"name": "OpenCap"
+	},
+	"plugins": [
+		{
+			"name": "opencap",
+			"source": "./apps/platform",
+			"description": "Proposal Intelligence skills and the OpenCap knowledge tools."
+		}
+	]
+}
