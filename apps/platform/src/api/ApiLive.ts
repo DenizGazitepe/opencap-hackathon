@@ -301,7 +301,9 @@ const AdminGroupLive = HttpApiBuilder.group(
 						id === undefined
 							? userIdCandidates(
 									fields.name,
-									(yield* Random.nextIntBetween(0, 36 ** 6)).toString(36),
+									(yield* Random.nextIntBetween(0, 36 ** 6))
+										.toString(36)
+										.padStart(6, "0"),
 								)
 							: [id];
 					for (const candidate of candidates) {
