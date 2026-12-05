@@ -164,6 +164,19 @@ layer(TestLayer, { timeout: 60_000 })("Auth", (it) => {
 			});
 			const member = yield* Effect.flip(auth.login("member@example.test", password));
 			assert.instanceOf(member, InvalidCredentials);
+
+			// Once an admin exists, the bootstrap admin is not recreated.
+			yield* db
+				.update(users)
+				.set({ email: "renamed@example.test" })
+				.where(eq(users.email, "admin@example.test"));
+			yield* auth.ensureAdmin({ email: "admin@example.test", name: "Admin", password });
+			const recreated = yield* db
+				.select()
+				.from(users)
+				.where(eq(users.email, "admin@example.test"));
+			assert.strictEqual(recreated.length, 0);
+			yield* auth.login("renamed@example.test", password);
 		}),
 	);
 

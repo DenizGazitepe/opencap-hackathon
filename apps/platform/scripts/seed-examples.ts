@@ -3,7 +3,10 @@
  * the admin API, issues one agent session per persona and prints their bearer
  * tokens. Run it against a running platform:
  *
- *   PLATFORM_URL=https://… OPENCAP_ADMIN_PASSWORD=… bun run seed:examples
+ *   PLATFORM_URL=https://… bun run seed:examples
+ *
+ * The admin's email and password come from the root `.env`
+ * (`OPENCAP_ADMIN_EMAIL`, `OPENCAP_ADMIN_PASSWORD`) or the shell.
  *
  * Teams and users are upserted, so it is safe to run again; every run issues
  * new sessions and leaves earlier ones valid until they expire.

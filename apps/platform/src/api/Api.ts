@@ -95,7 +95,8 @@ export class AdminGroup extends HttpApiGroup.make("admin")
 		}),
 		HttpApiEndpoint.delete("deleteTeam", "/teams/:teamId", {
 			params: { teamId: Id },
-			error: HttpApiError.NotFound,
+			// Conflict while the team still owns bundles.
+			error: [HttpApiError.NotFound, HttpApiError.Conflict],
 		}),
 		HttpApiEndpoint.get("listUsers", "/users", { success: Schema.Array(User) }),
 		HttpApiEndpoint.put("putUser", "/users/:userId", {

@@ -6,7 +6,7 @@
 		".": "./src/Platform.ts"
 	},
 	"scripts": {
-		"seed:examples": "bun scripts/seed-examples.ts",
+		"seed:examples": "bun --env-file=../../.env scripts/seed-examples.ts",
 		"test": "vitest run"
 	},
 	"dependencies": {

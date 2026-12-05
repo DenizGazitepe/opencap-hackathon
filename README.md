@@ -64,11 +64,11 @@ The database is Cloudflare D1 with Drizzle; `bun run dev` creates a local copy a
 
 ### Auth
 
-Copy `.env.example` to `.env` and set `OPENCAP_ADMIN_PASSWORD` before `bun run dev`, `plan` or `deploy`: Alchemy binds it to the Worker as a secret, and planning fails without it. Signing in as `admin@opencap.local` (or `OPENCAP_ADMIN_EMAIL`) with that password creates the first admin on a fresh database.
+Copy `.env.example` to `.env` and set `OPENCAP_ADMIN_PASSWORD` before `bun run dev`, `plan` or `deploy`: Alchemy binds it to the Worker as a secret, and planning fails without it. While the database has no admin, signing in as `admin@opencap.local` (or `OPENCAP_ADMIN_EMAIL`) with that password creates the first one.
 
 - **Admins** sign in with `POST /api/auth/login` and send the returned token as `Authorization: Bearer <token>` to the admin API under `/api/admin`: teams, users and team membership, bundle ownership and removal, and agent sessions.
 - **MCP clients** send the bearer token of an agent session to `/mcp`. Requests without a live agent session get a 401, and the tools receive the session they act for (try the `whoami` tool).
-- **Example sessions:** `PLATFORM_URL=<platform url> bun run seed:examples` in `apps/platform` creates the test personas of the challenge from [`example-personas.json`](apps/platform/scripts/example-personas.json) through the admin API and prints one agent session token per persona.
+- **Example sessions:** `PLATFORM_URL=<platform url> bun run seed:examples` in `apps/platform` signs in with the admin from the root `.env` and creates the test personas of the challenge from [`example-personas.json`](apps/platform/scripts/example-personas.json) through the admin API and prints one agent session token per persona.
 
 See [`packages/auth`](packages/auth/README.md) for how sessions and tokens work.
 

@@ -71,6 +71,8 @@ export class Auth extends Context.Service<
 		) => Effect.Effect<AuthSession, Unauthenticated>;
 		/** Revokes a session; `false` when no live session has this id. */
 		readonly revokeSession: (sessionId: string) => Effect.Effect<boolean>;
+		/** Revokes every live session of this kind the user has, and returns how many. */
+		readonly revokeUserSessions: (userId: string, kind: SessionKind) => Effect.Effect<number>;
 		/** Signs an admin in by email and password and starts an admin session. */
 		readonly login: (
 			email: string,
@@ -79,8 +81,10 @@ export class Auth extends Context.Service<
 		/** The PHC string to store in `users.password_hash`. */
 		readonly hashPassword: (password: Redacted.Redacted) => Effect.Effect<string>;
 		/**
-		 * Creates an admin with this email and password unless a user already has
-		 * the email. Run before `login` so a fresh database has a way in.
+		 * Creates an admin with this email and password when there is no admin
+		 * at all (and no user has the email). Run before `login` so a fresh
+		 * database has a way in. Once an admin exists, renaming or deleting the
+		 * bootstrap admin does not bring it back.
 		 */
 		readonly ensureAdmin: (options: {
 			readonly email: string;
@@ -202,6 +206,26 @@ export class Auth extends Context.Service<
 					return revoked.length > 0;
 				});
 
+				const revokeUserSessions = Effect.fn("Auth.revokeUserSessions")(function* (
+					userId: string,
+					kind: SessionKind,
+				) {
+					const now = yield* DateTime.now;
+					const revoked = yield* db
+						.update(sessions)
+						.set({ revokedAt: DateTime.toDateUtc(now) })
+						.where(
+							and(
+								eq(sessions.userId, userId),
+								eq(sessions.kind, kind),
+								isNull(sessions.revokedAt),
+							),
+						)
+						.returning({ id: sessions.id })
+						.pipe(Effect.orDie);
+					return revoked.length;
+				});
+
 				const login = Effect.fn("Auth.login")(function* (
 					email: string,
 					secret: Redacted.Redacted,
@@ -231,13 +255,13 @@ export class Auth extends Context.Service<
 					readonly name: string;
 					readonly password: Redacted.Redacted;
 				}) {
-					const email = options.email.trim().toLowerCase();
-					const existing = yield* db.query.users
-						.findFirst({ where: { email }, columns: { id: true } })
+					const admin = yield* db.query.users
+						.findFirst({ where: { isAdmin: true }, columns: { id: true } })
 						.pipe(Effect.orDie);
-					if (existing !== undefined) {
+					if (admin !== undefined) {
 						return;
 					}
+					const email = options.email.trim().toLowerCase();
 					const passwordHash = yield* hashPassword(options.password);
 					const id = yield* random.uuidV4();
 					yield* db
@@ -251,6 +275,7 @@ export class Auth extends Context.Service<
 					issueSession,
 					authenticate,
 					revokeSession,
+					revokeUserSessions,
 					login,
 					hashPassword,
 					ensureAdmin,

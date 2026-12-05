@@ -133,12 +133,19 @@ const AdminGroupLive = HttpApiBuilder.group(
 			.handle(
 				"deleteTeam",
 				Effect.fn("PlatformApi.deleteTeam")(function* ({ params }) {
+					// A bundle's owner is not a foreign key, so check it here.
+					const owned = yield* db.query.bundles
+						.findFirst({ where: { ownerTeam: params.teamId }, columns: { id: true } })
+						.pipe(Effect.orDie);
+					if (owned !== undefined) {
+						return yield* new HttpApiError.Conflict();
+					}
 					const rows = yield* db
 						.delete(teams)
 						.where(eq(teams.id, params.teamId))
 						.returning({ id: teams.id })
 						.pipe(Effect.orDie);
-					yield* requireRow(rows);
+					return yield* requireRow(rows);
 				}),
 			)
 			.handle("listUsers", () =>
@@ -193,6 +200,10 @@ const AdminGroupLive = HttpApiBuilder.group(
 						.onConflictDoUpdate({ target: users.id, set: changes })
 						.returning()
 						.pipe(Effect.orDie);
+					// A demoted admin, or one whose password changed, signs in again.
+					if (payload.isAdmin === false || passwordHash !== undefined) {
+						yield* auth.revokeUserSessions(params.userId, "admin");
+					}
 					return toUser(row!);
 				}),
 			)

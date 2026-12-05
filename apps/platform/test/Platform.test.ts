@@ -1,7 +1,7 @@
 import { assert, layer } from "@effect/vitest";
 import { AuthSession } from "@opencap/auth";
 import { bundles, Db } from "@opencap/db";
-import { DbTest } from "@opencap/db/testing";
+import { DbTest, LocalD1 } from "@opencap/db/testing";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -12,40 +12,34 @@ import * as McpProtocol from "effect/ai/McpProtocol";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
-import * as HttpRouter from "effect/http/HttpRouter";
+import * as HttpEffect from "effect/http/HttpEffect";
 import { Bundle, IssuedSession, User } from "../src/api/Api.ts";
-import { AppLive } from "../src/App.ts";
+import { makeFetch } from "../src/App.ts";
 
 const origin = "http://platform.test";
 const adminEmail = "admin@opencap.local";
 const adminPassword = "test admin password";
 
-/** An `HttpClient` that sends every request to the platform's router, on a fresh local D1. */
+/**
+ * An `HttpClient` that sends every request to the platform's Worker `fetch`
+ * handler, on a fresh local D1. Like a Worker, it builds the router on the
+ * first request.
+ */
 const PlatformClient = Layer.effect(
 	HttpClient.HttpClient,
 	Effect.gen(function* () {
-		const db = yield* Db;
-		const { handler } = yield* Effect.acquireRelease(
-			Effect.sync(() =>
-				HttpRouter.toWebHandler(
-					AppLive.pipe(
-						Layer.provide(Layer.succeed(Db, db)),
-						Layer.provide(
-							ConfigProvider.layer(
-								ConfigProvider.fromUnknown({
-									OPENCAP_ADMIN_PASSWORD: adminPassword,
-								}),
-							),
-						),
-					),
-					{ disableLogger: true },
-				),
+		const d1 = yield* LocalD1;
+		const { fetch } = yield* makeFetch(Effect.succeed(d1)).pipe(
+			Effect.provideService(
+				ConfigProvider.ConfigProvider,
+				ConfigProvider.fromUnknown({ OPENCAP_ADMIN_PASSWORD: adminPassword }),
 			),
-			(app) => Effect.promise(() => app.dispose()),
 		);
+		const context = yield* Effect.context();
+		const handler = HttpEffect.toWebHandler(fetch);
 		return HttpClient.make((request, _url, signal) =>
 			HttpClientRequest.toWeb(request, { signal }).pipe(
-				Effect.flatMap((web) => Effect.promise(() => handler(web))),
+				Effect.flatMap((web) => Effect.promise(() => handler(web, context))),
 				Effect.map((response) => HttpClientResponse.fromWeb(request, response)),
 				Effect.orDie,
 			),
@@ -81,10 +75,10 @@ const decode =
 
 const decodeIssued = decode(IssuedSession);
 
-const login = Effect.fnUntraced(function* () {
+const login = Effect.fnUntraced(function* (email = adminEmail, password = adminPassword) {
 	const response = yield* send(
 		request("POST", "/api/auth/login").pipe(
-			HttpClientRequest.bodyJsonUnsafe({ email: adminEmail, password: adminPassword }),
+			HttpClientRequest.bodyJsonUnsafe({ email, password }),
 		),
 	);
 	return (yield* decodeIssued(response)).token;
@@ -269,6 +263,41 @@ layer(TestLayer, { timeout: 60_000 })("Platform", (it) => {
 		}),
 	);
 
+	it.effect("demoting an admin ends their admin sessions for good", () =>
+		Effect.gen(function* () {
+			const token = yield* login();
+			const putSecond = (isAdmin: boolean) =>
+				status(
+					request("PUT", "/api/admin/users/second-admin").pipe(
+						HttpClientRequest.bodyJsonUnsafe({
+							name: "Second admin",
+							email: "second@opencap.local",
+							isAdmin,
+							password: "second password",
+						}),
+					),
+					token,
+				);
+			assert.strictEqual(yield* putSecond(true), 200);
+			const second = yield* login("second@opencap.local", "second password");
+			assert.strictEqual(yield* status(request("GET", "/api/auth/me"), second), 200);
+
+			assert.strictEqual(yield* putSecond(false), 200);
+			assert.strictEqual(yield* status(request("GET", "/api/auth/me"), second), 401);
+			assert.strictEqual(
+				yield* status(
+					request("PUT", "/api/admin/users/second-admin").pipe(
+						HttpClientRequest.bodyJsonUnsafe({ name: "Second admin", isAdmin: true }),
+					),
+					token,
+				),
+				200,
+			);
+			// Promoting them again does not bring the old session back.
+			assert.strictEqual(yield* status(request("GET", "/api/auth/me"), second), 401);
+		}),
+	);
+
 	it.effect("the admin API refuses missing and agent tokens", () =>
 		Effect.gen(function* () {
 			const adminToken = yield* login();
@@ -344,13 +373,37 @@ layer(TestLayer, { timeout: 60_000 })("Platform", (it) => {
 				listed.map((bundle) => bundle.id),
 				["account/ferrostahl"],
 			);
+			const deleteTeam = request("DELETE", "/api/admin/teams/ferrostahl");
+			assert.strictEqual(yield* status(deleteTeam, token), 409);
 			const deleteBundle = request("DELETE", "/api/admin/bundles/account/ferrostahl");
 			assert.strictEqual(yield* status(deleteBundle, token), 204);
 			assert.strictEqual(yield* status(deleteBundle, token), 404);
+			assert.strictEqual(yield* status(deleteTeam, token), 204);
 			assert.strictEqual(
 				yield* status(request("DELETE", "/api/admin/teams/alutech"), token),
 				204,
 			);
+		}),
+	);
+});
+
+layer(TestLayer, { timeout: 60_000 })("Platform Worker", (it) => {
+	it.effect("the first request leaves nothing of itself in the router", () =>
+		Effect.gen(function* () {
+			// The router is built while handling this request.
+			assert.strictEqual((yield* mcpPost()).status, 401);
+
+			assert.strictEqual(
+				yield* status(
+					request("POST", "/api/auth/login").pipe(
+						HttpClientRequest.bodyJsonUnsafe({ email: adminEmail, password: "guess" }),
+					),
+				),
+				401,
+			);
+			const token = yield* login();
+			assert.strictEqual(yield* status(request("GET", "/api/auth/me"), token), 200);
+			assert.strictEqual(yield* status(request("GET", "/api/auth/me")), 401);
 		}),
 	);
 });
