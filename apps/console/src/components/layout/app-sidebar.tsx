@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { BookOpenIcon, LayoutGridIcon, SettingsIcon, UsersIcon } from "lucide-react";
+import { BookOpenIcon, LayoutGridIcon, SettingsIcon, ShieldIcon, UsersIcon } from "lucide-react";
 import {
 	Sidebar,
 	SidebarContent,
@@ -18,6 +18,7 @@ const workspace = [
 	{ to: "/", label: "Overview", icon: LayoutGridIcon, exact: true },
 	{ to: "/bundles", label: "Knowledge bundles", icon: BookOpenIcon, exact: false },
 	{ to: "/users", label: "Users", icon: UsersIcon, exact: false },
+	{ to: "/access", label: "Access policy", icon: ShieldIcon, exact: false },
 ] as const;
 
 const system = [{ to: "/settings", label: "Settings", icon: SettingsIcon, exact: false }] as const;

@@ -1,6 +1,7 @@
-import { ShieldIcon } from "lucide-react";
+import { PencilIcon, ShieldIcon, Trash2Icon } from "lucide-react";
 import { EmptyState } from "@/components/states";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/shared/utils";
 import { type AccessRule, describeSubject } from "./model";
@@ -11,11 +12,17 @@ export function AccessRulesList({
 	isLoading,
 	teamName,
 	emptyHint,
+	onEdit,
+	onDelete,
+	deletingId,
 }: {
 	rules: ReadonlyArray<AccessRule>;
 	isLoading: boolean;
 	teamName: (id: string) => string;
 	emptyHint: string;
+	onEdit?: (rule: AccessRule) => void;
+	onDelete?: (rule: AccessRule) => void;
+	deletingId?: number | null;
 }) {
 	if (isLoading) {
 		return (
@@ -59,6 +66,27 @@ export function AccessRulesList({
 						>
 							{rule.sensitivity ?? "all levels"}
 						</span>
+						{onEdit === undefined ? null : (
+							<Button
+								size="icon-sm"
+								variant="ghost"
+								aria-label={`Edit rule ${rule.id}`}
+								onClick={() => onEdit(rule)}
+							>
+								<PencilIcon />
+							</Button>
+						)}
+						{onDelete === undefined ? null : (
+							<Button
+								size="icon-sm"
+								variant="ghost"
+								aria-label={`Delete rule ${rule.id}`}
+								disabled={deletingId === rule.id}
+								onClick={() => onDelete(rule)}
+							>
+								<Trash2Icon />
+							</Button>
+						)}
 					</div>
 					<p className="text-callout text-ink-3">{rule.reason}</p>
 				</li>

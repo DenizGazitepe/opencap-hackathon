@@ -21,6 +21,7 @@ import {
 	SelectValue,
 } from "@/components/ui/select";
 import { teamsQuery } from "@/features/teams/queries";
+import { api } from "@/shared/api";
 import {
 	isUserRole,
 	roleLabel,
@@ -44,6 +45,7 @@ const toInput = (user: User | undefined): UserInput => ({
 	role: roleOf(user),
 	teamId: user?.teamId ?? null,
 	status: user?.status ?? "invited",
+	password: "",
 });
 
 function validate(input: UserInput) {
@@ -193,7 +195,7 @@ function UserForm({
 						</Select>
 					</FormField>
 				</div>
-				{user === undefined ? null : (
+				{user === undefined || api.mode === "http" ? null : (
 					<FormField id="user-status" label="Status">
 						<Select
 							items={statusItems}
@@ -216,6 +218,23 @@ function UserForm({
 						</Select>
 					</FormField>
 				)}
+				<FormField
+					id="user-password"
+					label="Password"
+					hint={
+						user === undefined
+							? "Optional. Required only for admin console sign-in."
+							: "Leave blank to keep the current password."
+					}
+				>
+					<Input
+						id="user-password"
+						type="password"
+						autoComplete="new-password"
+						value={input.password ?? ""}
+						onChange={(event) => set("password", event.target.value)}
+					/>
+				</FormField>
 			</DialogBody>
 			<DialogFooter>
 				<Button type="button" variant="ghost" onClick={onDone}>

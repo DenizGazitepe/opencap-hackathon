@@ -1,4 +1,6 @@
 import {
+	type AccessLogEntry as ApiAccessLogEntry,
+	type AccessRule as ApiAccessRule,
 	AdminAuthorization,
 	type Bundle as ApiBundle,
 	type BundleFile as ApiBundleFile,
@@ -18,9 +20,10 @@ import * as Redacted from "effect/Redacted";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpApiClient from "effect/http-api/HttpApiClient";
 import * as HttpApiMiddleware from "effect/http-api/HttpApiMiddleware";
+import type { AccessLogEntry, AccessRule, AccessRuleInput } from "@/features/access/model";
 import type { Bundle, BundleFile, BundleFileSummary, BundleInput } from "@/features/bundles/model";
-import type { Team } from "@/features/teams/model";
-import type { User, UserInput } from "@/features/users/model";
+import type { Team, TeamInput } from "@/features/teams/model";
+import type { IssuedAgentSession, User, UserInput } from "@/features/users/model";
 import { ApiError, type ConsoleApi } from "./console-api";
 
 const TOKEN_STORAGE_KEY = "opencap.admin.token";
@@ -28,6 +31,12 @@ const TOKEN_STORAGE_KEY = "opencap.admin.token";
 const getSessionToken = (): string | null => {
 	if (typeof window === "undefined") return null;
 	return window.localStorage.getItem(TOKEN_STORAGE_KEY);
+};
+
+const setSessionToken = (token: string | null) => {
+	if (typeof window === "undefined") return;
+	if (token === null) window.localStorage.removeItem(TOKEN_STORAGE_KEY);
+	else window.localStorage.setItem(TOKEN_STORAGE_KEY, token);
 };
 
 const splitBundleId = (id: string): { group: BundleGroup; name: string } => {
@@ -57,7 +66,10 @@ const mapBundle = (b: ApiBundle): Bundle => ({
 	domains: [],
 	tags: [],
 	source: { kind: "git", repository: "R2 object storage", path: b.id, ref: "live" },
-	mcp: { enabled: true, tools: ["list_bundles", "search", "open", "follow_link"] },
+	mcp: {
+		enabled: true,
+		tools: ["list_bundles", "search", "open", "follow_link"],
+	},
 	lastError: null,
 });
 
@@ -76,6 +88,46 @@ const mapBundleFile = (f: ApiBundleFile): BundleFile => ({
 	updatedAt: DateTime.toDateUtc(f.updatedAt),
 });
 
+const mapAccessRule = (r: ApiAccessRule): AccessRule => ({
+	id: r.id,
+	subjectKind: r.subjectKind,
+	subjectId: r.subjectId,
+	bundlePattern: r.bundlePattern,
+	sensitivity: r.sensitivity,
+	effect: r.effect,
+	reason: r.reason,
+	createdAt: new Date(0),
+});
+
+const toApiRuleInput = (r: {
+	subjectKind: AccessRule["subjectKind"];
+	subjectId: string | null;
+	bundlePattern: string;
+	sensitivity: AccessRule["sensitivity"];
+	effect: AccessRule["effect"];
+	reason: string;
+}) => ({
+	subjectKind: r.subjectKind,
+	subjectId: r.subjectKind === "everyone" ? null : r.subjectId,
+	bundlePattern: r.bundlePattern,
+	sensitivity: r.sensitivity,
+	effect: r.effect,
+	reason: r.reason,
+});
+
+const mapAccessLogEntry = (entry: ApiAccessLogEntry): AccessLogEntry => ({
+	id: entry.id,
+	sessionId: entry.sessionId,
+	userId: entry.userId,
+	action: entry.action,
+	bundleId: entry.bundleId,
+	conceptId: entry.conceptId,
+	decision: entry.decision === "allowed" ? "allowed" : "denied",
+	ruleId: entry.ruleId,
+	reason: entry.reason,
+	createdAt: new Date(entry.at),
+});
+
 const mapTeam = (t: ApiTeam): Team => ({
 	id: t.id,
 	name: t.name,
@@ -90,6 +142,7 @@ const mapUser = (u: ApiUser): User => ({
 	teamId: u.teamId,
 	email: u.email ?? "",
 	isAdmin: u.isAdmin,
+	hasPassword: u.hasPassword,
 	createdAt: new Date(0),
 	status: "active",
 	lastActiveAt: null,
@@ -99,6 +152,7 @@ const toApiError = (error: unknown): ApiError => {
 	if (error instanceof ApiError) return error;
 	if (Predicate.isTagged(error, "NotFound")) return new ApiError(404, "Not found");
 	if (Predicate.isTagged(error, "Unauthorized")) return new ApiError(401, "Unauthorized");
+	if (Predicate.isTagged(error, "Forbidden")) return new ApiError(403, "Forbidden");
 	if (Predicate.isTagged(error, "Conflict")) return new ApiError(409, "Conflict");
 	if (Predicate.isTagged(error, "BadRequest")) return new ApiError(400, "Bad request");
 	return new ApiError(500, error instanceof Error ? error.message : String(error));
@@ -145,6 +199,42 @@ export function createHttpApi(baseUrl: string): ConsoleApi {
 	return {
 		mode: "http",
 
+		isAuthenticated: () => {
+			const token = getSessionToken();
+			return token !== null && token.length > 0;
+		},
+
+		login: async (email: string, password: string) => {
+			const issued = await run((client) =>
+				client.auth.login({
+					payload: { email: email.trim(), password: Redacted.make(password) },
+				}),
+			);
+			setSessionToken(issued.token);
+			return {
+				id: issued.session.principal.userId,
+				name: issued.session.principal.name,
+				role: issued.session.principal.role ?? "admin",
+				teamId: issued.session.principal.teamId,
+				email: email.trim(),
+				isAdmin: issued.session.principal.isAdmin,
+				hasPassword: true,
+				createdAt: new Date(0),
+				status: "active",
+				lastActiveAt: new Date(),
+			};
+		},
+
+		logout: async () => {
+			try {
+				await run((client) => client.auth.logout({}));
+			} catch {
+				// Always clear the local session even if the token is already expired or revoked.
+			} finally {
+				setSessionToken(null);
+			}
+		},
+
 		me: () =>
 			run((client) => client.auth.me({})).then((session) => ({
 				id: session.principal.userId,
@@ -164,8 +254,9 @@ export function createHttpApi(baseUrl: string): ConsoleApi {
 		getUser: (id) =>
 			run((client) => client.admin.getUser({ params: { userId: id } })).then(mapUser),
 
-		createUser: (input: UserInput) =>
-			run((client) =>
+		createUser: (input: UserInput) => {
+			const password = input.password;
+			return run((client) =>
 				client.admin.createUser({
 					payload: {
 						name: input.name,
@@ -173,12 +264,17 @@ export function createHttpApi(baseUrl: string): ConsoleApi {
 						teamId: input.teamId,
 						email: input.email,
 						isAdmin: input.role === "admin",
+						...(password !== undefined && password.length > 0
+							? { password: Redacted.make(password) }
+							: {}),
 					},
 				}),
-			).then(mapUser),
+			).then(mapUser);
+		},
 
-		updateUser: (id: string, input: UserInput) =>
-			run((client) =>
+		updateUser: (id: string, input: UserInput) => {
+			const password = input.password;
+			return run((client) =>
 				client.admin.putUser({
 					params: { userId: id },
 					payload: {
@@ -187,15 +283,58 @@ export function createHttpApi(baseUrl: string): ConsoleApi {
 						teamId: input.teamId,
 						email: input.email,
 						isAdmin: input.role === "admin",
+						...(password !== undefined && password.length > 0
+							? { password: Redacted.make(password) }
+							: {}),
 					},
 				}),
-			).then(mapUser),
+			).then(mapUser);
+		},
+
+		deleteUser: (id: string) =>
+			run((client) => client.admin.deleteUser({ params: { userId: id } })).then(
+				() => undefined,
+			),
+
+		issueSession: (userId: string, lifetimeHours?: number): Promise<IssuedAgentSession> =>
+			run((client) =>
+				client.admin.issueSession({
+					params: { userId },
+					payload: lifetimeHours === undefined ? {} : { lifetimeHours },
+				}),
+			).then((issued) => ({
+				token: issued.token,
+				sessionId: issued.session.sessionId,
+				userId: issued.session.principal.userId,
+				expiresAt: DateTime.toDateUtc(issued.session.expiresAt),
+			})),
+
+		revokeSession: (sessionId: string) =>
+			run((client) => client.admin.revokeSession({ params: { sessionId } })).then(
+				() => undefined,
+			),
 
 		listTeams: () =>
 			run((client) => client.admin.listTeams({})).then((rows) => rows.map(mapTeam)),
 
+		putTeam: (id: string, input: TeamInput) =>
+			run((client) =>
+				client.admin.putTeam({
+					params: { teamId: id },
+					payload: {
+						name: input.name,
+						description: input.description,
+					},
+				}),
+			).then(mapTeam),
+
+		deleteTeam: (id: string) =>
+			run((client) => client.admin.deleteTeam({ params: { teamId: id } })).then(
+				() => undefined,
+			),
+
 		listBundles: () =>
-			run((client) => client.bundles.list({})).then((rows) => rows.map(mapBundle)),
+			run((client) => client.admin.listBundles({})).then((rows) => rows.map(mapBundle)),
 
 		getBundle: (id: string) =>
 			run((client) => client.bundles.get({ params: splitBundleId(id) })).then(mapBundle),
@@ -223,6 +362,11 @@ export function createHttpApi(baseUrl: string): ConsoleApi {
 					},
 				}),
 			).then(mapBundle),
+
+		deleteBundle: (id: string) =>
+			run((client) => client.admin.deleteBundle({ params: splitBundleId(id) })).then(
+				() => undefined,
+			),
 
 		setBundleEnabled: () =>
 			Promise.reject(
@@ -261,6 +405,71 @@ export function createHttpApi(baseUrl: string): ConsoleApi {
 				client.bundles.deleteFile({ params: splitBundleId(bundleId), query: { path } }),
 			).then(() => undefined),
 
-		listAccessRules: async () => [],
+		listAccessRules: () =>
+			run((client) => client.admin.listAccessRules({})).then((rows) =>
+				rows.map(mapAccessRule),
+			),
+
+		createAccessRule: async (input: AccessRuleInput) => {
+			const existing = await run((client) => client.admin.listAccessRules({}));
+			const updated = await run((client) =>
+				client.admin.putAccessRules({
+					payload: {
+						rules: [...existing.map(toApiRuleInput), toApiRuleInput(input)],
+					},
+				}),
+			);
+			const created = updated.at(-1);
+			if (created === undefined) {
+				throw new ApiError(500, "Platform did not return the created access rule");
+			}
+			return mapAccessRule(created);
+		},
+
+		updateAccessRule: async (ruleId: number, input: AccessRuleInput) => {
+			const existing = await run((client) => client.admin.listAccessRules({}));
+			const index = existing.findIndex((rule) => rule.id === ruleId);
+			if (index === -1) {
+				throw new ApiError(404, `Rule ${ruleId} not found`);
+			}
+			const nextRules = existing.map((rule, idx) =>
+				idx === index ? toApiRuleInput(input) : toApiRuleInput(rule),
+			);
+			const updated = await run((client) =>
+				client.admin.putAccessRules({
+					payload: { rules: nextRules },
+				}),
+			);
+			const saved = updated[index];
+			if (saved === undefined) {
+				throw new ApiError(500, "Platform did not return the updated access rule");
+			}
+			return mapAccessRule(saved);
+		},
+
+		deleteAccessRule: async (ruleId: number) => {
+			const existing = await run((client) => client.admin.listAccessRules({}));
+			const remaining = existing.filter((rule) => rule.id !== ruleId);
+			if (remaining.length === existing.length) {
+				throw new ApiError(404, `Rule ${ruleId} not found`);
+			}
+			await run((client) =>
+				client.admin.putAccessRules({
+					payload: { rules: remaining.map(toApiRuleInput) },
+				}),
+			);
+		},
+
+		listAccessLog: (filter) =>
+			run((client) =>
+				client.admin.listAccessLog({
+					query: filter?.sessionId ? { sessionId: filter.sessionId } : {},
+				}),
+			).then((rows) => {
+				const mapped = rows.map(mapAccessLogEntry);
+				return filter?.userId === undefined
+					? mapped
+					: mapped.filter((entry) => entry.userId === filter.userId);
+			}),
 	};
 }

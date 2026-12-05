@@ -16,4 +16,4 @@ export const api: ConsoleApi =
 		? createHttpApi(platformUrl)
 		: createMockApi(readMockOptions());
 
-export { ApiError, isNotFound, type ConsoleApi } from "./console-api";
+export { ApiError, isNotFound, isUnauthorized, type ConsoleApi } from "./console-api";

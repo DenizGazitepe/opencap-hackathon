@@ -3,7 +3,9 @@ import {
 	type ErrorComponentProps,
 	Link,
 	Outlet,
+	redirect,
 	useRouter,
+	useRouterState,
 } from "@tanstack/react-router";
 import { CompassIcon } from "lucide-react";
 import { MotionConfig } from "motion/react";
@@ -14,8 +16,17 @@ import { buttonVariants } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import type { RouterContext } from "@/router-context";
+import { api, isUnauthorized } from "@/shared/api";
 
 export const Route = createRootRouteWithContext<RouterContext>()({
+	beforeLoad: ({ location }) => {
+		if (location.pathname !== "/login" && !api.isAuthenticated()) {
+			throw redirect({
+				to: "/login",
+				search: { redirect: location.href },
+			});
+		}
+	},
 	component: RootLayout,
 	notFoundComponent: NotFound,
 	errorComponent: RootError,
@@ -24,6 +35,9 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 /** Retry reruns the failed route loaders (`router.invalidate`), not only the boundary. */
 function RootError({ error, reset }: ErrorComponentProps) {
 	const router = useRouter();
+	// 401s are handled centrally by the QueryClient cache error handler in router.tsx.
+	if (isUnauthorized(error)) return null;
+
 	return (
 		<Panel>
 			<ErrorState
@@ -39,12 +53,20 @@ function RootError({ error, reset }: ErrorComponentProps) {
 }
 
 function RootLayout() {
+	const isLogin = useRouterState({
+		select: (state) => state.location.pathname === "/login",
+	});
+
 	return (
 		<MotionConfig reducedMotion="user">
 			<TooltipProvider>
-				<AppShell>
+				{isLogin ? (
 					<Outlet />
-				</AppShell>
+				) : (
+					<AppShell>
+						<Outlet />
+					</AppShell>
+				)}
 				<Toaster />
 			</TooltipProvider>
 		</MotionConfig>
