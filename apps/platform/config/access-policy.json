@@ -1,0 +1,53 @@
+{
+	"$comment": "The access policy as data. Access needs a matching allow rule and no matching deny rule. Apply it with `bun run register:bundles` (or `--policy-only`). See docs/access-policy.md.",
+	"rules": [
+		{
+			"subjectKind": "everyone",
+			"subjectId": null,
+			"bundlePattern": "portfolio/*",
+			"sensitivity": null,
+			"effect": "allow",
+			"reason": "Portfolios describe what 3C sells and are open to every 3C employee."
+		},
+		{
+			"subjectKind": "everyone",
+			"subjectId": null,
+			"bundlePattern": "account/*",
+			"sensitivity": "public",
+			"effect": "allow",
+			"reason": "Public, high-level customer facts may be used by every 3C employee."
+		},
+		{
+			"subjectKind": "team",
+			"subjectId": "ferrostahl",
+			"bundlePattern": "account/ferrostahl",
+			"sensitivity": null,
+			"effect": "allow",
+			"reason": "The Ferrostahl account team owns the Ferrostahl bundle."
+		},
+		{
+			"subjectKind": "team",
+			"subjectId": "alutech",
+			"bundlePattern": "account/alutech",
+			"sensitivity": null,
+			"effect": "allow",
+			"reason": "The AluTech account team owns the AluTech bundle."
+		},
+		{
+			"subjectKind": "team",
+			"subjectId": "alutech",
+			"bundlePattern": "account/ferrostahl",
+			"sensitivity": "confidential",
+			"effect": "deny",
+			"reason": "Competitor wall: AluTech's team never sees confidential Ferrostahl content, whatever other rule applies."
+		},
+		{
+			"subjectKind": "team",
+			"subjectId": "ferrostahl",
+			"bundlePattern": "account/alutech",
+			"sensitivity": "confidential",
+			"effect": "deny",
+			"reason": "Competitor wall: Ferrostahl's team never sees confidential AluTech content, whatever other rule applies."
+		}
+	]
+}

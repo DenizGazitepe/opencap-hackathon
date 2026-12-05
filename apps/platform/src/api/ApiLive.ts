@@ -1,4 +1,6 @@
 import {
+	AccessLogEntry,
+	AccessRule,
 	AdminAuthorization,
 	Bundle,
 	BundleFile,
@@ -10,14 +12,15 @@ import {
 	User,
 } from "@opencap/api";
 import { Auth, CurrentSession, type IssuedSession as IssuedSessionWithSecret } from "@opencap/auth";
-import { Db, teams, users } from "@opencap/db";
+import { accessLog, accessRules, Db, teams, users } from "@opencap/db";
 import {
 	type BundleFileContent,
 	type BundleFileEntry,
 	type BundleRow,
 	BundleService,
 } from "@opencap/storage";
-import { asc, eq } from "drizzle-orm";
+import { asc, desc, eq } from "drizzle-orm";
+import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -75,6 +78,17 @@ const toBundleFile = (file: BundleFileContent) =>
 
 const toIssued = (issued: IssuedSessionWithSecret) =>
 	new IssuedSession({ token: Redacted.value(issued.token), session: issued.session });
+
+const toRule = (row: typeof accessRules.$inferSelect) =>
+	new AccessRule({
+		id: row.id,
+		subjectKind: row.subjectKind,
+		subjectId: row.subjectId,
+		bundlePattern: row.bundlePattern,
+		sensitivity: row.sensitivity,
+		effect: row.effect,
+		reason: row.reason,
+	});
 
 /** Fails with an empty 404 when an update or delete matched no row. */
 const requireRow = (rows: ReadonlyArray<{ readonly id: string }>) =>
@@ -331,6 +345,65 @@ const AdminGroupLive = HttpApiBuilder.group(
 							BundleNotFound: () => Effect.fail(new HttpApiError.NotFound()),
 							TeamNotFound: () => Effect.fail(new HttpApiError.NotFound()),
 						}),
+					),
+			)
+			.handle("listAccessRules", () =>
+				db
+					.select()
+					.from(accessRules)
+					.orderBy(asc(accessRules.id))
+					.pipe(
+						Effect.map((rows) => rows.map(toRule)),
+						Effect.orDie,
+					),
+			)
+			.handle(
+				"putAccessRules",
+				Effect.fn("PlatformApi.putAccessRules")(function* ({ payload }) {
+					yield* db.delete(accessRules).pipe(Effect.orDie);
+					const inserted = yield* Effect.forEach(
+						Arr.chunksOf(payload.rules, 12),
+						(chunk) =>
+							db
+								.insert(accessRules)
+								.values([...chunk])
+								.returning()
+								.pipe(Effect.orDie),
+					);
+					return inserted.flat().map(toRule);
+				}),
+			)
+			.handle("listAccessLog", ({ query }) =>
+				db
+					.select()
+					.from(accessLog)
+					.where(
+						query.sessionId === undefined
+							? undefined
+							: eq(accessLog.sessionId, query.sessionId),
+					)
+					.orderBy(desc(accessLog.id))
+					.limit(Math.min(Math.max(Math.trunc(query.limit ?? 500), 1), 5000))
+					.pipe(
+						Effect.map((rows) =>
+							rows.map(
+								(row) =>
+									new AccessLogEntry({
+										id: row.id,
+										at: row.createdAt.toISOString(),
+										sessionId: row.sessionId,
+										userId: row.userId,
+										action: row.action,
+										bundleId: row.bundleId,
+										conceptId: row.conceptId,
+										query: row.query,
+										decision: row.decision,
+										ruleId: row.ruleId,
+										reason: row.reason,
+									}),
+							),
+						),
+						Effect.orDie,
 					),
 			)
 			.handle("deleteBundle", ({ params }) =>

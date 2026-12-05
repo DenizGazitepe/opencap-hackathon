@@ -21,7 +21,7 @@ layer(DbTest, { timeout: 60_000 })("Db on local D1", (it) => {
 		Effect.gen(function* () {
 			const db = yield* Db;
 			const tables = yield* db.all<{ name: string }>(
-				sql`select name from sqlite_master where type = 'table' and name not like 'sqlite_%' and name not like '_cf_%' order by name`,
+				sql`select name from sqlite_master where type = 'table' and name not like 'sqlite_%' and name not like '_cf_%' and name not like 'concepts_fts%' order by name`,
 			);
 			assert.deepStrictEqual(
 				tables.map((table) => table.name),

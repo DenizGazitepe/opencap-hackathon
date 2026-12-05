@@ -1,7 +1,6 @@
-import { Bundle, BundleFile, BundleFileSummary } from "@opencap/api";
+import { BundleFile, BundleFileSummary } from "@opencap/api";
 import { CurrentSession } from "@opencap/auth";
 import { BundleService } from "@opencap/storage";
-import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as Tool from "effect/ai/Tool";
@@ -13,13 +12,6 @@ class BundleToolError extends Schema.TaggedError<
 >()("BundleToolError", {
 	message: Schema.String,
 }) {}
-
-const ListBundles = Tool.make("list_bundles", {
-	description: "Lists all registered knowledge bundles hosted in object storage.",
-	parameters: Tool.EmptyParams,
-	success: Schema.Struct({ bundles: Schema.Array(Bundle) }),
-	dependencies: [CurrentSession],
-});
 
 const ListBundleFiles = Tool.make("list_bundle_files", {
 	description:
@@ -76,7 +68,6 @@ const DeleteBundleFile = Tool.make("delete_bundle_file", {
 });
 
 export const BundlesToolkit = Toolkit.make(
-	ListBundles,
 	ListBundleFiles,
 	ReadBundleFile,
 	WriteBundleFile,
@@ -87,28 +78,6 @@ export const BundlesHandlers = BundlesToolkit.toLayer(
 	Effect.gen(function* () {
 		const service = yield* BundleService;
 		return {
-			list_bundles: Effect.fn("Mcp.list_bundles")(function* () {
-				yield* CurrentSession;
-				const rows = yield* service.listBundles;
-				return {
-					bundles: rows.map(
-						(row) =>
-							new Bundle({
-								id: row.id,
-								group: row.group,
-								title: row.title,
-								description: row.description,
-								ownerTeam: row.ownerTeam,
-								okfVersion: row.okfVersion,
-								conceptCount: row.conceptCount,
-								sizeBytes: row.sizeBytes,
-								registeredAt: DateTime.fromDateUnsafe(row.registeredAt),
-								updatedAt: DateTime.fromDateUnsafe(row.updatedAt),
-							}),
-					),
-				};
-			}),
-
 			list_bundle_files: Effect.fn("Mcp.list_bundle_files")(function* ({ bundleId }) {
 				yield* CurrentSession;
 				const files = yield* service.listFiles(bundleId).pipe(

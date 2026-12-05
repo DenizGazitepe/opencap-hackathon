@@ -102,6 +102,37 @@ export class BundleFile extends Schema.Class<BundleFile, { readonly brand: uniqu
 
 const Id = Schema.NonEmptyString;
 
+const Level = Schema.Literals(["public", "internal", "confidential"]);
+
+export const AccessRuleInput = Schema.Struct({
+	subjectKind: Schema.Literals(["user", "team", "role", "everyone"]),
+	subjectId: Schema.NullOr(Schema.String),
+	bundlePattern: Schema.String,
+	sensitivity: Schema.NullOr(Level),
+	effect: Schema.Literals(["allow", "deny"]),
+	reason: Schema.String,
+});
+
+export class AccessRule extends Schema.Class<AccessRule, { readonly brand: unique symbol }>(
+	"@opencap/platform/AccessRule",
+)({ id: Schema.Finite, ...AccessRuleInput.fields }) {}
+
+export class AccessLogEntry extends Schema.Class<AccessLogEntry, { readonly brand: unique symbol }>(
+	"@opencap/platform/AccessLogEntry",
+)({
+	id: Schema.Finite,
+	at: Schema.String,
+	sessionId: Schema.String,
+	userId: Schema.String,
+	action: Schema.String,
+	bundleId: Schema.NullOr(Schema.String),
+	conceptId: Schema.NullOr(Schema.String),
+	query: Schema.NullOr(Schema.String),
+	decision: Schema.String,
+	ruleId: Schema.NullOr(Schema.Finite),
+	reason: Schema.String,
+}) {}
+
 /** A bundle id such as `portfolio/cloud`, split into its two path segments. */
 const BundlePath = { group: BundleGroup, name: Id };
 
@@ -192,6 +223,20 @@ export class AdminGroup extends HttpApiGroup.make("admin")
 		HttpApiEndpoint.delete("deleteBundle", "/bundles/:group/:name", {
 			params: BundlePath,
 			error: HttpApiError.NotFound,
+		}),
+		HttpApiEndpoint.get("listAccessRules", "/access-rules", {
+			success: Schema.Array(AccessRule),
+		}),
+		HttpApiEndpoint.put("putAccessRules", "/access-rules", {
+			payload: Schema.Struct({ rules: Schema.Array(AccessRuleInput) }),
+			success: Schema.Array(AccessRule),
+		}),
+		HttpApiEndpoint.get("listAccessLog", "/access-log", {
+			query: {
+				sessionId: Schema.optional(Schema.String),
+				limit: Schema.optional(Schema.FiniteFromString),
+			},
+			success: Schema.Array(AccessLogEntry),
 		}),
 	)
 	.middleware(AdminAuthorization)

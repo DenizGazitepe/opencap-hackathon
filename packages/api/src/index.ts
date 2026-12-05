@@ -1,4 +1,6 @@
 export {
+	AccessLogEntry,
+	AccessRule,
 	AdminAuthorization,
 	AdminGroup,
 	AuthGroup,
