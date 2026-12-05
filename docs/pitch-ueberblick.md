@@ -62,6 +62,21 @@ Belegt in der Aufgabe: „Experts are scarce and time is short“ und „möglic
 
 Diese Infos sind `confidential`. Sie prägen die Strategie und gehören in die interne Notiz (B), aber nicht in die Präsentation an den Kunden (A). Für die AluTech-Persona sind sie gesperrt, und genau dieser Kontrast ist der stärkste Demo-Moment.
 
+## Kunden-Analyse & Score
+
+**1. Kunden-Analyse (intern, nur in B):** Profil, was der Kunde wirklich will, wer entscheidet, versteckte Anforderungen (`requirements/`, 25 Stück), bekannte Risiken (`risks/`, 38 Stück), Wettbewerb.
+
+**2. Score und Abdeckung pro Angebot:**
+
+- **Score** nach den Kriterien aus dem RfP (Liefersicherheit 30 %, Preis/Risikoteilung 25 %, Vorgehen/Innovation 20 %, Wissen/Passung 15 %, Referenzen 10 %). Jeder Teilwert ist begründet. Keine Gewinnwahrscheinlichkeit, dafür fehlen die Daten.
+- **Abdeckung:** RfP-Anforderungen ✅/⚠️/❌, versteckte Anforderungen adressiert (z. B. 18/25), Risiken mit Gegenmaßnahme (z. B. 22/38).
+- **„So holst du mehr Punkte“:** konkrete Vorschläge, die man anklickt, um das Angebot zu verbessern.
+- **Varianten:** Sicher, Mutig und Partner, jeweils mit Score und nötiger Freigabe. Nur die gewählte wird komplett ausgearbeitet.
+
+**Warum stark:** Andere prüfen höchstens das RfP. Wir zeigen auch die versteckten Anforderungen und Risiken, denn die kennt nur, wer den Kunden kennt.
+
+**Achtung:** Den Score berechnet eine getrennte Prüfung, nicht der Agent, der das Angebot geschrieben hat. Bei der AluTech-Persona bleibt die Analyse fast leer.
+
 ## Pitch (Reihenfolge)
 
 1. **Pain:** Viele Angebote gleichzeitig, zu viele Leute mit eigenen Meinungen, das Portfolio bleibt ungenutzt, die Angebote holen nicht heraus, was drin wäre.

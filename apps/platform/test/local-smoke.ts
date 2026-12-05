@@ -197,12 +197,17 @@ const smoke = Effect.gen(function* () {
 	assert.deepEqual(confirmed.structuredContent, {
 		selected: [pricingBundle],
 		rejected: ["unknown-bundle"],
+		effective: [pricingBundle],
 	});
 	const rejected = yield* client.callTool({
-		tool: confirm,
-		arguments: { bundles: ["unknown-bundle"] },
+		tool: choose,
+		arguments: { task, picks: [{ bundle: "unknown-bundle", reason: "Unavailable" }] },
 	});
-	assert.deepEqual(rejected.structuredContent, { selected: [], rejected: ["unknown-bundle"] });
+	const retained = Option.getOrThrow(decodeBundlePicks(rejected.structuredContent));
+	assert.deepEqual(
+		retained.bundles.filter((bundle) => bundle.picked).map((bundle) => bundle.id),
+		[pricingBundle],
+	);
 	const scoped = yield* client.callTool({
 		tool: evidenceTool,
 		arguments: { topics: ["recovery", "pricing"], bundleIds: [recoveryBundle, pricingBundle] },
@@ -213,7 +218,20 @@ const smoke = Effect.gen(function* () {
 		uncoveredTopics: ["recovery"],
 	});
 	const cleared = yield* client.callTool({ tool: confirm, arguments: { bundles: [] } });
-	assert.deepEqual(cleared.structuredContent, { selected: [], rejected: [] });
+	assert.deepEqual(cleared.structuredContent, {
+		selected: [],
+		rejected: [],
+		effective: [recoveryBundle, pricingBundle].toSorted(),
+	});
+	const reset = yield* client.callTool({ tool: choose, arguments: { task, picks: [] } });
+	const resetPicks = Option.getOrThrow(decodeBundlePicks(reset.structuredContent));
+	assert.deepEqual(
+		resetPicks.bundles
+			.filter((bundle) => bundle.picked)
+			.map((bundle) => bundle.id)
+			.toSorted(),
+		[recoveryBundle, pricingBundle].toSorted(),
+	);
 	const restored = yield* client.callTool({
 		tool: evidenceTool,
 		arguments: { topics: ["recovery", "pricing"] },

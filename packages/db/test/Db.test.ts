@@ -33,9 +33,12 @@ layer(DbTest, { timeout: 60_000 })("Db on local D1", (it) => {
 					"concept_links",
 					"concepts",
 					"session_bundles",
+					"session_drafts",
+					"session_steps",
 					"sessions",
 					"teams",
 					"users",
+					"view_tokens",
 				],
 			);
 		}),

@@ -6,6 +6,7 @@
 		".": "./src/Platform.ts"
 	},
 	"scripts": {
+		"preview:view": "bun --watch scripts/preview-view.ts",
 		"register:policy": "bun --env-file=../../.env scripts/register-policy.ts",
 		"seed:bundles": "bun --env-file=../../.env scripts/seed-bundles.ts",
 		"seed:examples": "bun --env-file=../../.env scripts/seed-examples.ts",

@@ -49,6 +49,8 @@
 
 .oc-corner-left {
 	left: 31px;
+	width: 31px;
+	object-fit: contain;
 }
 
 .oc-corner-right {
@@ -63,15 +65,16 @@
 }
 
 .slidev-page-1 .oc-corner {
+	display: none !important;
+}
+
+.oc-logo-dark,
+.slidev-page:has(.oc-dark) .oc-logo-light {
 	display: none;
 }
 
-.oc-brand-mark,
-.oc-logo {
-	width: 31px;
-	height: 36px;
-	background: currentColor;
-	mask: url("/logo.png") center / contain no-repeat;
+.slidev-page:has(.oc-dark) .oc-logo-dark {
+	display: block;
 }
 
 .oc-kicker {
@@ -175,7 +178,7 @@
 	color: var(--oc-sky);
 }
 
-/* ---------- Slide 2: problem ---------- */
+/* ---------- Problem ---------- */
 
 .oc-row-label {
 	position: absolute;
@@ -362,106 +365,7 @@
 	font-size: 22px;
 }
 
-/* ---------- Slide 3: solution ---------- */
-
-.oc-prompt {
-	position: absolute;
-	top: 151px;
-	left: 64px;
-	display: flex;
-	width: 475px;
-	height: 55px;
-	align-items: center;
-	padding: 0 16px;
-	border: 1px solid var(--oc-line);
-	background: #fff;
-	font: 700 18px/1 var(--oc-display);
-}
-
-.oc-outputs {
-	position: absolute;
-	top: 221px;
-	left: 64px;
-	display: grid;
-	width: 476px;
-	gap: 9px;
-}
-
-.oc-output {
-	display: flex;
-	height: 43px;
-	gap: 12px;
-	align-items: center;
-	padding: 0 13px;
-	border-radius: 8px;
-	background: var(--oc-tint);
-	font: 700 15px/1 var(--oc-display);
-}
-
-.oc-gif {
-	position: absolute;
-	top: 152px;
-	left: 573px;
-	width: 322px;
-	height: 241px;
-	overflow: hidden;
-	border: 1px solid var(--oc-navy);
-	border-radius: 10px;
-}
-
-.oc-gif img {
-	width: 100%;
-	height: 100%;
-	object-fit: cover;
-}
-
-/* ---------- Slide 4: a day with Delphine ---------- */
-
-.oc-questions {
-	position: absolute;
-	top: 155px;
-	left: 64px;
-	display: grid;
-	grid-template-columns: repeat(3, 265px);
-	gap: 18px;
-}
-
-.oc-question {
-	height: 160px;
-	padding: 19px 19px 0;
-}
-
-.oc-question-title {
-	margin: 9px 0 6px;
-	font: 700 18px/22px var(--oc-display);
-}
-
-.oc-before {
-	position: relative;
-	display: inline-block;
-	color: var(--oc-brown);
-	font-size: 13px;
-	line-height: 20px;
-}
-
-.oc-before::after {
-	position: absolute;
-	top: 52%;
-	left: 0;
-	width: 100%;
-	height: 1px;
-	background: currentColor;
-	content: "";
-	transform-origin: left;
-}
-
-.oc-after {
-	font-size: 14px;
-	font-weight: 700;
-	line-height: 21px;
-}
-
-/* ---------- Slide 5: permissions ---------- */
+/* ---------- Permissions ---------- */
 
 .oc-grid {
 	position: absolute;
@@ -526,74 +430,164 @@
 	font-weight: 700;
 }
 
-/* ---------- Slide 6: architecture ---------- */
+/* ---------- Architecture ---------- */
 
-.oc-flow {
+.oc-arch {
 	position: absolute;
-	top: 178px;
+	top: 150px;
 	left: 64px;
-	display: flex;
+	display: grid;
 	width: 832px;
-	height: 230px;
-	align-items: stretch;
+	height: 270px;
+	grid-template-columns: 196px 40px 1fr 40px 196px;
+}
+
+.oc-arch-col {
+	display: grid;
+	gap: 12px;
+}
+
+.oc-arch-arrows {
+	display: grid;
+	place-items: center;
+	color: var(--oc-sky);
 }
 
 .oc-node {
-	padding: 18px;
+	padding: 14px 16px;
 	border: 1px solid var(--oc-slate-line);
 	border-radius: 12px;
 	background: var(--oc-slate);
 }
 
-.oc-flow > .oc-node {
-	flex: 1;
-}
-
 .oc-node .oc-icon {
-	width: 24px;
-	height: 24px;
+	width: 22px;
+	height: 22px;
 	color: var(--oc-sky);
 }
 
 .oc-node-title {
-	margin: 16px 0 8px;
-	font: 700 22px/1.2 var(--oc-display);
+	margin: 8px 0 4px;
+	font: 700 18px/1.2 var(--oc-display);
 }
 
 .oc-node-text {
 	color: var(--oc-mist);
-	font-size: 15px;
-	line-height: 21px;
+	font-size: 13px;
+	line-height: 18px;
 }
 
-.oc-flow-arrow {
+.oc-worker {
 	display: grid;
-	width: 40px;
-	flex: none;
-	place-items: center;
-}
-
-.oc-mcps {
-	display: grid;
-	flex: 1;
+	padding: 14px;
+	border: 1px solid var(--oc-sky);
+	border-radius: 14px;
+	background: var(--oc-slate);
 	gap: 8px;
+	grid-template-rows: auto 1fr 1fr 1fr;
 }
 
-.oc-mcps > .oc-node {
+.oc-worker-head {
 	display: flex;
 	gap: 10px;
 	align-items: center;
-	padding: 0 16px;
-	font: 700 17px/1 var(--oc-display);
+	font: 700 16px/1 var(--oc-display);
 }
 
-.oc-mcps .oc-icon {
+.oc-worker-head .oc-icon {
+	width: 22px;
+	height: 22px;
+	color: #f6821f;
+}
+
+.oc-worker-row {
+	display: flex;
+	gap: 12px;
+	align-items: center;
+	padding: 0 14px;
+	border: 1px solid var(--oc-slate-line);
+	border-radius: 10px;
+	background: var(--oc-navy);
+	color: var(--oc-mist);
+	font-size: 14px;
+	line-height: 19px;
+}
+
+.oc-worker-row b {
+	display: block;
+	color: var(--oc-cream);
+	font: 700 16px/22px var(--oc-display);
+}
+
+.oc-worker-row .oc-icon {
 	width: 20px;
 	height: 20px;
+	flex: none;
+	color: var(--oc-sky);
 }
 
-.oc-block-title {
-	font: 700 16px/21px var(--oc-display);
+.oc-worker-policy {
+	border-color: var(--oc-blue);
+	background: #1d3a70;
+}
+
+.oc-tools {
+	position: absolute;
+	top: 446px;
+	left: 64px;
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	color: var(--oc-mist);
+	font-size: 13px;
+}
+
+.oc-tools .oc-tool {
+	padding: 5px 9px;
+	border: 1px solid var(--oc-slate-line);
+	border-radius: 6px;
+	background: var(--oc-slate);
+	color: #dce6f8;
+	font:
+		500 13px/1 ui-monospace,
+		"SF Mono",
+		Menlo,
+		monospace;
+}
+
+/* ---------- How we built it ---------- */
+
+.oc-build {
+	position: absolute;
+	top: 150px;
+	left: 64px;
+	display: grid;
+	width: 832px;
+	gap: 14px;
+	grid-template-columns: 1fr 1fr;
+}
+
+.oc-build-card {
+	height: 132px;
+	padding: 16px 18px;
+	background: #fff;
+}
+
+.oc-build-card .oc-icon {
+	width: 24px;
+	height: 24px;
+	color: var(--oc-blue);
+}
+
+.oc-build-title {
+	margin: 8px 0 4px;
+	font: 700 18px/1.2 var(--oc-display);
+}
+
+.oc-build-text {
+	color: var(--oc-ink);
+	font-size: 14px;
+	line-height: 20px;
 }
 
 /* ---------- Live demo ---------- */
@@ -722,15 +716,6 @@
 	animation-delay: calc(350ms + var(--i, 0) * 80ms);
 }
 
-.slidev-page-active .oc-type {
-	animation: oc-wipe 1100ms steps(32, end) 500ms both;
-}
-
-.slidev-page-active .oc-before::after {
-	animation: oc-strike 450ms var(--oc-ease) both;
-	animation-delay: calc(900ms + var(--i, 0) * 120ms);
-}
-
 @keyframes oc-rise {
 	from {
 		opacity: 0;
@@ -752,12 +737,6 @@
 
 	to {
 		clip-path: inset(0);
-	}
-}
-
-@keyframes oc-strike {
-	from {
-		transform: scaleX(0);
 	}
 }
 
@@ -793,8 +772,6 @@
 	.slidev-page-active .oc-rise,
 	.slidev-page-active .oc-pop,
 	.slidev-page-active .oc-wipe,
-	.slidev-page-active .oc-type,
-	.slidev-page-active .oc-before::after,
 	.oc-live-dot {
 		animation: none;
 	}

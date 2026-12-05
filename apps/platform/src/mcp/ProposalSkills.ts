@@ -20,8 +20,8 @@ export const proposalInstructions =
 	"For proposals, quotes, and RfPs, load the applicable skill or call read_proposal_skill. " +
 	"Use list_bundles and choose relevant readable bundles yourself. Call choose_knowledge to apply and display your picks, then continue with the draft immediately. " +
 	"Do not ask the user to select or confirm bundles, even if the app does not render. " +
-	"Use retrieve_proposal_evidence when available, otherwise search_concepts and read_concept. " +
-	"Create the quote with the current harness's artifact or file-creation tools. Open it in the available preview or return a link to the verified file. Keep the full quote in the document. " +
+	"Use gather_evidence or retrieve_proposal_evidence when available, otherwise search_concepts and read_concept. " +
+	"Follow the loaded skill to save the quote in the proposal workspace or with the current harness's artifact or file-creation tools. Open it in the available preview or return a link to the verified file. Keep the full quote in the document. " +
 	"Cite concept IDs separately and mark missing evidence, prices, and terms as open. Honor any bundle changes the user makes later.";
 
 function registerSkill(name: (typeof proposalSkillNames)[number]) {

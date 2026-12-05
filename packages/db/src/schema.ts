@@ -28,6 +28,27 @@ export type AccessAction = (typeof accessActions)[number];
 export const accessDecisions = ["allowed", "denied"] as const;
 export type AccessDecision = (typeof accessDecisions)[number];
 
+export const stepStatuses = ["running", "done", "skipped", "failed"] as const;
+export type StepStatus = (typeof stepStatuses)[number];
+
+export const draftFormats = ["html", "markdown"] as const;
+export type DraftFormat = (typeof draftFormats)[number];
+
+export const draftAudiences = ["customer", "internal"] as const;
+export type DraftAudience = (typeof draftAudiences)[number];
+
+export const claimKinds = ["fact", "rfp", "recommendation", "assumption", "gap"] as const;
+export type ClaimKind = (typeof claimKinds)[number];
+
+/** A traceable statement in a draft and the concepts it rests on. */
+export interface DraftClaim {
+	readonly id: string;
+	readonly requirement: string | null;
+	readonly statement: string;
+	readonly kind: ClaimKind;
+	readonly concepts: ReadonlyArray<string>;
+}
+
 /** `agent`: an MCP client acting for a user. `admin`: a signed-in platform admin. */
 export const sessionKinds = ["agent", "admin"] as const;
 export type SessionKind = (typeof sessionKinds)[number];
@@ -242,6 +263,24 @@ export const sessions = sqliteTable(
 	],
 );
 
+/**
+ * A short-lived, read-only token the inline workspace view uses to read its
+ * agent session's workspace over HTTP, for hosts that do not relay the view's
+ * tool calls. Like session tokens, only the SHA-256 hex digest is stored.
+ */
+export const viewTokens = sqliteTable(
+	"view_tokens",
+	{
+		tokenHash: text("token_hash").primaryKey(),
+		sessionId: text("session_id")
+			.notNull()
+			.references(() => sessions.id, { onDelete: "cascade" }),
+		expiresAt: timestamp("expires_at").notNull(),
+		createdAt: createdAt(),
+	},
+	(table) => [index("view_tokens_session_idx").on(table.sessionId)],
+);
+
 /** The bundles a session has selected. Agent tools only read these. */
 export const sessionBundles = sqliteTable(
 	"session_bundles",
@@ -255,6 +294,58 @@ export const sessionBundles = sqliteTable(
 		selectedAt: timestamp("selected_at").notNull().default(nowMs),
 	},
 	(table) => [primaryKey({ columns: [table.sessionId, table.bundleId] })],
+);
+
+/**
+ * A step the agent reports while it works on a task, such as "Evidenz sammeln".
+ * The inline view polls these to show the user what the agent is doing.
+ */
+export const sessionSteps = sqliteTable(
+	"session_steps",
+	{
+		sessionId: text("session_id")
+			.notNull()
+			.references(() => sessions.id, { onDelete: "cascade" }),
+		stepId: text("step_id").notNull(),
+		label: text("label").notNull(),
+		status: text("status", { enum: stepStatuses }).notNull(),
+		detail: text("detail"),
+		createdAt: createdAt(),
+		updatedAt: timestamp("updated_at").notNull().default(nowMs),
+	},
+	(table) => [
+		primaryKey({ columns: [table.sessionId, table.stepId] }),
+		check("session_steps_status_check", inList("status", stepStatuses)),
+	],
+);
+
+/**
+ * A draft the agent saved for a session (bid presentation, bid note, source
+ * map), with the claims it makes and the concepts each claim cites.
+ */
+export const sessionDrafts = sqliteTable(
+	"session_drafts",
+	{
+		sessionId: text("session_id")
+			.notNull()
+			.references(() => sessions.id, { onDelete: "cascade" }),
+		name: text("name").notNull(),
+		title: text("title").notNull(),
+		format: text("format", { enum: draftFormats }).notNull(),
+		audience: text("audience", { enum: draftAudiences }).notNull(),
+		content: text("content").notNull(),
+		claims: text("claims", { mode: "json" })
+			.$type<ReadonlyArray<DraftClaim>>()
+			.notNull()
+			.default([]),
+		createdAt: createdAt(),
+		updatedAt: timestamp("updated_at").notNull().default(nowMs),
+	},
+	(table) => [
+		primaryKey({ columns: [table.sessionId, table.name] }),
+		check("session_drafts_format_check", inList("format", draftFormats)),
+		check("session_drafts_audience_check", inList("audience", draftAudiences)),
+	],
 );
 
 /**

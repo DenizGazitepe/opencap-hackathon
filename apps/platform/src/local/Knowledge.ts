@@ -8,6 +8,7 @@ import * as Schema from "effect/Schema";
 import * as McpServer from "effect/ai/McpServer";
 import * as Tool from "effect/ai/Tool";
 import * as Toolkit from "effect/ai/Toolkit";
+import { PlatformOrigin } from "../auth/McpAuth.ts";
 import {
 	ChooseKnowledgeToolkit,
 	ChooseKnowledgeView,
@@ -59,12 +60,24 @@ export const makeLocalKnowledge = Effect.fnUntraced(function* (
 			isAdmin: false,
 		}),
 	});
-	const localIdentity = McpServer.middleware<{ provides: CurrentSession }>()((effect) =>
-		Effect.provideService(effect, CurrentSession, localSession),
+	const localIdentity = McpServer.middleware<{ provides: CurrentSession | PlatformOrigin }>()(
+		(effect) =>
+			effect.pipe(
+				Effect.provideService(CurrentSession, localSession),
+				Effect.provideService(PlatformOrigin, ""),
+			),
 	);
 	const chooser = makeChooseKnowledgeHandlers(
 		Effect.succeed({
-			catalog: () => Effect.succeed(catalog),
+			catalog: () =>
+				Ref.get(selection).pipe(
+					Effect.map((current) =>
+						catalog.map((bundle) => ({
+							...bundle,
+							selected: current?.has(bundle.id) ?? false,
+						})),
+					),
+				),
 			select: (_session: AuthSession, bundleIds) => {
 				const unique = [...new Set(bundleIds)];
 				const selected = unique.filter((id) => counts.has(id));

@@ -1,0 +1,14 @@
+{
+	"name": "opencap",
+	"version": "0.1.0",
+	"description": "Select knowledge bundles, recommend bid strategies, and draft RfP responses with OpenCap.",
+	"userConfig": {
+		"session_token": {
+			"type": "string",
+			"title": "OpenCap agent session token",
+			"description": "The bearer token issued for you by an OpenCap administrator.",
+			"required": true,
+			"sensitive": true
+		}
+	}
+}
