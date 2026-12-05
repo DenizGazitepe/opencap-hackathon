@@ -28,13 +28,13 @@ The five tasks (full details in [`vendor/proposal-intelligence/challenge/README.
 
 ## Repository layout
 
-| Path                            | Contents                                                                                      |
-| ------------------------------- | --------------------------------------------------------------------------------------------- |
-| `vendor/proposal-intelligence/` | Upstream challenge repo (submodule): `challenge/`, `bundles/`, `solution/`. Read-only for us. |
-| `evidence/`                     | _(to come)_ One subfolder per task, T1–T5                                                     |
-| `apps/`                         | Deployable workspaces (Cloudflare Workers, websites). `apps/pitch`: Slidev pitch deck.        |
-| `packages/`                     | Shared library workspaces. `packages/db`: D1 schema, migrations and the `Db` Effect service.  |
-| `alchemy.run.ts`                | The single Alchemy stack that deploys every app to Cloudflare                                 |
+| Path                            | Contents                                                                                                                                                         |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `vendor/proposal-intelligence/` | Upstream challenge repo (submodule): `challenge/`, `bundles/`, `solution/`. Read-only for us.                                                                    |
+| `evidence/`                     | _(to come)_ One subfolder per task, T1–T5                                                                                                                        |
+| `apps/`                         | Deployable workspaces (Cloudflare Workers, websites). `apps/platform`: the platform Worker, serving the MCP endpoint at `/mcp`. `apps/pitch`: Slidev pitch deck. |
+| `packages/`                     | Shared library workspaces. `packages/db`: D1 schema, migrations and the `Db` Effect service.                                                                     |
+| `alchemy.run.ts`                | The single Alchemy stack that deploys every app to Cloudflare                                                                                                    |
 
 ## Getting started
 

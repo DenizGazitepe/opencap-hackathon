@@ -8,7 +8,7 @@
 		],
 		"catalog": {
 			"@alchemy.run/cloudflare": "2.0.0-beta.88",
-			"@cloudflare/workers-types": "^5.20261203.1",
+			"@cloudflare/workers-types": "5.20261203.1",
 			"@effect/platform-bun": "~4.2.0",
 			"@types/bun": "^1.4.5",
 			"alchemy": "2.0.0-beta.88",
@@ -39,7 +39,8 @@
 		"test": "bun run --filter \"*\" test"
 	},
 	"dependencies": {
-		"@opencap/db": "workspace:*"
+		"@opencap/db": "workspace:*",
+		"@opencap/platform": "workspace:*"
 	},
 	"devDependencies": {
 		"@alchemy.run/cloudflare": "catalog:",
@@ -56,6 +57,9 @@
 		"oxlint-plugin-effect": "^0.32.4",
 		"oxlint-tsgolint": "^7.0.2009",
 		"typescript": "catalog:"
+	},
+	"overrides": {
+		"workerd": "1.20261203.1"
 	},
 	"packageManager": "bun@1.4.5",
 	"intent": {

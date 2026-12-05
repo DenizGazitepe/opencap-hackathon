@@ -38,6 +38,8 @@ Use Bun for everything: `bun install`, `bun add`, `bunx`. Never use npm, pnpm, y
 - Database schema changes: edit `packages/db/src/schema.ts`, then run `bun run generate --name <change>` in `packages/db` and commit the migration (see `packages/db/README.md`).
 - `bun run plan` / `deploy` / `destroy` / `dev`: Alchemy. `deploy` and `destroy` change the live Cloudflare account, so run them only when the user asks. `plan` is safe once the state store exists. `dev` runs Workers locally but deploys cloud-only resources, so tell the user what it will create first. On an account without a state store, both deploy it first (see the `alchemy` skill).
 
+Workers target the latest Cloudflare runtime. Keep three things on the same release date: the `@cloudflare/workers-types` catalog version (`5.<date>.x`), the `workerd` override in the root `package.json` (`1.<date>.x`, the local runtime), and each Worker's `compatibility.date`. A Worker's date may not be newer than the local workerd supports.
+
 Inside package.json scripts, call `bun check` and `bun fmt` with `--no-script`, since both run a same-named script when one exists. Scripts that run several scripts use `bun run --parallel` or `bun run --sequential`.
 
 ## Skills
