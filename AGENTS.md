@@ -19,7 +19,7 @@ Use Bun for everything: `bun install`, `bun add`, `bunx`. Never use npm, pnpm, y
 - `bun fmt`: formats (tabs, width 4, sorted `package.json`; see `oxfmt.config.ts`).
 - `bun run lint`: oxlint with the Effect rules (`oxlint.config.ts`).
 - `bun run typecheck`: `bun check -b` over every referenced workspace.
-- `bun run plan` / `deploy` / `destroy` / `dev`: Alchemy. `deploy` and `destroy` change the live Cloudflare account, so run them only when the user asks. `plan` and `dev` are safe once the state store exists; on an account without one, they deploy it first (see the `alchemy` skill).
+- `bun run plan` / `deploy` / `destroy` / `dev`: Alchemy. `deploy` and `destroy` change the live Cloudflare account, so run them only when the user asks. `plan` is safe once the state store exists. `dev` runs Workers locally but deploys cloud-only resources, so tell the user what it will create first. On an account without a state store, both deploy it first (see the `alchemy` skill).
 
 Inside package.json scripts, call `bun check` and `bun fmt` with `--no-script`, since both run a same-named script when one exists. Scripts that run several scripts use `bun run --parallel` or `bun run --sequential`.
 
@@ -32,6 +32,8 @@ Inside package.json scripts, call `bun check` and `bun fmt` with `--no-script`, 
 # Learning more about Effect
 
 This repository uses the Effect Typescript library.
+
+`effect` is already a root dependency, pinned in the `package.json` catalog. Ignore the `effect-ts` skill's `pnpm add` step; never add Effect again.
 
 Before writing any Effect code, first read `node_modules/effect/AGENTS.md`
 **completely**, and follow the links in the file when required.
