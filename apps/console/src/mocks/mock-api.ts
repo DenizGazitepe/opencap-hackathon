@@ -153,6 +153,7 @@ function createStore(): ConsoleApi {
 					id: `u-${crypto.randomUUID().slice(0, 8)}`,
 					name: "",
 					email: "",
+					isAdmin: input.role === "admin",
 					role: null,
 					teamId: null,
 					status: "invited",

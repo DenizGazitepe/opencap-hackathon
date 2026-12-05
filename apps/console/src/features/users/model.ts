@@ -32,7 +32,7 @@ export const roleLabels: Record<UserRole, string> = {
 	admin: "Platform admin",
 };
 
-export type User = UserRow & {
+export type User = Omit<UserRow, "passwordHash"> & {
 	/** PROVISIONAL */
 	email: string;
 	/** PROVISIONAL */

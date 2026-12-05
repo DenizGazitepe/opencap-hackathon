@@ -13,6 +13,9 @@ import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as HttpEffect from "effect/http/HttpEffect";
+import draftRfpResponse from "../skills/draft-rfp-response/SKILL.md?raw";
+import recommendBidStrategy from "../skills/recommend-bid-strategy/SKILL.md?raw";
+import selectKnowledgeBundles from "../skills/select-knowledge-bundles/SKILL.md?raw";
 import { Bundle, IssuedSession, User } from "../src/api/Api.ts";
 import { makeFetch } from "../src/App.ts";
 
@@ -92,6 +95,7 @@ const mcpClient = Effect.fnUntraced(function* (token: string | undefined) {
 			name: "platform-test",
 			version: "0.0.0",
 			protocol: McpProtocol.v2026_07_28,
+			extensions: { skills: true },
 			url: `${origin}/mcp`,
 		}).pipe(
 			Layer.provide(
@@ -237,6 +241,34 @@ layer(TestLayer, { timeout: 60_000 })("Platform", (it) => {
 			assert.strictEqual((yield* mcpPost(sessions.delphine.token)).status, 401);
 			yield* Effect.flip(listTools(sessions.delphine.token));
 			yield* listTools(sessions.teodoro.token);
+		}).pipe(Effect.scoped),
+	);
+
+	it.effect("serves the portable proposal skill files and their manifests over MCP", () =>
+		Effect.gen(function* () {
+			const adminToken = yield* login();
+			const sessions = yield* seedExamples(adminToken);
+			const sourceByName = new Map([
+				["draft-rfp-response", draftRfpResponse],
+				["recommend-bid-strategy", recommendBidStrategy],
+				["select-knowledge-bundles", selectKnowledgeBundles],
+			]);
+			const client = yield* mcpClient(sessions.delphine.token);
+			const skills = yield* client.listSkills();
+			assert.sameMembers(
+				skills.map((skill) => skill.frontmatter.name),
+				Array.from(sourceByName.keys()),
+			);
+
+			for (const listed of skills) {
+				const skill = yield* client.getSkill({ uri: listed.uri });
+				assert.deepStrictEqual(skill, listed);
+				assert.isArray(skill.resources);
+				const result = yield* client.readSkillResource({ skill, uri: skill.uri });
+				const source = sourceByName.get(skill.frontmatter.name);
+				const content = result.contents[0];
+				assert.strictEqual(content && "text" in content ? content.text : undefined, source);
+			}
 		}).pipe(Effect.scoped),
 	);
 

@@ -201,6 +201,7 @@ export function seedUsers(now: number): Array<User> {
 		teamId,
 		status,
 		email: `${name.toLowerCase().replace(/\s+/g, ".")}@cumulus.example`,
+		isAdmin: role === "admin",
 		createdAt: at("2026-11-20T08:00:00Z"),
 		lastActiveAt: lastActiveMs === null ? null : ago(now, lastActiveMs),
 	});
