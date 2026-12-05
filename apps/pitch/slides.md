@@ -221,7 +221,26 @@ Gebaut in TypeScript als Bun-Monorepo. Jeder Baustein ist ein Effect-Service, au
 class: oc oc-dark
 ```
 
-<div class="oc-kicker oc-rise">Danke</div>
+<div class="oc-kicker oc-rise">Sponsoren</div>
+<div class="oc-abs oc-hero oc-rise" style="--i: 1; top: 150px; right: 64px; left: 64px; text-align: center">Danke an unsere Sponsoren</div>
+<div class="oc-abs oc-rise" style="--i: 3; top: 270px; right: 64px; left: 64px; display: flex; gap: 20px; align-items: center; justify-content: center">
+<simple-icons-openrouter style="width: 64px; height: 64px" role="img" aria-label="OpenRouter" />
+<span class="oc-display" style="font-size: 56px; line-height: 1">OpenRouter</span>
+</div>
+
+<!--
+**2:55 – 2:58**
+
+Ein großes Danke an unseren Sponsor OpenRouter.
+-->
+
+---
+
+```yaml
+class: oc oc-dark
+```
+
+<div class="oc-kicker oc-rise">Fragen</div>
 <div class="oc-abs oc-hero oc-rise" style="--i: 1; top: 200px; left: 64px">Fragen?</div>
 <div class="oc-abs oc-lead oc-rise" style="--i: 2; top: 280px; left: 64px; width: 721px">Platform und Console laufen live auf Cloudflare.</div>
 <div class="oc-footer oc-rise" style="--i: 4">
@@ -230,7 +249,7 @@ class: oc oc-dark
 </div>
 
 <!--
-**2:55 – 3:00**
+**2:58 – 3:00**
 
-Alles, was ihr gesehen habt, läuft live. Danke! Eure Fragen?
+Alles, was ihr gesehen habt, läuft live. Eure Fragen?
 -->
