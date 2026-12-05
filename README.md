@@ -2,13 +2,9 @@
 
 Our solution to the **Proposal Intelligence** challenge of the AI Hackathon by START Stuttgart at Capgemini (5 December 2026).
 
-The problem statement, knowledge bundles and example RfP live in the upstream repository, vendored here as a git submodule:
+The problem statement, knowledge bundles and example RfP are copied into `vendor/proposal-intelligence/` as plain files.
 
-```
-vendor/proposal-intelligence   →   git@github.com:cgkblan/proposal-intelligence.git
-```
-
-> All data in the upstream repository is artificial. The companies, people, systems, prices, references and contracts are invented.
+> All data in `vendor/proposal-intelligence/` is artificial. The companies, people, systems, prices, references and contracts are invented.
 
 ## The problem in short
 
@@ -30,23 +26,13 @@ The five tasks (full details in [`vendor/proposal-intelligence/challenge/README.
 
 | Path | Contents |
 |---|---|
-| `vendor/proposal-intelligence/` | Upstream challenge repo (submodule): `challenge/`, `bundles/`, `solution/`. Read-only for us. |
+| `vendor/proposal-intelligence/` | Challenge material (plain copy): `challenge/`, `bundles/`, `solution/`. Read-only for us. |
 | `evidence/` | *(to come)* One subfolder per task, T1–T5 |
 
 ## Getting started
 
-Clone with the submodule:
-
 ```sh
-git clone --recurse-submodules https://github.com/DenizGazitepe/opencap-hackathon.git
-# or, in an existing clone:
-git submodule update --init
-```
-
-Pull upstream bundle/challenge updates (facilitators may change the data during the event):
-
-```sh
-git submodule update --remote vendor/proposal-intelligence
+git clone https://github.com/DenizGazitepe/opencap-hackathon.git
 ```
 
 How to start the platform will be documented here as it is built.

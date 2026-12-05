@@ -1,3 +1,0 @@
-[submodule "vendor/proposal-intelligence"]
-	path = vendor/proposal-intelligence
-	url = git@github.com:cgkblan/proposal-intelligence.git
