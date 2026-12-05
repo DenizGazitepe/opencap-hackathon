@@ -26,15 +26,15 @@ Root `bun check` covers formatting, lint and type checking of this workspace. Pl
 | `src/components/layout/` | App shell: collapsible sidebar, top bar with breadcrumbs, page header, user menu.                                                                                          |
 | `src/components/`        | Shared composites: data table, panel, key-value list, empty/error states, form field.                                                                                      |
 | `src/shared/`            | Typed API client (`api/`), formatting, motion presets, `cn`.                                                                                                               |
-| `src/mocks/`             | The isolated mock adapter and fixtures. Delete when the HTTP adapter exists.                                                                                               |
+| `src/mocks/`             | In-memory mock adapter and fixtures, used when `VITE_PLATFORM_URL` is unset (offline UI development and Playwright tests).                                                 |
 | `src/styles/tokens.css`  | All design tokens. `globals.css` maps them to Tailwind and resets Tailwind's default palette, type scale, radii and shadows.                                               |
 
 ## Backend integration
 
 - **Row types come from the database schema**: `User`, `Team`, `Bundle` and `AccessRule` are built on `typeof <table>.$inferSelect` from `@opencap/db` (type-only imports, nothing from the DB client is bundled).
-- **The platform has no management HTTP API yet** (only the D1 schema and a hello-world MCP endpoint on a branch). The console talks to `ConsoleApi` (`src/shared/api/console-api.ts`); the only implementation is the in-memory mock. Its methods are a proposal to agree with the backend, not existing endpoints.
+- **HTTP and mock adapters**: The console talks to `ConsoleApi` (`src/shared/api/console-api.ts`). `src/shared/api/index.ts` selects the HTTP adapter (`src/shared/api/http-api.ts`, powered by `@opencap/api`) whenever `VITE_PLATFORM_URL` is set, and falls back to the in-memory mock (`src/mocks/`) when it is unset.
+- **Deployment**: `deploy/Console.ts` exports a `Cloudflare.Website.Vite` Worker with SPA fallback (`notFoundHandling: "single-page-application"`), wired into the root Alchemy stack (`alchemy.run.ts`) with `VITE_PLATFORM_URL` injected from the Platform Worker output.
 - **Provisional fields** are marked `PROVISIONAL` in the model files: user `email`, `status`, `lastActiveAt`; bundle `status`, `lastSyncedAt`, `lastError`, `domains`, `tags`, `source`, `mcp`.
-- To connect the real backend: implement `ConsoleApi` over HTTP and select it in `src/shared/api/index.ts`. Query keys, mutations and cache invalidation stay as they are.
 
 ### Mock knobs
 
