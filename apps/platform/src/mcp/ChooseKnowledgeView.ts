@@ -332,13 +332,21 @@ export const chooseKnowledgeView = String.raw`<!doctype html>
 			+ '<span class="rs">' + st + "</span></button>";
 	}
 
+	function readableBundleIds() {
+		return state.bundles.filter(function (b) { return b.access !== "none"; }).map(function (b) { return b.id; });
+	}
+
+	function sameBundles(left, right) {
+		return left.length === right.length && left.every(function (id) { return right.includes(id); });
+	}
+
 	function wissenPane() {
 		var picked = state.bundles.filter(function (b) { return selected[b.id]; });
 		var others = state.bundles.filter(function (b) { return !(selected[b.id]); });
 		return '<div class="rows">' + picked.map(bundleRow).join("")
 			+ (others.length ? '<div class="sep">Weiteres Wissen</div>' + others.map(bundleRow).join("") : "") + "</div>"
 			+ '<div class="note">' + svg("shield") + " Speichere deine \u00c4nderungen, damit sie f\u00fcr die weitere Arbeit gelten."
-			+ (dirty || saving ? ' <button id="save-selection"' + (saving || !Object.keys(selected).length ? " disabled" : "") + '>' + (saving ? "Wird gespeichert" : "\u00c4nderungen speichern") + "</button>" : "") + "</div>";
+			+ (dirty || saving ? ' <button id="save-selection"' + (saving ? " disabled" : "") + '>' + (saving ? "Wird gespeichert" : picked.length ? "\u00c4nderungen speichern" : "Alle lesbaren Bundles verwenden") + "</button>" : "") + "</div>";
 	}
 
 	function zugriffePane() {
@@ -463,16 +471,24 @@ export const chooseKnowledgeView = String.raw`<!doctype html>
 	}
 
 	function saveSelection() {
-		if (!dirty || saving || !Object.keys(selected).length) return;
+		if (!dirty || saving) return;
+		var requested = Object.keys(selected);
+		var reset = requested.length === 0;
 		var loaded = state;
 		saving = true; toast = ""; render();
 		// Keep the write in flight until the host replies. A timeout cannot cancel it.
-		callTool("confirm_knowledge", { bundles: Object.keys(selected) }, 0)
+		callTool("confirm_knowledge", { bundles: requested }, 0)
 			.then(function (saved) {
 				if (state !== loaded) return;
 				if (!saved || !Array.isArray(saved.selected) || !Array.isArray(saved.rejected) || !Array.isArray(saved.effective)) throw new Error("missing selection");
-				if (!saved.selected.length) {
+				if (!reset && !saved.selected.length) {
 					toast = "Keines der gew\u00e4hlten Bundles ist verf\u00fcgbar.";
+					toastErr = true;
+					return;
+				}
+				var expected = reset ? readableBundleIds() : saved.selected;
+				if (!sameBundles(expected, saved.effective)) {
+					toast = "Die aktive Auswahl wurde parallel ge\u00e4ndert. Aktiv: " + (saved.effective.map(bundleName).join(", ") || "keine Bundles") + ". Pr\u00fcfe deine Auswahl und speichere bei Bedarf erneut.";
 					toastErr = true;
 					return;
 				}
@@ -480,10 +496,9 @@ export const chooseKnowledgeView = String.raw`<!doctype html>
 				dirty = false;
 				lastToggle = Date.now();
 				var names = saved.effective.map(bundleName);
-				void say("Ich habe die Wissensauswahl ge\u00e4ndert. Nutze ab jetzt nur diese Bundles: " + names.join(", ") + " (" + saved.effective.join(", ") + ").");
-				toast = saved.selected.length !== saved.effective.length || saved.selected.some(function (id) { return !selected[id]; })
-					? "Die Auswahl wurde parallel ge\u00e4ndert. Die aktive Auswahl wird angezeigt."
-					: saved.rejected.length ? "Einige Bundles waren nicht verf\u00fcgbar. Die \u00fcbrigen wurden gespeichert." : "Auswahl gespeichert.";
+				void say(reset ? "Ich habe die Wissensauswahl zur\u00fcckgesetzt. Nutze alle lesbaren Bundles."
+					: "Ich habe die Wissensauswahl ge\u00e4ndert. Nutze ab jetzt nur diese Bundles: " + names.join(", ") + " (" + saved.effective.join(", ") + ").");
+				toast = saved.rejected.length ? "Einige Bundles waren nicht verf\u00fcgbar. Die \u00fcbrigen wurden gespeichert." : "Auswahl gespeichert.";
 			})
 			.catch(function () {
 				if (state === loaded) { toast = "Die App hat das Speichern nicht best\u00e4tigt."; toastErr = true; }
@@ -518,20 +533,23 @@ export const chooseKnowledgeView = String.raw`<!doctype html>
 			if (!a) throw new Error("die Antwort enthielt keine Daten");
 			if (pollErr) { pollErr = ""; lastSig = ""; }
 			var sig = JSON.stringify([a.steps, a.drafts, a.totals, a.selection]);
+			var selectionChanged = false;
+			if (a.selection && !dirty && !saving && Date.now() - lastToggle > 4000) {
+				var ids = a.selection.length ? a.selection : readableBundleIds();
+				selectionChanged = !sameBundles(ids, Object.keys(selected));
+				if (selectionChanged) selected = Object.fromEntries(ids.map(function (id) { return [id, true]; }));
+			}
 			if (sig !== lastSig) {
 				lastSig = sig; lastChange = Date.now();
 				a.drafts.forEach(function (d) { var c = draftCache[d.name]; if (c && c.stamp !== d.updatedAt) delete draftCache[d.name]; });
-				if (a.selection && !dirty && !saving && Date.now() - lastToggle > 4000) {
-					var ids = a.selection.length ? a.selection : state.bundles.filter(function (b) { return b.access !== "none"; }).map(function (b) { return b.id; });
-					selected = Object.fromEntries(ids.map(function (id) { return [id, true]; }));
-				}
 				var hadDrafts = activity && activity.drafts.length;
 				activity = a;
 				if (!hadDrafts && a.drafts.length && tab !== "ergebnis") tab = "ergebnis";
 				if (openDraft) loadDraft(openDraft);
 				render();
-			} else if (!activity) { activity = a; render(); }
+			} else if (!activity || selectionChanged) { activity = a; render(); }
 		}).catch(function (err) {
+			if (state !== loaded) return;
 			var next = reason(err);
 			if (next !== pollErr) { pollErr = next; render(); }
 		}).then(function () {
