@@ -25,7 +25,9 @@ class: oc oc-dark
 </div>
 
 <!--
-Kurze Frage an euch: Wer hat schon mal zehn Leute nach einer Info gefragt und elf Meinungen bekommen? (Pause, Hände abwarten.) Genau. Wir sind OpenCap, und bei uns gilt: no cap. Kein Gerede, jede Aussage mit Quelle, fr fr.
+**0:20**
+
+Kurze Frage an euch: Wer hat schon mal zehn Leute nach einer Info gefragt und elf Meinungen bekommen? *(Pause, Hände abwarten.)* Genau. Wir sind OpenCap, und bei uns gilt: no cap. Jede Aussage in unseren Angeboten hat eine Quelle.
 -->
 
 ---
@@ -69,7 +71,13 @@ class: oc
 </div>
 
 <!--
-So läuft es heute: Für eine Ausschreibung fragt man zehn Leute, und jeder hat eine eigene Meinung. [click] Das kostet Wochen, ist ineffizient, am Ende gewinnt die lauteste Meinung, und beim Preis wird verschenkt, was möglich wäre. [click] Mit OpenCap fragt eine Person einmal, und nach Minuten steht der Entwurf. Die Aufgabe sagt es selbst: Experten sind knapp und die Zeit ist kurz.
+**0:40**
+
+So läuft es heute: Eine Ausschreibung kommt rein, und die Bid Managerin läuft zehn Leuten hinterher: SAP, Betrieb, Pricing, Kundenteam. Jeder hat eine eigene Meinung.
+
+[click] Das kostet Wochen und macht ineffizient. Am Ende gewinnt die lauteste Meinung, und beim Preis wird verschenkt, was drin wäre. Die Aufgabe sagt es selbst: Experten sind knapp, die Zeit ist kurz.
+
+[click] Mit OpenCap fragt eine Person, einmal. Und nach Minuten steht der Entwurf.
 -->
 
 ---
@@ -90,7 +98,15 @@ class: oc
 <div class="oc-abs oc-rise" style="--i: 5; top: 401px; left: 573px; color: var(--oc-ink); font-size: 12px">Der Vertrieb, wenn das Angebot in Minuten steht.</div>
 
 <!--
-Unsere Lösung: Der Vertriebler schreibt einen einzigen Satz, Angebot für Ferrostahl, hier ist das RfP. Heraus kommen drei Dinge: das Angebot für den Kunden, Sicherheit, weil nur Bundles genutzt werden, für die man berechtigt ist, und eine Quelle für jede Aussage. Fakten statt Meinungen, damit der Vertrieb öfter gewinnt. Und so sieht der Vertrieb aus, wenn das Angebot in Minuten steht. (Auf das Video zeigen.)
+**0:30**
+
+Der Vertriebler schreibt genau einen Satz: „Angebot für Ferrostahl, hier ist das RfP.“ Heraus kommen drei Dinge:
+
+- A, das Angebot für den Kunden.
+- B, und das ist uns wichtig: Es ist sicher, denn der Agent nutzt nur Wissen, für das man berechtigt ist.
+- C, eine Quelle für jede Aussage.
+
+Fakten statt Meinungen. *(Aufs GIF zeigen.)* Und so sieht der Vertrieb aus, wenn das Angebot in Minuten steht.
 -->
 
 ---
@@ -130,7 +146,15 @@ class: oc
 </div>
 
 <!--
-Ein Tag mit Delphine. Wo fange ich an? Statt zehn Teams anzuschreiben, hat sie am ersten Tag einen Entwurf. Haben wir das schon mal gemacht? Statt in Ordnern zu suchen, bekommt sie die passende Referenz mit Quelle. Und wie wird das Angebot besser? Statt alte Angebote zu kopieren, bekommt sie eines, das auf Ferrostahl und das RfP zugeschnitten ist. Und Delphine muss nichts einrichten: Im Normalfall arbeitet der Agent völlig autonom, wählt das Wissen selbst und fragt nur, ob es passt. Hier die Live-Demo.
+**0:30**
+
+Ein Tag mit Delphine, Bid Managerin bei Ferrostahl.
+
+- Wo fange ich an? Statt E-Mails an zehn Teams hat sie am ersten Tag einen Entwurf.
+- Haben wir das schon mal gemacht? Statt in Ordnern zu suchen, bekommt sie die passende Referenz mit Quelle.
+- Und statt alte Angebote zu kopieren, bekommt sie eines, das passgenau auf Ferrostahl zugeschnitten ist.
+
+Einrichten muss sie nichts. Der Agent sagt nur: „Ich nutze Ferrostahl, SAP, Operations, Commercial Models. Passt das?“ Völlig autonom im Normalfall, volle Kontrolle, wenn nötig.
 -->
 
 ---
@@ -161,7 +185,15 @@ class: oc
 </div>
 
 <!--
-Wie verhindern wir Leaks? 3C betreut Ferrostahl und den Konkurrenten AluTech. Die Berechtigung ist wie ein Bibliotheksausweis: Sie legt fest, welche Räume man betreten darf. Jeder Kunde hat seinen eigenen Server, den eine fremde Persona gar nicht erreicht. Das ist kein Filter, der hoffentlich hält. Live-Test: Delphine fragt nach der Migration und erfährt, dass sieben Stakeholder sie für gescheitert halten, dass Ferrostahl einen strategischen Partner will und dass im optionalen Lot C das eigentliche Geschäft liegt. Das landet nur in der internen Notiz. [click] Teodoro stellt dieselbe Frage: gesperrt.
+**0:30**
+
+Jetzt die heikle Frage: 3C betreut Ferrostahl und gleichzeitig den Konkurrenten AluTech. Wie verhindern wir Leaks?
+
+Unsere Berechtigung funktioniert wie ein Ausweis. Er legt beim Login fest, welche Räume man betreten darf. Delphine sieht Ferrostahl komplett, von AluTech nur Öffentliches. Bei Teodoro von AluTech ist es genau umgekehrt.
+
+Dieselbe Frage: Delphine erfährt, dass sieben Stakeholder die Migration für gescheitert halten. Das landet nur in der internen Notiz, nie im Angebot.
+
+[click] Teodoro fragt dasselbe: gesperrt.
 -->
 
 ---
@@ -196,7 +228,13 @@ class: oc oc-dark
 </div>
 
 <!--
-So haben wir es gebaut, mit TypeScript und Effect-TS in einem Bun-Monorepo, Infrastruktur als Code mit Alchemy auf Cloudflare. Der Vertriebler schreibt einen Satz und gibt das RfP. Über MCP holt sich der Agent das Wissen. Die Policy ist der Ausweis: Sie wird beim Login gesetzt, prüft jeden Aufruf, und weder Nutzer noch Agent können sie ändern. Dahinter liegt pro Kunde ein eigener Server, dazu einer für das Portfolio, und jeder Zugriff wird protokolliert.
+**0:25**
+
+Unter der Haube ist es einfach: Der Vertriebler schreibt seinen Satz. Über MCP, den offenen Standard für Agenten-Tools, holt sich der Agent das Wissen. Bei jedem Aufruf prüft die Policy den Ausweis und protokolliert ihn, und weder Nutzer noch Agent können sie ändern. Dahinter hat jeder Kunde seinen eigenen Server. Das ist kein Filter, der hoffentlich hält, sondern eine Tür, die zu ist.
+
+Gebaut mit TypeScript und Effect auf Bun, getestet mit Vitest, mit Alchemy als Infrastruktur-Code auf Cloudflare deployt.
+
+*Optional (die Aufgabe verlangt die drei größten Schwächen):* Ehrlich gesagt: Es fehlt noch ein echtes Login mit SSO, wir sind nur so gut wie die gepflegten Bundles, und Kosten und Pricing sind noch offen.
 -->
 
 ---
@@ -218,7 +256,18 @@ class: oc oc-dark
 </div>
 
 <!--
+**0:15 Übergang, danach ca. 1:30 Demo**
+
 Achtet auf drei Dinge: Wer wählt das Wissen aus? Was darf Delphine sehen? Und was passiert, wenn der Konkurrent fragt? Wir zeigen’s live.
+
+**Demo-Ablauf**
+
+1. Als Delphine anmelden. Tippen: „Angebot für Ferrostahl, hier ist das RfP.“
+2. Der Agent schlägt das Wissen vor: Ferrostahl, SAP, Operations, Commercial Models. Kurz bestätigen.
+3. A, B und C zeigen: im Angebot eine Aussage mit Quelle anklicken, in der internen Notiz das Vertrauliche zeigen.
+4. Gegenprobe: Als Teodoro (AluTech) dieselbe Frage stellen. Ergebnis: gesperrt.
+
+Tipp: Teodoro vorher in einem zweiten Browser-Tab anmelden.
 -->
 
 ---
@@ -235,5 +284,7 @@ class: oc oc-dark
 </div>
 
 <!--
+**0:20**
+
 Zum Schluss: Wir helfen dem Vertrieb, öfter zu gewinnen, mit dem Wissen, das schon da ist. Wir ersetzen den Raum voller Experten durch eine Antwort, der alle vertrauen. Vielen Dank, wir freuen uns auf eure Fragen.
 -->
