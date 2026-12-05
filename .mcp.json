@@ -1,0 +1,11 @@
+{
+	"mcpServers": {
+		"opencap": {
+			"type": "http",
+			"url": "https://opencaphackathon-platform-livezvbkkb3zqnfp3i4x3jizm4wz.dg102-88f.workers.dev/mcp",
+			"headers": {
+				"Authorization": "Bearer ${OPENCAP_TOKEN:-}"
+			}
+		}
+	}
+}

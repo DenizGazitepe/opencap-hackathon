@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ferrostahl HANA Proposal</title>
+<style>
+:root{
+  --bg:#f6f5f1; --paper:#ffffff; --ink:#1b1d22; --muted:#5d6270; --line:#e2e0d8;
+  --accent:#0b5c8a; --accent-soft:#e3eef5; --ok:#1f7a4d; --ok-soft:#e2f2e9;
+  --warn:#9a5b00; --warn-soft:#fbefdc; --bad:#a1302b; --bad-soft:#f8e3e1;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#121418; --paper:#1a1d23; --ink:#e9eaee; --muted:#a2a7b3; --line:#2c3039;
+    --accent:#6cb6e3; --accent-soft:#16303f; --ok:#6cc79a; --ok-soft:#173025;
+    --warn:#e5a957; --warn-soft:#352812; --bad:#ef8a83; --bad-soft:#3a1d1b;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121418; --paper:#1a1d23; --ink:#e9eaee; --muted:#a2a7b3; --line:#2c3039;
+  --accent:#6cb6e3; --accent-soft:#16303f; --ok:#6cc79a; --ok-soft:#173025;
+  --warn:#e5a957; --warn-soft:#352812; --bad:#ef8a83; --bad-soft:#3a1d1b;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Inter",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+.deck{max-width:1040px;margin:0 auto;padding:32px 16px 80px}
+.slide{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:40px 44px;margin:0 0 28px;page-break-after:always;break-after:page}
+.slide header{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:22px;color:var(--muted);font-size:13px;letter-spacing:.02em}
+.slide header .n{font-variant-numeric:tabular-nums}
+h1{font-size:40px;line-height:1.12;margin:0 0 14px;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:28px;line-height:1.2;margin:0 0 18px;letter-spacing:-.01em;text-wrap:balance}
+h3{font-size:17px;margin:22px 0 8px}
+p{margin:0 0 12px;max-width:72ch}
+.lead{font-size:19px;color:var(--muted);max-width:64ch}
+.draft{display:inline-block;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--warn);background:var(--warn-soft);padding:4px 10px;border-radius:999px;margin-bottom:22px}
+.c{display:inline-block;font:600 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent);background:var(--accent-soft);padding:3px 6px;border-radius:5px;vertical-align:1px;margin-left:4px;white-space:nowrap}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.card{border:1px solid var(--line);border-radius:10px;padding:18px 20px}
+.card h3{margin-top:0}
+.big{font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+.muted{color:var(--muted)}
+.promise{border-left:4px solid var(--accent);padding:6px 0 6px 18px;font-size:21px;line-height:1.4;margin:8px 0 22px;max-width:60ch}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--line)}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.met{color:var(--ok);background:var(--ok-soft)}
+.cond{color:var(--warn);background:var(--warn-soft)}
+.dev{color:var(--bad);background:var(--bad-soft)}
+.tl{list-style:none;margin:0;padding:0;border-left:2px solid var(--line)}
+.tl li{position:relative;padding:0 0 14px 22px}
+.tl li::before{content:"";position:absolute;left:-7px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--paper);border:2px solid var(--accent)}
+.tl .d{font:600 13px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--accent)}
+.tbd{font-style:italic;color:var(--warn)}
+.scroll{overflow-x:auto}
+footer.note{font-size:12px;color:var(--muted);margin-top:18px;border-top:1px solid var(--line);padding-top:10px}
+@media (max-width:760px){
+  .slide{padding:26px 20px}
+  h1{font-size:30px} h2{font-size:23px}
+  .g2,.g3{grid-template-columns:1fr}
+}
+@media print{
+  body{background:#fff}
+  .deck{padding:0;max-width:none}
+  .slide{border:none;border-radius:0;margin:0;min-height:100vh}
+}
+</style>
+</head>
+<body>
+<main class="deck">
+
+<!-- 1 Title -->
+<section class="slide">
+  <header><span>Response to RfP FS-IT-2026-117</span><span class="n">1</span></header>
+  <span class="draft">Draft for internal review – not yet released to customer</span>
+  <h1>SAP Core Completion for Ferrostahl:<br>a finished HANA migration, not hours</h1>
+  <p class="lead">Proposal of Cumulus Cloud Consulting (3C) for Lot A (HANA Completion), Lot B (Run on HANA) and the optional Lot C (Path beyond HANA).</p>
+  <p class="muted">Response due 2026-12-18, 12:00 CET · Language English · All prices in EUR, net, excluding VAT</p>
+</section>
+
+<!-- 2 Executive summary -->
+<section class="slide">
+  <header><span>Executive summary</span><span class="n">2</span></header>
+  <h2>Our central promise</h2>
+  <p class="promise">LogiCore runs in production on SAP HANA by 30 June 2027. We first prove the true state of every migration artefact within 15 working days, then we deliver against that proof at a capped fixed price, and we put 20% of the Lot A fee at risk on the results you can measure yourself.</p>
+  <div class="grid g3">
+    <div class="card"><h3>Proof before promise</h3><p>Every one of the 40 CDS views and at least 95% of in-scope custom objects classified as works / repair / rebuild / retire, using automated, reproducible evidence.<span class="c">C05</span><span class="c">C21</span></p></div>
+    <div class="card"><h3>One cut-over, rehearsed three times</h3><p>Three full dress rehearsals and a fallback to Oracle tested in each one. The SEQ-Master and OEM IDoc flows stay untouched and are counted in every run.<span class="c">C07</span><span class="c">C22</span></p></div>
+    <div class="card"><h3>Money behind it</h3><p>Fixed price per milestone, one evidence-based re-baselining gate with a corridor we name now, and 20% of the Lot A fee tied to R1, R3 and R4.<span class="c">C10</span><span class="c">C12</span></p></div>
+  </div>
+  <h3>Why 3C</h3>
+  <p>We already know your landscape, including the 3.8 TB Oracle database, its standby set-up and the flat-file hand-over to SEQ-Master every 15 seconds. We combine that knowledge with standard methods used across more than 180 S/4HANA transformations.<span class="c">C02</span><span class="c">C03</span><span class="c">C09</span></p>
+</section>
+
+<!-- 3 Bold commitment -->
+<section class="slide">
+  <header><span>Bold Commitment</span><span class="n">3</span></header>
+  <h2>20% of the Lot A fee depends on three results you verify</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Result</th><th>How you verify it</th><th class="num">Fee at risk</th></tr></thead>
+    <tbody>
+      <tr><td><b>R1</b> Verified baseline: 100% of the 40 CDS views and ≥95% of in-scope custom objects classified within 15 working days of kick-off</td><td>Automated classification report, reproducible by Ferrostahl on the same systems; signed off by your IT lead</td><td class="num">5%</td></tr>
+      <tr><td><b>R3</b> Production on HANA within the agreed downtime window, with the fallback to Oracle completed within 2 hours in every dress rehearsal</td><td>Timed rehearsal and cut-over protocols, shown on your live dashboard</td><td class="num">10%</td></tr>
+      <tr><td><b>R4</b> 0 lost or duplicated IDocs and 0 interface-caused line stops in rehearsals and in the cut-over</td><td>IDoc count reconciliation before and after each run; production line stop log</td><td class="num">5%</td></tr>
+    </tbody>
+  </table></div>
+  <p style="margin-top:16px">Measurement follows an agreed baseline and is verified independently. The malus is capped at the amount at risk, so both sides know the maximum exposure from day one.<span class="c">C12</span></p>
+  <p>On top of that: <b>no change requests for deficiencies in the existing migration documentation.</b> The only price movement possible is the single re-baselining gate after R1 (slide 8).<span class="c">C23</span></p>
+</section>
+
+<!-- 4 Lot A approach -->
+<section class="slide">
+  <header><span>Lot A · HANA Completion</span><span class="n">4</span></header>
+  <h2>Five phases, each closed by evidence</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Phase</th><th>What we deliver</th><th>Acceptance criterion</th></tr></thead>
+    <tbody>
+      <tr><td><b>1 · Verified baseline</b></td><td>Automated, usage-based classification of CDS views, custom programs, tables and interfaces; findings into the shared knowledge base<span class="c">C05</span></td><td>R1 targets met; classification reproducible</td></tr>
+      <tr><td><b>2 · Gate</b></td><td>Joint review of the baseline; single re-baselining decision within the stated corridor</td><td>Signed gate protocol</td></tr>
+      <tr><td><b>3 · Build</b></td><td>Repair or rebuild of CDS views; target landscape for development, quality and production; custom code and interface remediation; Fiori applications for key users<span class="c">C09</span></td><td>Regression suite covers ≥90% of critical process variants; all results visible to Ferrostahl</td></tr>
+      <tr><td><b>4 · Rehearse</b></td><td>Three full dress rehearsals with timed downtime, fallback to Oracle and IDoc reconciliation<span class="c">C07</span></td><td>Each rehearsal meets the R3 and R4 targets</td></tr>
+      <tr><td><b>5 · Cut-over and hypercare</b></td><td>Production cut-over, hypercare until 30 September 2027, handover to Lot B<span class="c">C13</span></td><td>Go-live criteria met; hypercare exit criteria met</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Regression automation (R2)</h3>
+  <p>Automated tests for order processing, picking, shipping, MRP, invoice verification and payment run run before every release into quality and before cut-over. In comparable programmes this approach cut regression cycles from 14 to 5 weeks.<span class="c">C06</span><span class="c">C09</span></p>
+</section>
+
+<!-- 5 Timeline -->
+<section class="slide">
+  <header><span>Timeline (R11)</span><span class="n">5</span></header>
+  <h2>HANA in production before 30 June, clear of the provider cut-over</h2>
+  <div class="grid g2">
+    <ul class="tl">
+      <li><span class="d">2027-01-11</span><br>Kick-off (assumed award date)</li>
+      <li><span class="d">2027-01-29</span><br>M1 Verified baseline (15 working days)</li>
+      <li><span class="d">2027-02-05</span><br>Re-baselining gate</li>
+      <li><span class="d">early 2027</span><br>Provider cut-over: no HANA production changes in the agreed freeze window</li>
+      <li><span class="d">2027-04-09</span><br>M2 Build complete, regression coverage ≥90%</li>
+    </ul>
+    <ul class="tl">
+      <li><span class="d">2027-04-24</span><br>Dress rehearsal 1 (downtime technique confirmed)</li>
+      <li><span class="d">2027-05-15</span><br>Dress rehearsal 2</li>
+      <li><span class="d">2027-06-05</span><br>Dress rehearsal 3</li>
+      <li><span class="d">2027-06-19/20</span><br>Production cut-over weekend (reserve: 2027-06-26/27)</li>
+      <li><span class="d">2027-09-30</span><br>End of hypercare, Lot B in steady state</li>
+    </ul>
+  </div>
+  <p class="muted">Dates assume award in early January 2027. A later award moves phases 1–3 day for day. The freeze window is agreed with your Transition Office.</p>
+</section>
+
+<!-- 6 Lot B and C -->
+<section class="slide">
+  <header><span>Lot B · Run on HANA &nbsp;·&nbsp; Lot C · Path beyond HANA</span><span class="n">6</span></header>
+  <div class="grid g2">
+    <div class="card">
+      <h3>Lot B · Run on HANA</h3>
+      <p>Incident, problem, change and release management, SAP Basis and monitoring from go-live, delivered by one service desk with an Application Service Manager, SAP Basis Lead, Release Manager and Problem Manager.<span class="c">C13</span></p>
+      <p>P1 response within 15 minutes, 24/7. Your current agreement sets 30 minutes and 99.5% availability.<span class="c">C13</span><span class="c">C18</span></p>
+      <p><b>Price model:</b> fixed monthly service fee with service credits from go-live. After 12 months of ticket history, an optional outcome-linked component that ties part of the fee to measured availability and fewer tickets.<span class="c">C19</span></p>
+      <p class="muted">In a comparable SAP run, P1 incidents fell by 58% and ticket volume by 34%.<span class="c">C14</span></p>
+    </div>
+    <div class="card">
+      <h3>Lot C · Path beyond HANA (optional)</h3>
+      <p>A decision basis for the S/4HANA conversion and the group-wide template discussion from 2028. It compares Bluefield, Brownfield and Greenfield paths with effort and risk corridors.<span class="c">C09</span></p>
+      <p>The basis includes a usage-based analysis of custom code that sorts each object into retire, keep, remediate or move, reusing the R1 baseline.<span class="c">C05</span></p>
+      <p><b>Timing:</b> October–November 2027, after hypercare. <b>Model:</b> fixed price.</p>
+      <p class="muted">Comparable work cut custom objects from 1,900 to 640 and delivered the go-live five months before deadline.<span class="c">C07</span></p>
+    </div>
+  </div>
+</section>
+
+<!-- 7 Compliance matrix -->
+<section class="slide">
+  <header><span>Compliance matrix R1–R11</span><span class="n">7</span></header>
+  <h2>Where we stand on every requirement</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>ID</th><th>Position</th><th>Our response</th></tr></thead>
+    <tbody>
+      <tr><td>R1</td><td><span class="pill met">Met</span></td><td>15 working days, 100% of CDS views, ≥95% of custom objects, automated and reproducible; fee at risk<span class="c">C05</span><span class="c">C21</span></td></tr>
+      <tr><td>R2</td><td><span class="pill met">Met</span></td><td>≥90% of critical process variants automated before the first release into quality; live results dashboard<span class="c">C06</span><span class="c">C09</span></td></tr>
+      <tr><td>R3</td><td><span class="pill cond">Met with condition</span></td><td>3 full dress rehearsals and fallback ≤2 h: met. ≤4 h production downtime becomes binding once rehearsal 1 confirms the technique on the 3.8 TB database; see deviation table<span class="c">C02</span><span class="c">C07</span><span class="c">C22</span></td></tr>
+      <tr><td>R4</td><td><span class="pill met">Met</span></td><td>SEQ-Master and OEM flows are not changed; IDoc reconciliation and file-sequence checks in every run; fee at risk<span class="c">C03</span><span class="c">C04</span></td></tr>
+      <tr><td>R5</td><td><span class="pill met">Met</span></td><td>≥2 named 3C people per critical area by month 3; searchable knowledge base with sources, owned by Ferrostahl<span class="c">C15</span><span class="c">C14</span></td></tr>
+      <tr><td>R6</td><td><span class="pill met">Met</span></td><td>Fixed price per milestone, cap per lot, one re-baselining gate with stated corridor, no change requests for documentation deficiencies<span class="c">C10</span><span class="c">C23</span></td></tr>
+      <tr><td>R7</td><td><span class="pill met">Met</span></td><td>20% of the Lot A fee at risk on R1, R3 and R4, malus capped<span class="c">C12</span></td></tr>
+      <tr><td>R8</td><td><span class="pill met">Met</span></td><td>Data processing agreement signed before any data access; TISAX-aligned access; AI runs only in EU-operated, 3C-controlled environments, never in public AI services<span class="c">C17</span></td></tr>
+      <tr><td>R9</td><td><span class="pill met">Met</span></td><td>AI and automation in code analysis, test generation and documentation; no experiments on production; named people sign off every decision-relevant result<span class="c">C16</span><span class="c">C24</span></td></tr>
+      <tr><td>R10</td><td><span class="pill dev">Partly met</span></td><td>P1 response 15 min: met. P1 restore 2 h and 99.95% availability: see deviation table<span class="c">C13</span></td></tr>
+      <tr><td>R11</td><td><span class="pill met">Met</span></td><td>Production on HANA 2027-06-19/20 with reserve weekend; hypercare until 2027-09-30<span class="c">C25</span></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- 8 Commercial -->
+<section class="slide">
+  <header><span>Commercial proposal</span><span class="n">8</span></header>
+  <h2>Fixed where we can prove it, at risk where you need certainty</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Lot A milestone</th><th>Trigger</th><th class="num">Share of Lot A fee</th></tr></thead>
+    <tbody>
+      <tr><td>M1 Verified baseline</td><td>R1 report accepted</td><td class="num">15%</td></tr>
+      <tr><td>M2 Build complete</td><td>Target landscape ready, regression coverage ≥90%</td><td class="num">20%</td></tr>
+      <tr><td>M3 Rehearsals passed</td><td>Dress rehearsals 1–3 meet R3 and R4 targets</td><td class="num">15%</td></tr>
+      <tr><td>M4 Production on HANA</td><td>Go-live criteria met</td><td class="num">20%</td></tr>
+      <tr><td>M5 Hypercare exit</td><td>Exit criteria met, knowledge base handed over</td><td class="num">10%</td></tr>
+      <tr><td>At-risk share</td><td>R1 5% · R3 10% · R4 5% (slide 3)</td><td class="num">20%</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid g3" style="margin-top:18px">
+    <div class="card"><h3>Lot A</h3><p>Fixed price with cap<span class="c">C10</span></p><p class="tbd">EUR amount pending internal approval</p><p class="muted">Re-baselining corridor at the gate: −10% / +15%, based only on R1 evidence</p></div>
+    <div class="card"><h3>Lot B</h3><p>Monthly service fee with service credits; optional outcome-linked component after 12 months<span class="c">C19</span></p><p class="tbd">EUR amount pending internal approval</p></div>
+    <div class="card"><h3>Lot C</h3><p>Fixed price, 8 weeks</p><p class="tbd">EUR amount pending internal approval</p></div>
+  </div>
+  <p style="margin-top:16px">Day rates and payment terms follow the existing framework agreement. Planned location mix for Lot A: about 40% onshore, 25% nearshore and 35% offshore, with all production data access handled onshore under TISAX controls.</p>
+</section>
+
+<!-- 9 Deviations -->
+<section class="slide">
+  <header><span>Deviation table</span><span class="n">9</span></header>
+  <h2>Two targets we will not accept blindly</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Req.</th><th>Your target</th><th>Our position</th><th>Why</th><th>Price effect</th></tr></thead>
+    <tbody>
+      <tr><td>R3</td><td>≤4 h production-relevant downtime</td><td>Binding from dress rehearsal 1 onwards. If rehearsal 1 shows 4 h is not reachable for this database, we say so before rehearsal 2 and propose a window. R3 at-risk share is then measured against that window.</td><td>Our rehearsed method targets weekend-length windows; a 4 h window for 3.8 TB must be proven, not assumed<span class="c">C08</span><span class="c">C02</span></td><td>None</td></tr>
+      <tr><td>R10</td><td>P1 restore ≤2 h</td><td>Standard: 4 h restore. Enhanced: 2 h restore for LogiCore with dedicated 24/7 Basis on-call</td><td>Our standard service level is 15 min response and 4 h restore<span class="c">C13</span></td><td class="tbd">Enhanced tier surcharge pending</td></tr>
+      <tr><td>R10</td><td>≥99.95% availability per month</td><td>99.9% from go-live; 99.95% from month 4 after go-live, provided the hosting and database redundancy are confirmed in hypercare</td><td>Our standard target is 99.9%; part of availability depends on infrastructure outside Lot B<span class="c">C13</span></td><td class="tbd">Pending</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- 10 Team & knowledge -->
+<section class="slide">
+  <header><span>Team and knowledge concept (R5)</span><span class="n">10</span></header>
+  <h2>No single point of knowledge, for us or for you</h2>
+  <div class="grid g2">
+    <div class="card">
+      <h3>Two named people per critical area by month 3</h3>
+      <p>Critical areas: HANA and CDS development · SAP Basis and HANA database · custom code and IDoc/PI/PO interfaces · SEQ-Master interface · test automation · cut-over.</p>
+      <p class="tbd">Names to be added after staffing approval.</p>
+    </div>
+    <div class="card">
+      <h3>A knowledge base you keep</h3>
+      <p>Findings, mappings and decisions go into a searchable knowledge base. Every answer cites its source, and access follows your rights model. It is handed over at exit.<span class="c">C15</span></p>
+      <p>The same approach let a new support team ramp up within weeks in a 30-plant SAP run.<span class="c">C14</span></p>
+    </div>
+  </div>
+  <h3>Smart and safe delivery (R9)</h3>
+  <p>We use automation for custom-code classification, regression test design and documentation. Named, accountable people sign off every result used for a decision, and nothing is tried out on production.<span class="c">C16</span><span class="c">C24</span></p>
+  <p class="muted">Expected productivity: a shorter regression cycle, based on comparable work (14 to 5 weeks). We measure and report the real gain at the M1 gate rather than claim a number in advance.<span class="c">C06</span></p>
+</section>
+
+<!-- 11 References -->
+<section class="slide">
+  <header><span>References</span><span class="n">11</span></header>
+  <h2>Comparable scope, anonymised</h2>
+  <div class="grid g2">
+    <div class="card"><h3>Global S/4HANA template · automotive supplier</h3><p>14 ECC instances consolidated into 1 template; cutover downtime under 40 hours per wave; 380 3C staff, 2022–2025.<span class="c">C08</span></p></div>
+    <div class="card"><h3>Validated S/4HANA conversion · pharma</h3><p>Validated test automation, three full dress rehearsals, custom objects cut from 1,900 to 640, no findings in post-go-live audit.<span class="c">C07</span></p></div>
+    <div class="card"><h3>Custom code reduction · specialty chemicals</h3><p>38,000 custom objects classified; 62% retired; regression cycle from 14 to 5 weeks.<span class="c">C06</span></p></div>
+    <div class="card"><h3>Milestone fixed price · automotive group</h3><p>Eight cutovers within agreed windows; final cost within 1.5% of the fixed price; change requests below 5% of contract value.<span class="c">C11</span></p></div>
+    <div class="card"><h3>SAP application management · chemicals group</h3><p>30 plants, one follow-the-sun service desk; P1 incidents down 58%; ticket volume down 34%.<span class="c">C14</span></p></div>
+  </div>
+  <p class="muted" style="margin-top:14px">Reference contacts available on request after customer consent.</p>
+</section>
+
+<!-- 12 Risks -->
+<section class="slide">
+  <header><span>Risk register</span><span class="n">12</span></header>
+  <h2>The five risks we consider most critical for you</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>#</th><th>Risk</th><th>Mitigation</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>The real state of the existing migration work differs from its documentation</td><td>Automated R1 baseline before any build work; single, evidence-based re-baselining gate<span class="c">C05</span><span class="c">C21</span></td></tr>
+      <tr><td>2</td><td>System knowledge sits with a few people, including third parties</td><td>Paired knowledge capture from week 1, ≥2 named people per area, knowledge base with sources. <b>Dependency:</b> Ferrostahl secures access to today's knowledge holders<span class="c">C15</span></td></tr>
+      <tr><td>3</td><td>Disturbance of SEQ-Master or OEM IDoc flows</td><td>No change to SEQ-Master; file-sequence and IDoc reconciliation in every rehearsal; production-like volumes in tests<span class="c">C03</span><span class="c">C04</span></td></tr>
+      <tr><td>4</td><td>Collision with the provider cut-over in early 2027</td><td>Agreed freeze window; joint calendar with the Transition Office; cut-over weekend with a reserve date<span class="c">C25</span></td></tr>
+      <tr><td>5</td><td>The downtime window for a 3.8 TB database</td><td>Technique confirmed in rehearsal 1; fallback to Oracle tested in every rehearsal; go/no-go with your IT lead<span class="c">C02</span><span class="c">C22</span></td></tr>
+    </tbody>
+  </table></div>
+  <footer class="note">Draft prepared 2026-12-05. Claim IDs (C01–C25) refer to the internal source map and are removed before release.</footer>
+</section>
+
+</main>
+</body>
+</html>
