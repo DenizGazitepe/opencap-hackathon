@@ -2,7 +2,7 @@
  * The MCP Apps view for `choose_knowledge`: Claude renders it in a sandboxed
  * iframe and talks to it over postMessage (JSON-RPC, MCP Apps 2026-01-26).
  * It shows the bundles the agent picked, lets the user remove or add some,
- * and on confirm saves the selection and tells the agent to start.
+ * and saves optional changes while the agent continues working.
  *
  * Styled after the Lio product demos (see the `reference-to-code` skill):
  * one card with a status pill, a timeline list with an icon per bundle, and
@@ -67,8 +67,6 @@ export const chooseKnowledgeView = /* html */ `<!doctype html>
 	.ph .stack { margin-left: auto; display: flex; }
 	.ph .stack .ic { width: 24px; height: 24px; margin-left: -6px; box-shadow: 0 0 0 2px var(--panel); }
 	.ph .stack .ic svg { width: 12px; height: 12px; }
-	.drain { height: 2px; background: var(--rule); }
-	.drain i { display: block; height: 100%; background: var(--accent); transform-origin: left; animation: drain linear forwards; }
 
 	.rows { position: relative; padding: 4px 0; }
 	.rows::before { content: ""; position: absolute; left: 33px; top: 28px; bottom: 28px; width: 1px; background: var(--line); }
@@ -111,7 +109,6 @@ export const chooseKnowledgeView = /* html */ `<!doctype html>
 	.skeleton { display: flex; align-items: center; gap: 10px; color: var(--ink-3); padding: 18px 20px; }
 	@keyframes pul { from { opacity: 0.35; } to { opacity: 1; } }
 	@keyframes rise { from { opacity: 0; transform: translateY(6px); } }
-	@keyframes drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 	@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
 </head>
@@ -163,8 +160,7 @@ export const chooseKnowledgeView = /* html */ `<!doctype html>
 	function look(b) { return LOOK[b.id] || [b.id.indexOf("account/") === 0 ? "building" : "box", "#64748b"]; }
 	function icon(b) { var l = look(b); return '<span class="ic" style="--h:' + l[1] + '">' + svg(b.access === "none" ? "lock" : l[0]) + "</span>"; }
 
-	var AUTO_START = 10;
-	var state = null, selected = {}, removed = {}, binding = false, confirmed = false, timer = null, left = AUTO_START, first = true;
+	var state = null, selected = {}, removed = {}, binding = false, confirmed = false, saving = false, saveError = false, first = true;
 
 	function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 	function byId(id) { return state.bundles.filter(function (b) { return b.id === id; })[0]; }
@@ -181,7 +177,7 @@ export const chooseKnowledgeView = /* html */ `<!doctype html>
 			: removed[b.id] ? "Rausgenommen"
 			: svg("plus") + "Hinzufügen";
 		var tag = b.access === "public" ? '<span class="tag">nur öffentlich</span>' : b.access !== "full" && b.access !== "none" ? '<span class="tag">nur ' + esc(b.access) + "</span>" : "";
-		return '<button class="r ' + cls + '" data-id="' + esc(b.id) + '"' + (locked || confirmed ? " disabled" : "")
+		return '<button class="r ' + cls + '" data-id="' + esc(b.id) + '"' + (locked || saving || confirmed ? " disabled" : "")
 			+ ' style="animation-delay:' + i * 40 + 'ms">' + icon(b)
 			+ '<span class="tx"><span class="nm">' + esc(b.name) + " <small>· " + esc(b.kind) + "</small>" + tag + '</span><span class="why">' + esc(why) + "</span></span>"
 			+ '<span class="rs">' + status + "</span></button>";
@@ -189,16 +185,17 @@ export const chooseKnowledgeView = /* html */ `<!doctype html>
 
 	function pill() {
 		if (confirmed) return '<span class="pill ok">' + svg("check") + "Bestätigt</span>";
-		if (binding) return '<span class="pill wait"><i></i>Deine Auswahl</span>';
-		if (timer) return '<span class="pill run" id="pill" aria-live="off"><i></i>Startet in ' + left + " s</span>";
-		return '<span class="pill run"><i></i>Bereit</span>';
+		if (saving) return '<span class="pill wait"><i></i>Wird gespeichert</span>';
+		if (binding) return '<span class="pill wait"><i></i>Deine Änderungen</span>';
+		return '<span class="pill run"><i></i>Aktive Auswahl</span>';
 	}
 
 	function hint() {
 		var n = chosen().length;
 		if (confirmed) return "Ich arbeite nur mit " + (n === 1 ? "diesem Bundle" : "diesen " + n + " Bundles") + ".";
-		if (binding) return "Deine Auswahl ist bindend. Ohne dein Ja nehme ich nichts dazu.";
-		return "Ich lege schon los. Weglassen oder ergänzen geht jederzeit.";
+		if (saveError) return "Die Auswahl konnte nicht gespeichert werden. Versuche es erneut.";
+		if (binding) return "Speichere deine Änderungen, wenn sie für die weitere Arbeit gelten sollen.";
+		return "Das Angebot wird mit dieser Auswahl erstellt. Du kannst sie bei Bedarf ändern.";
 	}
 
 	function chips() {
@@ -226,33 +223,20 @@ export const chooseKnowledgeView = /* html */ `<!doctype html>
 			+ '<div class="hd"><div><div class="tt">' + esc(state.task) + '</div><div class="st">' + esc(state.user) + "</div></div>" + pill() + "</div>"
 			+ '<div class="panel"><div class="ph"><b>Wissen für diese Aufgabe</b><span class="ct">' + pick.length + " von " + usable + " gewählt</span>"
 			+ '<span class="stack">' + pick.map(icon).join("") + "</span></div>"
-			+ (timer ? '<div class="drain"><i style="animation-duration:' + left + 's"></i></div>' : "")
 			+ '<div class="rows">' + picked.map(function (b) { return row(b, i++); }).join("")
 			+ (others.length ? '<div class="sep">Weiteres Wissen</div>' + others.map(function (b) { return row(b, i++); }).join("") : "")
 			+ "</div></div>"
 			+ '<div class="chips">' + chips() + "</div>"
 			+ '<div class="ft"><span aria-live="polite" class="hint' + (binding && !confirmed ? " wait" : "") + '">' + hint() + "</span>"
-			+ (confirmed ? "" : '<button class="go" id="go"' + (pick.length === 0 ? " disabled" : "") + ">" + (binding ? "Mit " + pick.length + " Bundles starten" : "Passt, los") + "</button>")
+			+ (!binding || confirmed ? "" : '<button class="go" id="go"' + (saving || pick.length === 0 ? " disabled" : "") + ">Änderungen speichern</button>")
 			+ "</div></div>";
 		document.getElementById("app").innerHTML = html;
 		first = false;
 	}
 
-	function startCountdown() {
-		left = AUTO_START;
-		timer = setInterval(function () {
-			left--;
-			if (left <= 0) { stopCountdown(); confirm(); return; }
-			var p = document.getElementById("pill");
-			if (p) p.innerHTML = "<i></i>Startet in " + left + " s";
-		}, 1000);
-		render();
-	}
-	function stopCountdown() { clearInterval(timer); timer = null; }
-
 	function toggle(id) {
 		if (selected[id]) { delete selected[id]; removed[id] = true; } else { selected[id] = true; delete removed[id]; }
-		binding = true; stopCountdown(); render();
+		binding = true; saveError = false; render();
 	}
 
 	function sendMessage(text) {
@@ -261,26 +245,25 @@ export const chooseKnowledgeView = /* html */ `<!doctype html>
 	}
 
 	function confirm() {
-		if (confirmed || !state) return;
-		stopCountdown();
-		confirmed = true; render();
+		if (!binding || saving || confirmed || !state) return;
+		saving = true; saveError = false; render();
 		var ids = chosen().map(function (b) { return b.id; });
 		var names = chosen().map(function (b) { return b.name; }).join(", ");
 		var out = Object.keys(removed).map(function (id) { return byId(id).name; });
-		request("tools/call", { name: "confirm_knowledge", arguments: { bundles: ids } }).catch(function () {});
-		// The agent already works with its own picks; it only needs a message when the user changed them.
-		if (binding) {
-			sendMessage("Auswahl geändert: " + names + "." + (out.length ? " Rausgenommen: " + out.join(", ") + "." : "")
-				+ " Nutze ab jetzt nur diese Bundles (" + ids.join(", ") + ").");
-		}
+		request("tools/call", { name: "confirm_knowledge", arguments: { bundles: ids } }).then(function (result) {
+			if (!result || result.isError) throw new Error("Selection could not be saved");
+			confirmed = true;
+			return sendMessage("Auswahl geändert: " + names + "." + (out.length ? " Rausgenommen: " + out.join(", ") + "." : "")
+				+ " Nutze ab jetzt nur diese Bundles (" + ids.join(", ") + ").").catch(function () {});
+		}).catch(function () { saveError = true; }).finally(function () { saving = false; render(); });
 	}
 
 	function load(result) {
 		var data = result && result.structuredContent;
 		if (!data || !data.bundles) return;
-		state = data; selected = {}; removed = {}; binding = false; confirmed = false; first = true;
+		state = data; selected = {}; removed = {}; binding = false; confirmed = false; saving = false; saveError = false; first = true;
 		data.bundles.forEach(function (b) { if (b.picked) selected[b.id] = true; });
-		startCountdown();
+		render();
 	}
 
 	document.addEventListener("click", function (e) {
