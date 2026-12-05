@@ -6,9 +6,9 @@ import { cn } from "@/shared/utils";
 /** The Lio `.tag`: 20px high, 6px radius, 11px/500, tone carries state. */
 const badgeVariants = cva(
 	[
-		"inline-flex h-(--h-tag) w-fit shrink-0 items-center gap-[5px] rounded-xs px-[7px] text-xs font-medium whitespace-nowrap",
+		"inline-flex h-(--h-tag) w-fit shrink-0 items-center gap-1.25 rounded-xs px-1.75 text-xs font-medium whitespace-nowrap",
 		"transition-[background-color,color] duration-base ease-standard",
-		"[&>svg]:pointer-events-none [&>svg]:size-[11px]",
+		"[&>svg]:pointer-events-none [&>svg]:size-icon-xs",
 	],
 	{
 		variants: {
@@ -54,7 +54,7 @@ function Chip({
 		>
 			<i
 				aria-hidden
-				className={cn("size-1.5 flex-none rounded-[2px]", active ? "bg-blue" : "bg-ink-4")}
+				className={cn("size-1.5 flex-none rounded-dot", active ? "bg-blue" : "bg-ink-4")}
 			/>
 			{children}
 		</span>

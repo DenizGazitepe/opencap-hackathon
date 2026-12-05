@@ -13,6 +13,11 @@
 	--ink-3: rgba(255, 255, 255, 0.52);
 	--ink-4: rgba(255, 255, 255, 0.42);
 	--on-light: #0e0f11;
+	--on-accent: #fff;
+
+	/* Primary action (the white pill button) */
+	--primary: #fff;
+	--primary-hover: rgba(255, 255, 255, 0.9);
 
 	/* Surfaces and lines */
 	--canvas: #101014;
@@ -59,6 +64,8 @@
 	--text-metric: 20px;
 
 	/* Radius */
+	--radius-dot: 2px;
+	--radius-check: 5px;
 	--radius-xs: 6px;
 	--radius-sm: 8px;
 	--radius-callout: 10px;
@@ -71,11 +78,16 @@
 		inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 30px 70px -30px rgba(0, 0, 0, 0.6),
 		0 8px 20px -10px rgba(0, 0, 0, 0.35);
 	--shadow-hairline: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+	--shadow-control: inset 0 0 0 1px var(--rule-control);
+	--shadow-control-hover: inset 0 0 0 1px var(--rule-strong);
 	--ring-focus: 0 0 0 1.5px var(--accent), 0 0 0 4px rgba(77, 132, 255, 0.18);
 	--ring-running: inset 0 0 0 1.5px var(--accent), 0 0 0 4px rgba(77, 132, 255, 0.18);
 
 	/* Sizing */
 	--pad-x: 14px;
+	--icon-xs: 11px;
+	--icon-sm: 13px;
+	--icon: 15px;
 	--h-tag: 20px;
 	--h-chip: 22px;
 	--h-control-sm: 26px;
@@ -84,6 +96,15 @@
 	--h-header: 48px;
 	--w-sidebar: 232px;
 	--w-sidebar-icon: 52px;
+	--w-content: 1200px;
+	--w-prose: 72ch;
+	--w-dialog: 480px;
+	--w-sheet: 440px;
+	--w-toast: 340px;
+	--dialog-top: 14vh;
+	--h-dialog-max: 76vh;
+	--h-switch: 18px;
+	--w-switch: 30px;
 
 	/* Motion */
 	--dur-press: 150ms;
@@ -93,6 +114,7 @@
 	--dur-reveal: 350ms;
 	--dur-row: 450ms;
 	--dur-slow: 600ms;
+	--dur-pulse: 700ms;
 	--ease: ease;
 	--ease-out: ease-out;
 	--ease-in-out: ease-in-out;

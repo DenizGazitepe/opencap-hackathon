@@ -15,6 +15,7 @@ import { toast } from "sonner";
 import { DetailSkeleton } from "@/components/detail-skeleton";
 import { PageHeader } from "@/components/layout/page-header";
 import { KeyValue, KeyValueList, Panel, PanelHeader } from "@/components/panel";
+import { ErrorState } from "@/components/states";
 import { Badge, Chip } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -121,7 +122,7 @@ function BundlePage() {
 							role="alert"
 							className="flex items-start gap-2 rounded-callout bg-danger-bg px-2.5 py-2 text-callout text-ink-2"
 						>
-							<CircleAlertIcon className="mt-px size-[13px] shrink-0 text-danger" />
+							<CircleAlertIcon className="mt-px size-icon-sm shrink-0 text-danger" />
 							<span>
 								<b className="mr-1 font-medium text-ink">Last sync failed.</b>
 								{bundle.lastError}
@@ -183,12 +184,21 @@ function BundlePage() {
 								{bundleRules.length}
 							</span>
 						</PanelHeader>
-						<AccessRulesList
-							rules={bundleRules}
-							isLoading={rules.isPending}
-							teamName={(id) => teamName(id)}
-							emptyHint="Nobody can read this bundle until a rule allows it."
-						/>
+						{rules.isError ? (
+							<ErrorState
+								title="Could not load access rules"
+								error={rules.error}
+								onRetry={() => void rules.refetch()}
+								className="py-8"
+							/>
+						) : (
+							<AccessRulesList
+								rules={bundleRules}
+								isLoading={rules.isPending}
+								teamName={(id) => teamName(id)}
+								emptyHint="Nobody can read this bundle until a rule allows it."
+							/>
+						)}
 					</Panel>
 				</div>
 

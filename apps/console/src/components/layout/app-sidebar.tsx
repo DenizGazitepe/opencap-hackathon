@@ -10,6 +10,7 @@ import {
 	SidebarMenu,
 	SidebarMenuButton,
 	SidebarMenuItem,
+	useSidebar,
 } from "@/components/ui/sidebar";
 import { UserMenu } from "./user-menu";
 
@@ -25,6 +26,7 @@ type NavItem = (typeof workspace)[number] | (typeof system)[number];
 
 function NavItems({ items }: { items: ReadonlyArray<NavItem> }) {
 	const pathname = useRouterState({ select: (state) => state.location.pathname });
+	const { isMobile, setOpenMobile } = useSidebar();
 	return (
 		<SidebarMenu>
 			{items.map((item) => {
@@ -32,7 +34,7 @@ function NavItems({ items }: { items: ReadonlyArray<NavItem> }) {
 				return (
 					<SidebarMenuItem key={item.to}>
 						<SidebarMenuButton asChild isActive={active} tooltip={item.label}>
-							<Link to={item.to}>
+							<Link to={item.to} onClick={() => isMobile && setOpenMobile(false)}>
 								<item.icon />
 								<span>{item.label}</span>
 							</Link>
@@ -51,7 +53,7 @@ export function AppSidebar() {
 				<div className="flex items-center gap-2 overflow-hidden">
 					<span
 						aria-hidden
-						className="grid size-[22px] shrink-0 place-items-center rounded-xs bg-white text-2xs font-semibold text-on-light"
+						className="grid size-(--h-chip) shrink-0 place-items-center rounded-xs bg-primary text-2xs font-semibold text-on-light"
 					>
 						OC
 					</span>

@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { createColumnHelper, useTable } from "@tanstack/react-table";
 import { BookOpenIcon } from "lucide-react";
 import { type ReactNode, useMemo } from "react";
@@ -33,12 +34,21 @@ export function BundlesTable({
 	const columns = useMemo(
 		() =>
 			helper.columns([
-				helper.accessor("title", {
+				// Title and id in one value, so the global search also matches bundle ids.
+				helper.accessor((bundle) => `${bundle.title} ${bundle.id}`, {
+					id: "title",
 					header: "Bundle",
 					sortFn: "alphanumeric",
 					cell: (info) => (
-						<div className="flex min-w-0 flex-col leading-tight">
-							<span className="truncate text-ink">{info.getValue()}</span>
+						<div className="flex min-w-0 flex-col items-start leading-tight">
+							<Link
+								to="/bundles/$bundleId"
+								params={{ bundleId: info.row.original.id }}
+								onClick={(event) => event.stopPropagation()}
+								className="truncate rounded-xs text-ink outline-none hover:underline hover:decoration-ink-4 hover:underline-offset-2 focus-visible:shadow-focus"
+							>
+								{info.row.original.title}
+							</Link>
 							<span className="truncate text-2xs text-ink-3">
 								{info.row.original.id}
 							</span>

@@ -23,6 +23,7 @@ import {
 import { teamsQuery } from "@/features/teams/queries";
 import {
 	isUserRole,
+	roleLabel,
 	roleLabels,
 	userRoles,
 	userStatuses,
@@ -34,10 +35,8 @@ import { userStatusLabel } from "./user-status-badge";
 
 const NO_TEAM = "none";
 
-const roleOf = (user: User | undefined) => {
-	const role = user?.role ?? null;
-	return isUserRole(role) ? role : "employee";
-};
+/** New users default to "employee"; existing users keep their stored role, even a custom one. */
+const roleOf = (user: User | undefined) => (user === undefined ? "employee" : user.role);
 
 const toInput = (user: User | undefined): UserInput => ({
 	name: user?.name ?? "",
@@ -129,7 +128,6 @@ function UserForm({
 				<FormField id="user-name" label="Full name" error={shown.name}>
 					<Input
 						id="user-name"
-						autoFocus
 						value={input.name}
 						aria-invalid={shown.name !== null}
 						onChange={(event) => set("name", event.target.value)}
@@ -147,13 +145,13 @@ function UserForm({
 				<div className="grid grid-cols-2 gap-3">
 					<FormField id="user-role" label="Role">
 						<Select
-							value={input.role}
+							value={isUserRole(input.role) ? input.role : ""}
 							onValueChange={(value) => {
 								if (isUserRole(value)) set("role", value);
 							}}
 						>
 							<SelectTrigger id="user-role">
-								<SelectValue />
+								<SelectValue placeholder={roleLabel(input.role)} />
 							</SelectTrigger>
 							<SelectContent>
 								{userRoles.map((role) => (

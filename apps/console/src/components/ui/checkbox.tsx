@@ -9,17 +9,17 @@ function Checkbox({ className, ...props }: React.ComponentProps<typeof CheckboxP
 		<CheckboxPrimitive.Root
 			data-slot="checkbox"
 			className={cn(
-				"peer grid size-4 shrink-0 place-items-center rounded-[5px] shadow-[inset_0_0_0_1px_var(--rule-control)]",
+				"peer grid size-4 shrink-0 place-items-center rounded-check shadow-control",
 				"transition-[background-color,box-shadow] duration-fast ease-standard outline-none",
-				"hover:shadow-[inset_0_0_0_1px_var(--rule-strong)] focus-visible:shadow-focus",
-				"data-[state=checked]:bg-accent data-[state=checked]:text-white data-[state=checked]:shadow-none",
+				"hover:shadow-control-hover focus-visible:shadow-focus",
+				"data-[state=checked]:bg-accent data-[state=checked]:text-on-accent data-[state=checked]:shadow-none",
 				"disabled:cursor-not-allowed disabled:opacity-40",
 				className,
 			)}
 			{...props}
 		>
 			<CheckboxPrimitive.Indicator data-slot="checkbox-indicator">
-				<CheckIcon className="size-[11px]" strokeWidth={2.6} />
+				<CheckIcon className="size-icon-xs" strokeWidth={2.6} />
 			</CheckboxPrimitive.Indicator>
 		</CheckboxPrimitive.Root>
 	);

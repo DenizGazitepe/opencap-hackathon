@@ -34,7 +34,7 @@ function SyncPip({ className }: { className?: string }) {
 			aria-hidden
 			className={cn(
 				"size-1.5 rounded-full bg-accent shadow-(--ring-running)",
-				"motion-safe:animate-[pulse-ring_700ms_ease-in-out_infinite_alternate]",
+				"motion-safe:animate-pulse-ring",
 				className,
 			)}
 		/>

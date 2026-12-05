@@ -23,7 +23,7 @@ export function PageHeader({
 					{meta}
 				</div>
 				{description === undefined ? null : (
-					<p className="max-w-[72ch] text-base text-ink-3">{description}</p>
+					<p className="max-w-(--w-prose) text-base text-ink-3">{description}</p>
 				)}
 			</div>
 			{actions === undefined ? null : (

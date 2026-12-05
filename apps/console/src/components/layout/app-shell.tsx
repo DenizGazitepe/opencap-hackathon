@@ -26,7 +26,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 						{api.mode === "mock" ? (
 							<Tooltip>
 								<TooltipTrigger asChild>
-									<Badge tone="wait" tabIndex={0}>
+									<Badge
+										tone="wait"
+										tabIndex={0}
+										className="outline-none focus-visible:shadow-focus"
+									>
 										Mock data
 									</Badge>
 								</TooltipTrigger>
@@ -38,15 +42,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 						) : null}
 					</div>
 				</header>
-				<motion.main
+				<motion.div
 					key={pathname}
 					initial={pageEnter.initial}
 					animate={pageEnter.animate}
 					transition={pageEnter.transition}
-					className="mx-auto w-full max-w-[1200px] flex-1 px-6 pt-6 pb-12"
+					className="mx-auto w-full max-w-(--w-content) flex-1 px-6 pt-6 pb-12"
 				>
 					{children}
-				</motion.main>
+				</motion.div>
 			</SidebarInset>
 		</SidebarProvider>
 	);

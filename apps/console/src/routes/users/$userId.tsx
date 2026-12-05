@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/layout/page-header";
 import { KeyValue, KeyValueList, Panel, PanelHeader } from "@/components/panel";
-import { EmptyState } from "@/components/states";
+import { EmptyState, ErrorState } from "@/components/states";
 import { UserAvatar } from "@/components/ui/avatar";
 import { DetailSkeleton } from "@/components/detail-skeleton";
 import { Badge } from "@/components/ui/badge";
@@ -16,7 +16,7 @@ import { type AccessRule, allowedLevels, sensitivityLevels } from "@/features/ac
 import { accessRulesQuery } from "@/features/access/queries";
 import { bundlesQuery } from "@/features/bundles/queries";
 import { useTeamName } from "@/features/teams/queries";
-import { isUserRole, roleLabel, type User } from "@/features/users/model";
+import { roleLabel, type User } from "@/features/users/model";
 import { userQuery, useUpdateUser } from "@/features/users/queries";
 import { UserFormDialog } from "@/features/users/user-form-dialog";
 import { UserStatusBadge } from "@/features/users/user-status-badge";
@@ -74,7 +74,7 @@ function UserPage() {
 				input: {
 					name: user.name,
 					email: user.email,
-					role: isUserRole(user.role) ? user.role : "employee",
+					role: user.role,
 					teamId: user.teamId,
 					status,
 				},
@@ -113,7 +113,11 @@ function UserPage() {
 							<UserXIcon />
 							{user.status === "suspended" ? "Reactivate" : "Suspend"}
 						</Button>
-						<Button variant="primary" onClick={() => setEditOpen(true)}>
+						<Button
+							variant="primary"
+							onClick={() => setEditOpen(true)}
+							disabled={update.isPending}
+						>
 							<PencilIcon />
 							Edit
 						</Button>
@@ -147,7 +151,17 @@ function UserPage() {
 								{allowed.length}
 							</span>
 						</PanelHeader>
-						{bundles.isPending || rules.isPending ? (
+						{bundles.isError || rules.isError ? (
+							<ErrorState
+								title="Could not load bundle access"
+								error={bundles.error ?? rules.error}
+								onRetry={() => {
+									void bundles.refetch();
+									void rules.refetch();
+								}}
+								className="py-8"
+							/>
+						) : bundles.isPending || rules.isPending ? (
 							<div className="flex flex-col gap-3 px-(--pad-x) py-3.5">
 								<Skeleton className="h-3 w-2/3" />
 								<Skeleton className="h-3 w-1/2" />
@@ -207,12 +221,21 @@ function UserPage() {
 					</Panel>
 					<Panel>
 						<PanelHeader icon={ShieldIcon} title="Matching access rules" />
-						<AccessRulesList
-							rules={matching}
-							isLoading={rules.isPending}
-							teamName={(id) => teamName(id)}
-							emptyHint="No rule mentions this user, their team or their role."
-						/>
+						{rules.isError ? (
+							<ErrorState
+								title="Could not load access rules"
+								error={rules.error}
+								onRetry={() => void rules.refetch()}
+								className="py-8"
+							/>
+						) : (
+							<AccessRulesList
+								rules={matching}
+								isLoading={rules.isPending}
+								teamName={(id) => teamName(id)}
+								emptyHint="No rule mentions this user, their team or their role."
+							/>
+						)}
 					</Panel>
 				</div>
 			</div>

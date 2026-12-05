@@ -1,4 +1,4 @@
-import type { Bundle, BundleInput } from "@/features/bundles/model";
+import type { Bundle, BundleInput, BundleStatus } from "@/features/bundles/model";
 import type { User, UserInput } from "@/features/users/model";
 import { ApiError, type ConsoleApi } from "@/shared/api/console-api";
 import { seedAccessRules, seedBundles, seedTeams, seedUsers } from "./fixtures";
@@ -17,10 +17,12 @@ const respond = async <A>(value: A) => {
 	return structuredClone(value);
 };
 
+const normalizeEmail = (email: string) => email.trim().toLowerCase();
+
 const applyUser = (user: User, input: UserInput) =>
 	Object.assign(user, {
 		name: input.name.trim(),
-		email: input.email.trim(),
+		email: normalizeEmail(input.email),
 		role: input.role,
 		teamId: input.teamId,
 		status: input.status,
@@ -36,16 +38,9 @@ const applyBundle = (bundle: Bundle, input: BundleInput) =>
 		mcp: { ...bundle.mcp, enabled: input.mcpEnabled },
 		updatedAt: new Date(),
 	});
-const startSync = (bundle: Bundle) => {
-	Object.assign(bundle, { status: "syncing", lastError: null });
-	setTimeout(() => {
-		Object.assign(bundle, {
-			status: "connected",
-			lastSyncedAt: new Date(),
-			updatedAt: new Date(),
-		});
-	}, SYNC_MS);
-};
+
+/** Sync health, tracked apart from MCP exposure; `run` ties a timer to the sync that started it. */
+type SyncHealth = { state: Exclude<BundleStatus, "disabled">; run: number };
 
 /**
  * An in-memory implementation of `ConsoleApi` with realistic latency. State
@@ -101,6 +96,41 @@ function createStore(): ConsoleApi {
 		if (user === undefined) throw new ApiError(404, `User ${id} not found`);
 		return user;
 	};
+	const ensureUniqueEmail = (email: string, exceptId: string | null) => {
+		const normalized = normalizeEmail(email);
+		const taken = users.some((user) => user.email === normalized && user.id !== exceptId);
+		if (taken) throw new ApiError(409, `A user with ${normalized} already exists`);
+	};
+
+	// The bundle status is derived: "disabled" while MCP exposure is off,
+	// otherwise the sync health. Toggling exposure never fakes a sync result,
+	// and a running sync completes even while exposure is off.
+	const health = new Map<string, SyncHealth>();
+	const refreshStatus = (bundle: Bundle) =>
+		Object.assign(bundle, {
+			status: bundle.mcp.enabled ? (health.get(bundle.id)?.state ?? "connected") : "disabled",
+		});
+	const startSync = (bundle: Bundle) => {
+		const run = (health.get(bundle.id)?.run ?? 0) + 1;
+		health.set(bundle.id, { state: "syncing", run });
+		Object.assign(bundle, { lastError: null });
+		refreshStatus(bundle);
+		setTimeout(() => {
+			if (health.get(bundle.id)?.run !== run) return;
+			health.set(bundle.id, { state: "connected", run });
+			Object.assign(bundle, { lastSyncedAt: new Date(), updatedAt: new Date() });
+			refreshStatus(bundle);
+		}, SYNC_MS);
+	};
+	for (const bundle of bundles) {
+		health.set(bundle.id, {
+			state: bundle.status === "disabled" ? "connected" : bundle.status,
+			run: 0,
+		});
+		// Seeded syncs need a completion path like any other sync.
+		if (bundle.status === "syncing") startSync(bundle);
+	}
+
 	const findBundle = (id: string) => {
 		const bundle = bundles.find((candidate) => candidate.id === id);
 		if (bundle === undefined) throw new ApiError(404, `Bundle ${id} not found`);
@@ -116,11 +146,8 @@ function createStore(): ConsoleApi {
 			return structuredClone(findUser(id));
 		},
 		createUser: async (input) => {
-			const email = input.email.trim().toLowerCase();
-			if (users.some((user) => user.email === email)) {
-				await delay(LATENCY_MS);
-				throw new ApiError(409, `A user with ${email} already exists`);
-			}
+			await delay(LATENCY_MS);
+			ensureUniqueEmail(input.email, null);
 			const user = applyUser(
 				{
 					id: `u-${crypto.randomUUID().slice(0, 8)}`,
@@ -132,14 +159,16 @@ function createStore(): ConsoleApi {
 					createdAt: new Date(),
 					lastActiveAt: null,
 				},
-				{ ...input, email },
+				input,
 			);
 			users.push(user);
-			return respond(user);
+			return structuredClone(user);
 		},
 		updateUser: async (id, input) => {
 			await delay(LATENCY_MS);
-			return structuredClone(applyUser(findUser(id), input));
+			const user = findUser(id);
+			ensureUniqueEmail(input.email, user.id);
+			return structuredClone(applyUser(user, input));
 		},
 
 		listTeams: async () => respond(teams),
@@ -150,8 +179,8 @@ function createStore(): ConsoleApi {
 			return structuredClone(findBundle(id));
 		},
 		registerBundle: async (input) => {
+			await delay(LATENCY_MS);
 			if (bundles.some((bundle) => bundle.id === input.id)) {
-				await delay(LATENCY_MS);
 				throw new ApiError(409, `Bundle ${input.id} is already registered`);
 			}
 			const registered = new Date();
@@ -184,21 +213,17 @@ function createStore(): ConsoleApi {
 			);
 			bundles.push(bundle);
 			startSync(bundle);
-			return respond(bundle);
+			return structuredClone(bundle);
 		},
 		updateBundle: async (id, input) => {
 			await delay(LATENCY_MS);
-			return structuredClone(applyBundle(findBundle(id), input));
+			return structuredClone(refreshStatus(applyBundle(findBundle(id), input)));
 		},
 		setBundleEnabled: async (id, enabled) => {
 			await delay(LATENCY_MS);
 			const bundle = findBundle(id);
-			Object.assign(bundle, {
-				status: enabled ? "connected" : "disabled",
-				mcp: { ...bundle.mcp, enabled },
-				updatedAt: new Date(),
-			});
-			return structuredClone(bundle);
+			Object.assign(bundle, { mcp: { ...bundle.mcp, enabled }, updatedAt: new Date() });
+			return structuredClone(refreshStatus(bundle));
 		},
 		syncBundle: async (id) => {
 			await delay(LATENCY_MS);

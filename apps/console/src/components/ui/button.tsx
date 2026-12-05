@@ -9,12 +9,12 @@ const buttonVariants = cva(
 		"inline-flex shrink-0 cursor-default items-center justify-center gap-1.5 font-medium whitespace-nowrap select-none",
 		"transition-[background-color,color,box-shadow,transform,opacity] duration-press ease-standard outline-none",
 		"focus-visible:shadow-focus active:scale-[.94] disabled:pointer-events-none disabled:opacity-40",
-		"[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-[13px]",
+		"[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-icon-sm",
 	],
 	{
 		variants: {
 			variant: {
-				primary: "rounded-full bg-white text-on-light hover:bg-white/90",
+				primary: "rounded-full bg-primary text-on-light hover:bg-primary-hover",
 				secondary: "rounded-sm bg-surface text-ink shadow-hairline hover:bg-surface-3",
 				ghost: "rounded-sm text-ink-2 hover:bg-surface-2 hover:text-ink",
 				destructive: "rounded-sm bg-danger-bg text-danger hover:bg-danger-bg/80",

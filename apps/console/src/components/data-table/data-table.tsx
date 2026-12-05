@@ -77,11 +77,11 @@ export function DataTable<TData extends RowData>({
 										>
 											<table.FlexRender header={header} />
 											{sorted === "desc" ? (
-												<ArrowDownIcon className="size-[11px]" />
+												<ArrowDownIcon className="size-icon-xs" />
 											) : (
 												<ArrowUpIcon
 													className={cn(
-														"size-[11px] transition-opacity duration-fast",
+														"size-icon-xs transition-opacity duration-fast",
 														sorted === "asc"
 															? "opacity-100"
 															: "opacity-0 group-hover/sort:opacity-60",

@@ -27,7 +27,9 @@
 	--color-ink-3: var(--ink-3);
 	--color-ink-4: var(--ink-4);
 	--color-on-light: var(--on-light);
-	--color-white: #fff;
+	--color-on-accent: var(--on-accent);
+	--color-primary: var(--primary);
+	--color-primary-hover: var(--primary-hover);
 	--color-canvas: var(--canvas);
 	--color-canvas-sunken: var(--canvas-sunken);
 	--color-surface: var(--surface);
@@ -81,6 +83,8 @@
 	--text-metric--line-height: 1.2;
 	--text-metric--letter-spacing: var(--tracking-metric);
 
+	--radius-dot: var(--radius-dot);
+	--radius-check: var(--radius-check);
 	--radius-xs: var(--radius-xs);
 	--radius-sm: var(--radius-sm);
 	--radius-callout: var(--radius-callout);
@@ -90,13 +94,22 @@
 
 	--shadow-panel: var(--shadow-panel);
 	--shadow-hairline: var(--shadow-hairline);
+	--shadow-control: var(--shadow-control);
+	--shadow-control-hover: var(--shadow-control-hover);
+	--shadow-running: var(--ring-running);
 	--shadow-focus: var(--ring-focus);
+
+	--spacing-icon-xs: var(--icon-xs);
+	--spacing-icon-sm: var(--icon-sm);
+	--spacing-icon: var(--icon);
 
 	--ease-standard: var(--ease);
 	--ease-out: var(--ease-out);
 	--ease-in-out: var(--ease-in-out);
 
 	/* Overlay motion (motion-guidelines): fade + 4px rise, 300ms ease; exit is quicker. */
+	--animate-pulse-soft: pulse-soft var(--dur-pulse) var(--ease-in-out) infinite alternate;
+	--animate-pulse-ring: pulse-ring var(--dur-pulse) var(--ease-in-out) infinite alternate;
 	--animate-overlay-in: overlay-in var(--dur-ui) var(--ease) both;
 	--animate-overlay-out: overlay-out var(--dur-fast) var(--ease) both;
 	--animate-scrim-in: scrim-in var(--dur-ui) var(--ease) both;

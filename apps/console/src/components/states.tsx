@@ -19,7 +19,7 @@ export function EmptyState({
 }) {
 	return (
 		<div className={cn("flex flex-col items-center gap-1.5 px-6 py-12 text-center", className)}>
-			<Icon className="size-[15px] text-ink-3" />
+			<Icon className="size-icon text-ink-3" />
 			<p className="mt-1 text-base font-medium text-ink">{title}</p>
 			{hint === undefined ? null : <p className="max-w-80 text-callout text-ink-3">{hint}</p>}
 			{action === undefined ? null : <div className="mt-2.5">{action}</div>}
@@ -43,7 +43,7 @@ export function ErrorState({
 			role="alert"
 			className={cn("flex flex-col items-center gap-1.5 px-6 py-12 text-center", className)}
 		>
-			<CircleAlertIcon className="size-[15px] text-danger" />
+			<CircleAlertIcon className="size-icon text-danger" />
 			<p className="mt-1 text-base font-medium text-danger">{title}</p>
 			<p className="max-w-80 text-callout text-ink-3">
 				{error instanceof Error ? error.message : "Unknown error"}

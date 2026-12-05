@@ -5,6 +5,7 @@
     "": {
       "name": "opencap-hackathon",
       "dependencies": {
+        "@opencap/console": "workspace:*",
         "@opencap/db": "workspace:*",
         "@opencap/platform": "workspace:*",
       },
@@ -28,11 +29,13 @@
     "apps/console": {
       "name": "@opencap/console",
       "dependencies": {
-        "@fontsource-variable/inter": "^5.3.0",
+        "@alchemy.run/cloudflare": "catalog:",
+        "@fontsource-variable/inter": "catalog:",
         "@tailwindcss/vite": "^4.3.5",
         "@tanstack/react-query": "^5.108.5",
         "@tanstack/react-router": "^1.170.46",
         "@tanstack/react-table": "^9.3.1",
+        "alchemy": "catalog:",
         "class-variance-authority": "^0.7.1",
         "clsx": "^2.1.1",
         "lucide-react": "^1.88.0",
@@ -45,6 +48,7 @@
         "tailwindcss": "^4.3.5",
       },
       "devDependencies": {
+        "@cloudflare/workers-types": "catalog:",
         "@opencap/db": "workspace:*",
         "@playwright/test": "^1.65.2",
         "@tanstack/react-query-devtools": "^5.108.5",
@@ -60,7 +64,7 @@
     "apps/pitch": {
       "name": "@opencap/pitch",
       "dependencies": {
-        "@fontsource-variable/inter": "^5.3.0",
+        "@fontsource-variable/inter": "catalog:",
         "@fontsource-variable/space-grotesk": "^5.3.0",
         "@slidev/cli": "^53.2.1",
         "@slidev/theme-default": "^0.25.0",
@@ -111,6 +115,7 @@
     "@effect/platform-node": "~4.2.0",
     "@effect/sql-d1": "~4.2.0",
     "@effect/vitest": "~4.2.0",
+    "@fontsource-variable/inter": "^5.3.0",
     "@types/bun": "^1.4.5",
     "alchemy": "2.0.0-beta.88",
     "drizzle-kit": "1.0.0-rc.6",

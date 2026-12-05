@@ -182,7 +182,7 @@ function ViewAll({ to }: { to: "/bundles" | "/users" }) {
 			className="inline-flex items-center gap-1 rounded-xs text-xs text-ink-3 outline-none transition-colors duration-fast hover:text-ink focus-visible:shadow-focus"
 		>
 			View all
-			<ArrowRightIcon className="size-[11px]" />
+			<ArrowRightIcon className="size-icon-xs" />
 		</Link>
 	);
 }

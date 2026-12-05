@@ -7,10 +7,7 @@ function Skeleton({ className, ...props }: React.ComponentProps<"div">) {
 		<div
 			data-slot="skeleton"
 			aria-hidden
-			className={cn(
-				"rounded-xs bg-surface motion-safe:animate-[pulse-soft_700ms_ease-in-out_infinite_alternate]",
-				className,
-			)}
+			className={cn("rounded-xs bg-surface motion-safe:animate-pulse-soft", className)}
 			{...props}
 		/>
 	);

@@ -107,3 +107,18 @@ Extracted rhythms (px): gaps 4, 5, 6, 7, 8, 10; panel padding `12px 14px 11px` (
 ## Motion
 
 See [motion-guidelines](motion-guidelines.md). Tokens: `--dur-press` 150ms, `--dur-fast` 200ms, `--dur-base` 250ms, `--dur-ui` 300ms, `--dur-reveal` 350ms, `--dur-row` 450ms, `--dur-slow` 600ms (all E); `--ease` = CSS `ease` (E, transitions declare no timing function), `--ease-out` = `ease-out` (E, `@keyframes env`), `--ease-in-out` (E, `pul`).
+
+## Added during implementation
+
+| Token                                                              | Value                                                        | Src                                           | Use                                                                 |
+| ------------------------------------------------------------------ | ------------------------------------------------------------ | --------------------------------------------- | ------------------------------------------------------------------- |
+| `--primary` / `--primary-hover`                                    | `#fff` / `rgba(255,255,255,.9)`                              | E (`.btn` background, demo5) / D hover        | Primary pill button, logo mark, switch thumb                        |
+| `--on-accent`                                                      | `#fff`                                                       | D                                             | Glyphs on `--accent` fills (checked checkbox)                       |
+| `--radius-dot`                                                     | 2px                                                          | E (`.chip i`)                                 | Chip status dot                                                     |
+| `--radius-check`                                                   | 5px                                                          | D: 6px tag radius scaled to the 16px checkbox | Checkbox                                                            |
+| `--shadow-control` / `--shadow-control-hover`                      | `inset 0 0 0 1px var(--rule-control)` / `var(--rule-strong)` | E (`.ln i` box)                               | Checkbox outline                                                    |
+| `--icon-xs` / `--icon-sm` / `--icon`                               | 11 / 13 / 15px                                               | E (`.tag .ic`, `.ic`, `.ph>.ic`)              | Tailwind `size-icon-xs`, `size-icon-sm`, `size-icon`                |
+| `--dur-pulse`                                                      | 700ms                                                        | E (`pul` .7s)                                 | `animate-pulse-soft` (skeleton), `animate-pulse-ring` (syncing pip) |
+| `--w-content`, `--w-prose`, `--w-dialog`, `--w-sheet`, `--w-toast` | 1200px, 72ch, 480px, 440px, 340px                            | D                                             | Layout widths                                                       |
+| `--dialog-top`, `--h-dialog-max`                                   | 14vh, 76vh                                                   | D                                             | Dialog position and height                                          |
+| `--h-switch`, `--w-switch`                                         | 18px, 30px                                                   | D                                             | Switch track                                                        |

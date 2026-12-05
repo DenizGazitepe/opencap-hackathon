@@ -1,4 +1,5 @@
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "@tanstack/react-router";
 import { api } from "@/shared/api";
 import type { Bundle, BundleInput } from "./model";
 
@@ -28,10 +29,13 @@ export const bundleQuery = (id: string) =>
 
 function useBundleMutation<Variables>(mutationFn: (variables: Variables) => Promise<Bundle>) {
 	const queryClient = useQueryClient();
+	const router = useRouter();
 	return useMutation({
 		mutationFn,
 		onSuccess: (bundle) => {
 			queryClient.setQueryData(bundleKeys.detail(bundle.id), bundle);
+			// Rerun route loaders so breadcrumbs pick up a changed title.
+			void router.invalidate();
 			return queryClient.invalidateQueries({ queryKey: bundleKeys.list() });
 		},
 	});

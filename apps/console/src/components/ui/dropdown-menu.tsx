@@ -52,7 +52,7 @@ function DropdownMenuItem({
 				"transition-colors duration-fast focus:bg-surface-2 focus:text-ink",
 				"data-[disabled]:pointer-events-none data-[disabled]:opacity-40",
 				"data-[variant=destructive]:text-danger data-[variant=destructive]:focus:bg-danger-bg",
-				"[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-[13px]",
+				"[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-icon-sm",
 				className,
 			)}
 			{...props}

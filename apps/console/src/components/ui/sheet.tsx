@@ -1,6 +1,7 @@
 import { XIcon } from "lucide-react";
 import { Dialog as SheetPrimitive } from "radix-ui";
 import type * as React from "react";
+import { useReturnFocus } from "@/shared/use-return-focus";
 import { cn } from "@/shared/utils";
 
 function Sheet(props: React.ComponentProps<typeof SheetPrimitive.Root>) {
@@ -23,8 +24,11 @@ function SheetContent({
 	className,
 	children,
 	side = "right",
+	onOpenAutoFocus,
+	onCloseAutoFocus,
 	...props
 }: React.ComponentProps<typeof SheetPrimitive.Content> & { side?: "left" | "right" }) {
+	const returnFocus = useReturnFocus({ onOpenAutoFocus, onCloseAutoFocus });
 	return (
 		<SheetPrimitive.Portal>
 			<SheetPrimitive.Overlay
@@ -34,16 +38,17 @@ function SheetContent({
 			<SheetPrimitive.Content
 				data-slot="sheet-content"
 				className={cn(
-					"glass fixed inset-y-2 z-50 flex w-[calc(100%-1rem)] flex-col outline-none sm:w-[440px]",
+					"glass fixed inset-y-2 z-50 flex w-[calc(100%-1rem)] flex-col outline-none sm:w-(--w-sheet)",
 					"animate-sheet-in data-[state=closed]:animate-sheet-out",
 					side === "right" ? "right-2 rounded-lg" : "left-2 rounded-lg",
 					className,
 				)}
 				{...props}
+				{...returnFocus}
 			>
 				{children}
 				<SheetPrimitive.Close className="absolute top-2.5 right-2.5 grid size-(--h-control-sm) place-items-center rounded-xs text-ink-3 transition-colors duration-fast hover:bg-surface-2 hover:text-ink focus-visible:shadow-focus focus-visible:outline-none">
-					<XIcon className="size-[13px]" />
+					<XIcon className="size-icon-sm" />
 					<span className="sr-only">Close</span>
 				</SheetPrimitive.Close>
 			</SheetPrimitive.Content>
@@ -56,7 +61,7 @@ function SheetHeader({ className, ...props }: React.ComponentProps<"div">) {
 		<div
 			data-slot="sheet-header"
 			className={cn(
-				"flex flex-col gap-1 border-b border-rule px-(--pad-x) pt-3 pb-[11px]",
+				"flex flex-col gap-1 border-b border-rule px-(--pad-x) pt-3 pb-2.75",
 				className,
 			)}
 			{...props}

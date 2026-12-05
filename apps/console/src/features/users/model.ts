@@ -44,7 +44,8 @@ export type User = UserRow & {
 export type UserInput = {
 	name: string;
 	email: string;
-	role: UserRole;
+	/** The stored role (free text in the schema); the form offers `userRoles`. */
+	role: string | null;
 	teamId: string | null;
 	status: UserStatus;
 };

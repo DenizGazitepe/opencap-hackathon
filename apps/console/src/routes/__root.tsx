@@ -1,5 +1,11 @@
 import type { QueryClient } from "@tanstack/react-query";
-import { createRootRouteWithContext, Link, Outlet } from "@tanstack/react-router";
+import {
+	createRootRouteWithContext,
+	type ErrorComponentProps,
+	Link,
+	Outlet,
+	useRouter,
+} from "@tanstack/react-router";
 import { CompassIcon } from "lucide-react";
 import { MotionConfig } from "motion/react";
 import { AppShell } from "@/components/layout/app-shell";
@@ -12,12 +18,25 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
 	component: RootLayout,
 	notFoundComponent: NotFound,
-	errorComponent: ({ error, reset }) => (
-		<Panel>
-			<ErrorState title="Something went wrong" error={error} onRetry={reset} />
-		</Panel>
-	),
+	errorComponent: RootError,
 });
+
+/** Retry reruns the failed route loaders (`router.invalidate`), not only the boundary. */
+function RootError({ error, reset }: ErrorComponentProps) {
+	const router = useRouter();
+	return (
+		<Panel>
+			<ErrorState
+				title="Something went wrong"
+				error={error}
+				onRetry={() => {
+					reset();
+					void router.invalidate();
+				}}
+			/>
+		</Panel>
+	);
+}
 
 function RootLayout() {
 	return (

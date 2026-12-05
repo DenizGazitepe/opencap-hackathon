@@ -10,13 +10,20 @@ import {
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar";
+import {
+	SidebarMenu,
+	SidebarMenuButton,
+	SidebarMenuItem,
+	useSidebar,
+} from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { roleLabel } from "@/features/users/model";
 import { meQuery } from "@/features/users/queries";
 
 export function UserMenu() {
 	const { data: me } = useQuery(meQuery());
+	const { isMobile, setOpenMobile } = useSidebar();
+	const closeMobile = () => isMobile && setOpenMobile(false);
 
 	return (
 		<SidebarMenu>
@@ -56,14 +63,18 @@ export function UserMenu() {
 						<DropdownMenuSeparator />
 						{me === undefined ? null : (
 							<DropdownMenuItem asChild>
-								<Link to="/users/$userId" params={{ userId: me.id }}>
+								<Link
+									to="/users/$userId"
+									params={{ userId: me.id }}
+									onClick={closeMobile}
+								>
 									<UserIcon />
 									Profile
 								</Link>
 							</DropdownMenuItem>
 						)}
 						<DropdownMenuItem asChild>
-							<Link to="/settings">
+							<Link to="/settings" onClick={closeMobile}>
 								<SettingsIcon />
 								Settings
 							</Link>

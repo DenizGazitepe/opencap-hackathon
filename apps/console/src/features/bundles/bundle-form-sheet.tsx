@@ -155,7 +155,6 @@ function BundleForm({
 				>
 					<Input
 						id="bundle-id"
-						autoFocus={!editing}
 						disabled={editing}
 						value={input.id}
 						aria-invalid={shown.id !== null}

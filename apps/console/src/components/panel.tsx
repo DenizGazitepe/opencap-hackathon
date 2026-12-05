@@ -32,11 +32,11 @@ export function PanelHeader({
 	return (
 		<header
 			className={cn(
-				"flex min-h-11 items-center gap-2 border-b border-rule px-(--pad-x) pt-2.5 pb-[9px]",
+				"flex min-h-11 items-center gap-2 border-b border-rule px-(--pad-x) pt-2.5 pb-2.25",
 				className,
 			)}
 		>
-			{Icon === undefined ? null : <Icon className="size-[15px] shrink-0 text-ink-2" />}
+			{Icon === undefined ? null : <Icon className="size-icon shrink-0 text-ink-2" />}
 			<h2 className="text-base font-medium whitespace-nowrap text-ink">{title}</h2>
 			{children}
 			{actions === undefined ? null : (

@@ -1,4 +1,5 @@
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "@tanstack/react-router";
 import { api } from "@/shared/api";
 import type { UserInput } from "./model";
 
@@ -35,10 +36,13 @@ export function useCreateUser() {
 
 export function useUpdateUser() {
 	const queryClient = useQueryClient();
+	const router = useRouter();
 	return useMutation({
 		mutationFn: ({ id, input }: { id: string; input: UserInput }) => api.updateUser(id, input),
 		onSuccess: (user) => {
 			queryClient.setQueryData(userKeys.detail(user.id), user);
+			// Rerun route loaders so breadcrumbs pick up a changed name.
+			void router.invalidate();
 			return queryClient.invalidateQueries({ queryKey: userKeys.all });
 		},
 	});

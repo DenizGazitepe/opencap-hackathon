@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { createColumnHelper, useTable } from "@tanstack/react-table";
 import { UsersIcon } from "lucide-react";
 import { type ReactNode, useMemo } from "react";
@@ -36,14 +37,23 @@ export function UsersTable({
 	const columns = useMemo(
 		() =>
 			helper.columns([
-				helper.accessor("name", {
+				// Name and email in one value, so the global search also matches emails.
+				helper.accessor((user) => `${user.name} ${user.email}`, {
+					id: "name",
 					header: "Name",
 					sortFn: "alphanumeric",
 					cell: (info) => (
 						<div className="flex items-center gap-2.5">
-							<UserAvatar name={info.getValue()} />
+							<UserAvatar name={info.row.original.name} />
 							<div className="flex min-w-0 flex-col leading-tight">
-								<span className="truncate text-ink">{info.getValue()}</span>
+								<Link
+									to="/users/$userId"
+									params={{ userId: info.row.original.id }}
+									onClick={(event) => event.stopPropagation()}
+									className="truncate rounded-xs text-ink outline-none hover:underline hover:decoration-ink-4 hover:underline-offset-2 focus-visible:shadow-focus"
+								>
+									{info.row.original.name}
+								</Link>
 								<span className="truncate text-2xs text-ink-3">
 									{info.row.original.email}
 								</span>

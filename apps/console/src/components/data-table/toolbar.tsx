@@ -1,4 +1,5 @@
 import { SearchIcon, XIcon } from "lucide-react";
+import { RadioGroup } from "radix-ui";
 import type * as React from "react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/shared/utils";
@@ -36,7 +37,7 @@ export function SearchField({
 }) {
 	return (
 		<div className="relative ml-auto w-full max-w-64">
-			<SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-[13px] -translate-y-1/2 text-ink-3" />
+			<SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-icon-sm -translate-y-1/2 text-ink-3" />
 			<Input
 				type="search"
 				aria-label={label}
@@ -52,14 +53,17 @@ export function SearchField({
 					onClick={() => onChange("")}
 					className="absolute top-1/2 right-1.5 grid size-5 -translate-y-1/2 place-items-center rounded-xs text-ink-3 hover:bg-surface-2 hover:text-ink focus-visible:shadow-focus focus-visible:outline-none"
 				>
-					<XIcon className="size-[11px]" />
+					<XIcon className="size-icon-xs" />
 				</button>
 			)}
 		</div>
 	);
 }
 
-/** Segmented filter (radio group) with counts, e.g. All · Active · Invited. */
+/**
+ * Segmented filter with counts, e.g. All · Active · Invited. A Radix radio
+ * group: one Tab stop, arrow keys move and select.
+ */
 export function FilterTabs<Value extends string>({
 	label,
 	value,
@@ -72,16 +76,23 @@ export function FilterTabs<Value extends string>({
 	onChange: (value: Value) => void;
 }) {
 	return (
-		<div role="radiogroup" aria-label={label} className="flex items-center gap-1">
+		<RadioGroup.Root
+			aria-label={label}
+			orientation="horizontal"
+			loop
+			value={value}
+			onValueChange={(next) => {
+				const option = options.find((candidate) => candidate.value === next);
+				if (option !== undefined) onChange(option.value);
+			}}
+			className="flex items-center gap-1"
+		>
 			{options.map((option) => {
 				const checked = option.value === value;
 				return (
-					<button
+					<RadioGroup.Item
 						key={option.value}
-						type="button"
-						role="radio"
-						aria-checked={checked}
-						onClick={() => onChange(option.value)}
+						value={option.value}
 						className={cn(
 							"inline-flex h-(--h-control-sm) items-center gap-1.5 rounded-sm px-2.5 text-sm outline-none",
 							"transition-colors duration-base ease-standard focus-visible:shadow-focus",
@@ -101,9 +112,9 @@ export function FilterTabs<Value extends string>({
 								{option.count}
 							</span>
 						)}
-					</button>
+					</RadioGroup.Item>
 				);
 			})}
-		</div>
+		</RadioGroup.Root>
 	);
 }
