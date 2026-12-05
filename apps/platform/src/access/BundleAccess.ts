@@ -37,12 +37,11 @@ import {
 	decideAllLevels,
 	readableLevels,
 	rulesFor,
-	sensitivityRank,
 } from "./Policy.ts";
 
 /**
- * The session may see the bundle but not change it, or the change would
- * lower a concept's sensitivity. Only raised for bundles the session can
+ * The session may see the bundle but not change it, or it tried to write a
+ * concept below `confidential`. Only raised for bundles the session can
  * already see, so it reveals nothing about hidden content.
  */
 export class WriteDenied extends Schema.TaggedError<
@@ -276,7 +275,7 @@ export class BundleAccess extends Context.Service<
 						Effect.map(([row]) => row?.sensitivity),
 					);
 
-			/** Writing needs write access to every level, and may not lower a concept's level. */
+			/** Writing needs write access to every level, and agents write only confidential concepts. */
 			const requireWritable = Effect.fnUntraced(function* (
 				access: Access,
 				bundleId: string,
@@ -295,19 +294,19 @@ export class BundleAccess extends Context.Service<
 				if (!writable.allowed) {
 					return yield* deny(writable);
 				}
-				if (content !== undefined && conceptId !== null) {
-					const previous = yield* conceptLevel(bundleId, path);
-					const next = parseOkfDocument(path, content).sensitivity;
-					if (
-						previous !== undefined &&
-						sensitivityRank(next) < sensitivityRank(previous)
-					) {
-						return yield* deny(
-							deniedBy(
-								`Agents may not lower a concept's sensitivity (${previous} to ${next}); ask an admin.`,
-							),
-						);
-					}
+				// Agents publish nothing: whatever they write is confidential, so
+				// no copy, rewrite or delete-and-recreate can move content to a level
+				// other teams may read. Admins lower a level in the console.
+				if (
+					content !== undefined &&
+					conceptId !== null &&
+					parseOkfDocument(path, content).sensitivity !== "confidential"
+				) {
+					return yield* deny(
+						deniedBy(
+							"Agents may only write confidential concepts (sensitivity: confidential); an admin can lower it.",
+						),
+					);
 				}
 				return yield* record(access, { action, bundleId, conceptId, decision: writable });
 			});

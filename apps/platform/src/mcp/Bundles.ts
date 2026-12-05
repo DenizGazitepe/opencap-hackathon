@@ -76,7 +76,7 @@ const ReadBundleFile = Tool.make("read_bundle_file", {
 
 const WriteBundleFile = Tool.make("write_bundle_file", {
 	description:
-		"Creates or updates a Markdown file in a selected knowledge bundle this user may edit, and updates its indexed concept metadata. A concept's sensitivity cannot be lowered.",
+		"Creates or updates a Markdown file in a selected knowledge bundle this user may edit, and updates its indexed concept metadata. Concepts must be written with 'sensitivity: confidential' in their frontmatter (or none, which means confidential); only an admin can publish them at a lower level.",
 	parameters: Schema.Struct({
 		bundleId: Schema.NonEmptyString,
 		path: Schema.NonEmptyString,

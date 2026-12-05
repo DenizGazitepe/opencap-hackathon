@@ -834,7 +834,7 @@ layer(TestLayer, { timeout: 60_000 })("Platform access", (it) => {
 		}).pipe(Effect.scoped),
 	);
 
-	it.effect("owner teams edit their bundle but cannot lower a concept's sensitivity", () =>
+	it.effect("owner teams edit their bundle but agents cannot publish below confidential", () =>
 		Effect.gen(function* () {
 			const { adminToken, delphine } = yield* seedAccounts();
 			const call = yield* mcpTools(delphine.token);
@@ -854,8 +854,23 @@ layer(TestLayer, { timeout: 60_000 })("Platform access", (it) => {
 					content: concept("Risks", "public", "Now public?"),
 				}),
 			);
-			assert.include(downgrade, "may not lower a concept's sensitivity");
-			// Without a sensitivity, a concept counts as confidential, which is not lower.
+			assert.include(downgrade, "may only write confidential concepts");
+			// Deleting and recreating it lower, or copying it to a new file, fails the same way.
+			yield* call("delete_bundle_file", {
+				bundleId: "account/ferrostahl",
+				path: "commercial/risks.md",
+			}).pipe(Effect.flatMap(toolOk(Schema.Struct({ deleted: Schema.Boolean }))));
+			for (const path of ["commercial/risks.md", "profile/leak.md"]) {
+				const published = toolError(
+					yield* call("write_bundle_file", {
+						bundleId: "account/ferrostahl",
+						path,
+						content: concept("Risks", "public", "ferrostahl SECRET margin."),
+					}),
+				);
+				assert.include(published, "may only write confidential concepts");
+			}
+			// Without a sensitivity, a concept counts as confidential.
 			yield* call("write_bundle_file", {
 				bundleId: "account/ferrostahl",
 				path: "commercial/risks.md",

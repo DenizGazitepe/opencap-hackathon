@@ -115,6 +115,3 @@ export const readableLevels = (
 	bundleId: string,
 ): ReadonlyArray<Sensitivity> =>
 	sensitivities.filter((level) => decide(rules, bundleId, level, "read").allowed);
-
-/** Orders sensitivity levels: `public` < `internal` < `confidential`. */
-export const sensitivityRank = (level: Sensitivity): number => sensitivities.indexOf(level);
