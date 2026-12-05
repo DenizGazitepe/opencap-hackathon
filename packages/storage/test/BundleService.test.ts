@@ -78,7 +78,7 @@ Part of [3C.Cloud](../overview/portfolio-overview.md#top), also see [duplicate](
 
 			const draft = parseOkfDocument("notes/quick-draft.md", "# Draft Title\n\nJust text.");
 			assert.strictEqual(draft.title, "Draft Title");
-			assert.strictEqual(draft.sensitivity, "internal");
+			assert.strictEqual(draft.sensitivity, "confidential");
 			assert.deepStrictEqual(draft.tags, []);
 		}),
 	);

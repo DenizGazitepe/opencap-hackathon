@@ -522,6 +522,17 @@ layer(TestLayer, { timeout: 60_000 })("Platform", (it) => {
 				adminToken,
 			).pipe(Effect.flatMap(decode(Bundle)));
 			assert.strictEqual(created.id, "portfolio/cloud");
+			// Every signed-in user may read public and internal cloud content, nothing more.
+			yield* db.insert(accessRules).values(
+				(["public", "internal"] as const).map((sensitivity) => ({
+					subjectKind: "everyone" as const,
+					subjectId: null,
+					bundlePattern: "portfolio/*",
+					sensitivity,
+					effect: "allow" as const,
+					reason: "Public and internal portfolio content is open to every 3C employee.",
+				})),
+			);
 
 			// Upload a file via HTTP API with createOnly, then verify duplicate create returns 409.
 			const uploaded = yield* send(
@@ -574,6 +585,49 @@ layer(TestLayer, { timeout: 60_000 })("Platform", (it) => {
 				),
 				401,
 			);
+
+			// The access policy guards raw files: a confidential file stays hidden
+			// from readers without a confidential rule, and only the owning team writes.
+			yield* send(
+				request("PUT", "/api/bundles/portfolio/cloud/file?path=items%2Fpricing.md").pipe(
+					HttpClientRequest.bodyJsonUnsafe({
+						content: `---\ntitle: Pricing\nsensitivity: confidential\n---\n\nMargins.\n`,
+					}),
+				),
+				adminToken,
+			);
+			assert.strictEqual(
+				yield* status(
+					request("GET", "/api/bundles/portfolio/cloud/file?path=items%2Fpricing.md"),
+					sessions.teodoro.token,
+				),
+				404,
+			);
+			const teodoroFiles = yield* send(
+				request("GET", "/api/bundles/portfolio/cloud/files"),
+				sessions.teodoro.token,
+			).pipe(Effect.flatMap(decode(Schema.Array(BundleFileSummary))));
+			assert.deepStrictEqual(
+				teodoroFiles.map((file) => file.path),
+				["items/landing-zone.md"],
+			);
+			assert.strictEqual(
+				yield* status(
+					request(
+						"PUT",
+						"/api/bundles/portfolio/cloud/file?path=items%2Flanding-zone.md",
+					).pipe(HttpClientRequest.bodyJsonUnsafe({ content: "Overwritten." })),
+					sessions.teodoro.token,
+				),
+				403,
+			);
+			const teodoroClient = yield* mcpClient(sessions.teodoro.token);
+			const teodoroTools = yield* teodoroClient.listTools();
+			const teodoroRead = yield* teodoroClient.callTool({
+				tool: teodoroTools.find((tool) => tool.name === "read_bundle_file")!,
+				arguments: { bundleId: "portfolio/cloud", path: "items/pricing.md" },
+			});
+			assert.isTrue(teodoroRead.isError);
 
 			// Path traversal is rejected with 400.
 			assert.strictEqual(
@@ -640,10 +694,11 @@ layer(TestLayer, { timeout: 60_000 })("Platform", (it) => {
 			);
 
 			// D1 concept row was updated in sync.
-			const indexed = yield* db.select().from(concepts);
-			assert.strictEqual(indexed.length, 1);
-			assert.strictEqual(indexed[0]?.title, "Landing Zone v2");
-			assert.strictEqual(indexed[0]?.sensitivity, "public");
+			const indexed = (yield* db.select().from(concepts)).find(
+				(row) => row.id === "portfolio/cloud/items/landing-zone",
+			);
+			assert.strictEqual(indexed?.title, "Landing Zone v2");
+			assert.strictEqual(indexed?.sensitivity, "public");
 
 			// Delete via MCP and confirm 404 via HTTP API.
 			yield* client.callTool({
@@ -660,6 +715,7 @@ layer(TestLayer, { timeout: 60_000 })("Platform", (it) => {
 				),
 				404,
 			);
+			yield* db.delete(accessRules);
 		}).pipe(Effect.scoped),
 	);
 });

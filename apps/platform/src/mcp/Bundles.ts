@@ -5,6 +5,8 @@ import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as Tool from "effect/ai/Tool";
 import * as Toolkit from "effect/ai/Toolkit";
+import { Knowledge } from "../knowledge/Knowledge.ts";
+import { conceptPath, withholdLinks } from "../knowledge/Okf.ts";
 
 class BundleToolError extends Schema.TaggedError<
 	BundleToolError,
@@ -15,7 +17,7 @@ class BundleToolError extends Schema.TaggedError<
 
 const ListBundleFiles = Tool.make("list_bundle_files", {
 	description:
-		"Lists all Markdown files stored in a knowledge bundle (e.g. bundleId 'account/ferrostahl').",
+		"Lists the Markdown files of a knowledge bundle that you may read (e.g. bundleId 'account/ferrostahl').",
 	parameters: Schema.Struct({
 		bundleId: Schema.NonEmptyString,
 	}),
@@ -29,7 +31,7 @@ const ListBundleFiles = Tool.make("list_bundle_files", {
 
 const ReadBundleFile = Tool.make("read_bundle_file", {
 	description:
-		"Reads a Markdown file from a knowledge bundle in object storage (e.g. bundleId 'account/ferrostahl', path 'profile/company-profile.md').",
+		"Reads a Markdown file from a knowledge bundle, if the access policy lets you read it (e.g. bundleId 'account/ferrostahl', path 'profile/company-profile.md'). Links to files you may not read are withheld.",
 	parameters: Schema.Struct({
 		bundleId: Schema.NonEmptyString,
 		path: Schema.NonEmptyString,
@@ -41,7 +43,7 @@ const ReadBundleFile = Tool.make("read_bundle_file", {
 
 const WriteBundleFile = Tool.make("write_bundle_file", {
 	description:
-		"Creates or updates a Markdown file in a knowledge bundle in object storage and updates its indexed concept metadata.",
+		"Creates or updates a Markdown file in a knowledge bundle and updates its indexed concept metadata. Only the team that owns the bundle may write.",
 	parameters: Schema.Struct({
 		bundleId: Schema.NonEmptyString,
 		path: Schema.NonEmptyString,
@@ -53,7 +55,8 @@ const WriteBundleFile = Tool.make("write_bundle_file", {
 });
 
 const DeleteBundleFile = Tool.make("delete_bundle_file", {
-	description: "Deletes a Markdown file from a knowledge bundle in object storage.",
+	description:
+		"Deletes a Markdown file from a knowledge bundle. Only the team that owns the bundle may delete.",
 	parameters: Schema.Struct({
 		bundleId: Schema.NonEmptyString,
 		path: Schema.NonEmptyString,
@@ -74,12 +77,15 @@ export const BundlesToolkit = Toolkit.make(
 	DeleteBundleFile,
 );
 
+const denied = (message: string) => new BundleToolError({ message });
+
 export const BundlesHandlers = BundlesToolkit.toLayer(
 	Effect.gen(function* () {
 		const service = yield* BundleService;
+		const knowledge = yield* Knowledge;
 		return {
 			list_bundle_files: Effect.fn("Mcp.list_bundle_files")(function* ({ bundleId }) {
-				yield* CurrentSession;
+				const session = yield* CurrentSession;
 				const files = yield* service.listFiles(bundleId).pipe(
 					Effect.catchTags({
 						BundleNotFound: () =>
@@ -89,22 +95,36 @@ export const BundlesHandlers = BundlesToolkit.toLayer(
 						StorageError: (error) => Effect.die(error),
 					}),
 				);
+				const readable = new Set(
+					yield* knowledge
+						.fileFilter(
+							session,
+							bundleId,
+							files.map((file) => file.path),
+						)
+						.pipe(Effect.mapError(denied)),
+				);
 				return {
 					bundleId,
-					files: files.map(
-						(file) =>
-							new BundleFileSummary({
-								path: file.path,
-								sizeBytes: file.sizeBytes,
-								etag: file.etag,
-								updatedAt: file.updatedAt,
-							}),
-					),
+					files: files
+						.filter((file) => readable.has(file.path))
+						.map(
+							(file) =>
+								new BundleFileSummary({
+									path: file.path,
+									sizeBytes: file.sizeBytes,
+									etag: file.etag,
+									updatedAt: file.updatedAt,
+								}),
+						),
 				};
 			}),
 
 			read_bundle_file: Effect.fn("Mcp.read_bundle_file")(function* ({ bundleId, path }) {
-				yield* CurrentSession;
+				const session = yield* CurrentSession;
+				const keep = yield* knowledge
+					.fileRead(session, bundleId, path)
+					.pipe(Effect.mapError(denied));
 				const file = yield* service.readFile(bundleId, path).pipe(
 					Effect.catchTags({
 						BundleNotFound: () =>
@@ -124,7 +144,7 @@ export const BundlesHandlers = BundlesToolkit.toLayer(
 				);
 				return new BundleFile({
 					path: file.path,
-					content: file.content,
+					content: withholdLinks(conceptPath(file.path), file.content, keep),
 					sizeBytes: file.sizeBytes,
 					etag: file.etag,
 					updatedAt: file.updatedAt,
@@ -136,7 +156,8 @@ export const BundlesHandlers = BundlesToolkit.toLayer(
 				path,
 				content,
 			}) {
-				yield* CurrentSession;
+				const session = yield* CurrentSession;
+				yield* knowledge.fileWrite(session, bundleId).pipe(Effect.mapError(denied));
 				const file = yield* service.writeFile(bundleId, path, content).pipe(
 					Effect.catchTags({
 						BundleNotFound: () =>
@@ -164,7 +185,8 @@ export const BundlesHandlers = BundlesToolkit.toLayer(
 			}),
 
 			delete_bundle_file: Effect.fn("Mcp.delete_bundle_file")(function* ({ bundleId, path }) {
-				yield* CurrentSession;
+				const session = yield* CurrentSession;
+				yield* knowledge.fileWrite(session, bundleId).pipe(Effect.mapError(denied));
 				yield* service.deleteFile(bundleId, path).pipe(
 					Effect.catchTags({
 						BundleNotFound: () =>

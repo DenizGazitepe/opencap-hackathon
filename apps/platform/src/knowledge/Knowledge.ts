@@ -9,6 +9,7 @@ import {
 	concepts,
 	Db,
 	type Sensitivity,
+	sensitivities,
 	sessionBundles,
 } from "@opencap/db";
 import { and, asc, desc, eq, sql, type SQL } from "drizzle-orm";
@@ -17,7 +18,7 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import type * as Schema from "effect/Schema";
-import { splitConceptId, withholdLinks } from "./Okf.ts";
+import { conceptPath, splitConceptId, withholdLinks } from "./Okf.ts";
 import { accessLabel, decide, readableLevels, type Rule } from "./Policy.ts";
 import { allOf, anyOf, ftsTerms } from "./Search.ts";
 
@@ -101,6 +102,7 @@ interface LogEntry {
 type ConceptRow = typeof concepts.$inferSelect;
 
 const NOT_AVAILABLE = "Concept not found, or not available to you.";
+const FILE_NOT_AVAILABLE = "File not found, or not available to you.";
 
 const levelsSql = (levels: ReadonlyArray<Sensitivity>) =>
 	sql.join(
@@ -156,6 +158,25 @@ export class Knowledge extends Context.Service<
 			session: AuthSession,
 			limit: number,
 		) => Effect.Effect<ReadonlyArray<LogView>>;
+		/**
+		 * Checks a raw file read of a bundle. A concept file needs its own
+		 * level to be readable; any other file (`index.md`, `log.md`, files not
+		 * indexed yet) needs every level. Succeeds with the filter to pass to
+		 * `withholdLinks` for the file's content.
+		 */
+		readonly fileRead: (
+			session: AuthSession,
+			bundleId: string,
+			path: string,
+		) => Effect.Effect<(toPath: string) => boolean, string>;
+		/** The `paths` of a bundle that `fileRead` would allow. */
+		readonly fileFilter: (
+			session: AuthSession,
+			bundleId: string,
+			paths: ReadonlyArray<string>,
+		) => Effect.Effect<ReadonlyArray<string>, string>;
+		/** Writes and deletes: platform admins, or the team that owns the bundle. */
+		readonly fileWrite: (session: AuthSession, bundleId: string) => Effect.Effect<void, string>;
 	}
 >()("@opencap/platform/knowledge/Knowledge") {
 	static readonly layer = Layer.effect(
@@ -532,7 +553,8 @@ export class Knowledge extends Context.Service<
 					withheldPaths: new Set(
 						pairs
 							.filter((pair) => !visible.includes(pair))
-							.map((pair) => pair.other.path),
+							// Stored paths may keep `.md`; resolved link targets never do.
+							.map((pair) => conceptPath(pair.other.path)),
 					),
 				};
 			});
@@ -591,7 +613,109 @@ export class Knowledge extends Context.Service<
 				}));
 			});
 
-			return Knowledge.of({ catalog, select, search, open, links, sessionLog });
+			/** Readable levels of a bundle and the level of each of its concepts. */
+			const fileScope = Effect.fnUntraced(function* (session: AuthSession, bundleId: string) {
+				const rules = yield* loadRules;
+				const levels: ReadonlyArray<Sensitivity> = session.principal.isAdmin
+					? sensitivities
+					: readableLevels(rules, session.principal, bundleId);
+				const rows = yield* db
+					.select({ path: concepts.path, sensitivity: concepts.sensitivity })
+					.from(concepts)
+					.where(eq(concepts.bundleId, bundleId))
+					.pipe(Effect.orDie);
+				const levelOf = new Map(
+					rows.map((row) => [conceptPath(row.path), row.sensitivity]),
+				);
+				const readable = (path: string) => {
+					const level = levelOf.get(conceptPath(path));
+					return level === undefined
+						? levels.length === sensitivities.length
+						: levels.includes(level);
+				};
+				return { rules, levels, levelOf, readable };
+			});
+
+			const fileRead = Effect.fn("Knowledge.fileRead")(function* (
+				session: AuthSession,
+				bundleId: string,
+				path: string,
+			) {
+				const { rules, levels, levelOf, readable } = yield* fileScope(session, bundleId);
+				const level = levelOf.get(conceptPath(path));
+				const conceptId = level === undefined ? null : `${bundleId}/${conceptPath(path)}`;
+				const allowed = levels.length > 0 && readable(path);
+				const decision = session.principal.isAdmin
+					? { ruleId: null, reason: "Platform admin." }
+					: level === undefined
+						? {
+								ruleId: null,
+								reason: allowed
+									? "Full access to the bundle."
+									: "Files outside the concept index need full access to the bundle.",
+							}
+						: decide(rules, session.principal, bundleId, level);
+				yield* writeLog(session, [
+					{
+						action: "open",
+						bundleId,
+						conceptId,
+						allowed,
+						ruleId: decision.ruleId,
+						reason: decision.reason,
+					},
+				]);
+				if (!allowed) {
+					return yield* Effect.fail(FILE_NOT_AVAILABLE);
+				}
+				return (toPath: string) => {
+					const target = levelOf.get(toPath);
+					return target === undefined || levels.includes(target);
+				};
+			});
+
+			const fileFilter = Effect.fn("Knowledge.fileFilter")(function* (
+				session: AuthSession,
+				bundleId: string,
+				paths: ReadonlyArray<string>,
+			) {
+				const { levels, readable } = yield* fileScope(session, bundleId);
+				if (levels.length === 0) {
+					return yield* Effect.fail(FILE_NOT_AVAILABLE);
+				}
+				return paths.filter(readable);
+			});
+
+			const fileWrite = Effect.fn("Knowledge.fileWrite")(function* (
+				session: AuthSession,
+				bundleId: string,
+			) {
+				if (session.principal.isAdmin) {
+					return undefined;
+				}
+				const bundle = yield* db.query.bundles
+					.findFirst({ where: { id: bundleId }, columns: { ownerTeam: true } })
+					.pipe(Effect.orDie);
+				const owner = bundle?.ownerTeam ?? null;
+				if (owner === null || owner !== session.principal.teamId) {
+					return yield* Effect.fail(
+						"Only the team that owns this bundle can change its files.",
+					);
+				}
+				return undefined;
+			});
+
+			return Knowledge.of({
+				catalog,
+				select,
+				search,
+				open,
+				links,
+				sessionLog,
+				fileRead,
+				fileFilter,
+				fileWrite,
+			});
 		}),
 	);
 }

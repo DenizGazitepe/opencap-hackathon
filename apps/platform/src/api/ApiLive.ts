@@ -30,6 +30,8 @@ import * as Redacted from "effect/Redacted";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 import * as HttpApiError from "effect/http-api/HttpApiError";
 import { AdminBootstrap } from "../auth/AdminBootstrap.ts";
+import { Knowledge } from "../knowledge/Knowledge.ts";
+import { conceptPath, withholdLinks } from "../knowledge/Okf.ts";
 
 const toTeam = (row: typeof teams.$inferSelect) =>
 	new Team({ id: row.id, name: row.name, description: row.description });
@@ -422,6 +424,7 @@ const BundlesGroupLive = HttpApiBuilder.group(
 	"bundles",
 	Effect.fn("BundlesGroupLive")(function* (handlers) {
 		const bundleService = yield* BundleService;
+		const knowledge = yield* Knowledge;
 		return handlers
 			.handle("list", () =>
 				bundleService.listBundles.pipe(Effect.map((rows) => rows.map(toBundle))),
@@ -434,56 +437,100 @@ const BundlesGroupLive = HttpApiBuilder.group(
 					),
 				),
 			)
-			.handle("listFiles", ({ params }) =>
-				bundleService.listFiles(`${params.group}/${params.name}`).pipe(
-					Effect.map((files) => files.map(toBundleFileSummary)),
-					Effect.catchTags({
-						BundleNotFound: () => Effect.fail(new HttpApiError.NotFound()),
-						StorageError: (error) => Effect.die(error),
-					}),
-				),
-			)
-			.handle("getFile", ({ params, query }) =>
-				bundleService.readFile(`${params.group}/${params.name}`, query.path).pipe(
-					Effect.map(toBundleFile),
-					Effect.catchTags({
-						BundleNotFound: () => Effect.fail(new HttpApiError.NotFound()),
-						BundleFileNotFound: () => Effect.fail(new HttpApiError.NotFound()),
-						InvalidBundlePath: () => Effect.fail(new HttpApiError.BadRequest()),
-						StorageError: (error) => Effect.die(error),
-					}),
-				),
-			)
-			.handle("putFile", ({ params, query, payload }) =>
-				bundleService
-					.writeFile(`${params.group}/${params.name}`, query.path, payload.content, {
-						createOnly: payload.createOnly,
-					})
-					.pipe(
-						Effect.map(toBundleFile),
+			.handle(
+				"listFiles",
+				Effect.fn("PlatformApi.listFiles")(function* ({ params }) {
+					const bundleId = `${params.group}/${params.name}`;
+					const session = yield* CurrentSession;
+					const files = yield* bundleService.listFiles(bundleId).pipe(
 						Effect.catchTags({
 							BundleNotFound: () => Effect.fail(new HttpApiError.NotFound()),
-							BundleFileAlreadyExists: () => Effect.fail(new HttpApiError.Conflict()),
+							StorageError: (error) => Effect.die(error),
+						}),
+					);
+					const readable = new Set(
+						yield* knowledge
+							.fileFilter(
+								session,
+								bundleId,
+								files.map((file) => file.path),
+							)
+							.pipe(Effect.mapError(() => new HttpApiError.NotFound())),
+					);
+					return files.filter((file) => readable.has(file.path)).map(toBundleFileSummary);
+				}),
+			)
+			.handle(
+				"getFile",
+				Effect.fn("PlatformApi.getFile")(function* ({ params, query }) {
+					const bundleId = `${params.group}/${params.name}`;
+					const session = yield* CurrentSession;
+					const keep = yield* knowledge
+						.fileRead(session, bundleId, query.path)
+						.pipe(Effect.mapError(() => new HttpApiError.NotFound()));
+					const file = yield* bundleService.readFile(bundleId, query.path).pipe(
+						Effect.catchTags({
+							BundleNotFound: () => Effect.fail(new HttpApiError.NotFound()),
+							BundleFileNotFound: () => Effect.fail(new HttpApiError.NotFound()),
 							InvalidBundlePath: () => Effect.fail(new HttpApiError.BadRequest()),
 							StorageError: (error) => Effect.die(error),
 						}),
-					),
+					);
+					return toBundleFile({
+						...file,
+						content: withholdLinks(conceptPath(file.path), file.content, keep),
+					});
+				}),
 			)
-			.handle("deleteFile", ({ params, query }) =>
-				bundleService.deleteFile(`${params.group}/${params.name}`, query.path).pipe(
-					Effect.catchTags({
-						BundleNotFound: () => Effect.fail(new HttpApiError.NotFound()),
-						BundleFileNotFound: () => Effect.fail(new HttpApiError.NotFound()),
-						InvalidBundlePath: () => Effect.fail(new HttpApiError.BadRequest()),
-						StorageError: (error) => Effect.die(error),
-					}),
-				),
+			.handle(
+				"putFile",
+				Effect.fn("PlatformApi.putFile")(function* ({ params, query, payload }) {
+					const bundleId = `${params.group}/${params.name}`;
+					yield* knowledge
+						.fileWrite(yield* CurrentSession, bundleId)
+						.pipe(Effect.mapError(() => new HttpApiError.Forbidden()));
+					return yield* bundleService
+						.writeFile(bundleId, query.path, payload.content, {
+							createOnly: payload.createOnly,
+						})
+						.pipe(
+							Effect.map(toBundleFile),
+							Effect.catchTags({
+								BundleNotFound: () => Effect.fail(new HttpApiError.NotFound()),
+								BundleFileAlreadyExists: () =>
+									Effect.fail(new HttpApiError.Conflict()),
+								InvalidBundlePath: () => Effect.fail(new HttpApiError.BadRequest()),
+								StorageError: (error) => Effect.die(error),
+							}),
+						);
+				}),
+			)
+			.handle(
+				"deleteFile",
+				Effect.fn("PlatformApi.deleteFile")(function* ({ params, query }) {
+					const bundleId = `${params.group}/${params.name}`;
+					yield* knowledge
+						.fileWrite(yield* CurrentSession, bundleId)
+						.pipe(Effect.mapError(() => new HttpApiError.Forbidden()));
+					yield* bundleService.deleteFile(bundleId, query.path).pipe(
+						Effect.catchTags({
+							BundleNotFound: () => Effect.fail(new HttpApiError.NotFound()),
+							BundleFileNotFound: () => Effect.fail(new HttpApiError.NotFound()),
+							InvalidBundlePath: () => Effect.fail(new HttpApiError.BadRequest()),
+							StorageError: (error) => Effect.die(error),
+						}),
+					);
+				}),
 			);
 	}),
 );
 
 /** The platform's HTTP API routes. Needs `Auth`, `Db` and `BundleService`. */
 export const ApiLive = HttpApiBuilder.layer(PlatformApi).pipe(
-	Layer.provide([AuthGroupLive, AdminGroupLive, BundlesGroupLive]),
+	Layer.provide([
+		AuthGroupLive,
+		AdminGroupLive,
+		BundlesGroupLive.pipe(Layer.provide(Knowledge.layer)),
+	]),
 	Layer.provide([AdminAuthorizationLive, SessionAuthorizationLive]),
 );

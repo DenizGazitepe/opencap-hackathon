@@ -5,6 +5,7 @@ import { McpAuth } from "../auth/McpAuth.ts";
 import { BundlesHandlers, BundlesToolkit } from "./Bundles.ts";
 import { ChooseKnowledgeLive } from "./ChooseKnowledge.ts";
 import { HelloHandlers, HelloToolkit } from "./Hello.ts";
+import { Knowledge } from "../knowledge/Knowledge.ts";
 import { KnowledgeToolsLive } from "./KnowledgeTools.ts";
 import { ProposalSkills } from "./ProposalSkills.ts";
 import { WhoAmIHandlers, WhoAmIToolkit } from "./WhoAmI.ts";
@@ -21,7 +22,10 @@ export const McpLive = McpServer.layerHttpRequestScoped({
 	path: "/mcp",
 	protocols: [McpProtocol.v2026_07_28],
 	registrations: Layer.mergeAll(
-		McpServer.toolkit(BundlesToolkit).pipe(Layer.provide(BundlesHandlers)),
+		McpServer.toolkit(BundlesToolkit).pipe(
+			Layer.provide(BundlesHandlers),
+			Layer.provide(Knowledge.layer),
+		),
 		McpServer.toolkit(HelloToolkit).pipe(Layer.provide(HelloHandlers)),
 		McpServer.toolkit(WhoAmIToolkit).pipe(Layer.provide(WhoAmIHandlers)),
 		ProposalSkills,
