@@ -6,10 +6,16 @@
 			"path": "./apps/platform"
 		},
 		{
+			"path": "./packages/api"
+		},
+		{
 			"path": "./packages/auth"
 		},
 		{
 			"path": "./packages/db"
+		},
+		{
+			"path": "./packages/storage"
 		},
 		{
 			"path": "./apps/console"

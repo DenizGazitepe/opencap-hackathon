@@ -1,4 +1,4 @@
-import { AuthSession, CurrentSession } from "@opencap/auth";
+import { AuthSession, CurrentSession } from "@opencap/auth/domain";
 import * as Schema from "effect/Schema";
 import * as HttpApi from "effect/http-api/HttpApi";
 import * as HttpApiEndpoint from "effect/http-api/HttpApiEndpoint";
@@ -14,7 +14,20 @@ import * as HttpApiSecurity from "effect/http-api/HttpApiSecurity";
 export class AdminAuthorization extends HttpApiMiddleware.Service<
 	AdminAuthorization,
 	{ provides: CurrentSession; requires: never }
->()("@opencap/platform/api/AdminAuthorization", {
+>()("@opencap/api/AdminAuthorization", {
+	requiredForClient: true,
+	security: { bearer: HttpApiSecurity.bearer },
+	error: HttpApiError.Unauthorized,
+}) {}
+
+/**
+ * Requires a bearer token of any live signed-in session (admin or agent) and
+ * provides it as `CurrentSession`. Every failure is the same empty 401.
+ */
+export class SessionAuthorization extends HttpApiMiddleware.Service<
+	SessionAuthorization,
+	{ provides: CurrentSession; requires: never }
+>()("@opencap/api/SessionAuthorization", {
 	requiredForClient: true,
 	security: { bearer: HttpApiSecurity.bearer },
 	error: HttpApiError.Unauthorized,
@@ -22,14 +35,14 @@ export class AdminAuthorization extends HttpApiMiddleware.Service<
 
 /** A new session and its bearer token. The token is returned only once. */
 export class IssuedSession extends Schema.Class<IssuedSession, { readonly brand: unique symbol }>(
-	"@opencap/platform/IssuedSession",
+	"@opencap/api/IssuedSession",
 )({
 	token: Schema.String,
 	session: AuthSession,
 }) {}
 
 export class Team extends Schema.Class<Team, { readonly brand: unique symbol }>(
-	"@opencap/platform/Team",
+	"@opencap/api/Team",
 )({
 	id: Schema.String,
 	name: Schema.String,
@@ -38,7 +51,7 @@ export class Team extends Schema.Class<Team, { readonly brand: unique symbol }>(
 
 /** A user as admins see them. The password hash never leaves the server. */
 export class User extends Schema.Class<User, { readonly brand: unique symbol }>(
-	"@opencap/platform/User",
+	"@opencap/api/User",
 )({
 	id: Schema.String,
 	name: Schema.String,
@@ -49,23 +62,50 @@ export class User extends Schema.Class<User, { readonly brand: unique symbol }>(
 	hasPassword: Schema.Boolean,
 }) {}
 
+export const BundleGroup = Schema.Literals(["account", "portfolio"]);
+export type BundleGroup = typeof BundleGroup.Type;
+
 export class Bundle extends Schema.Class<Bundle, { readonly brand: unique symbol }>(
-	"@opencap/platform/Bundle",
+	"@opencap/api/Bundle",
 )({
 	id: Schema.String,
-	group: Schema.String,
+	group: BundleGroup,
 	title: Schema.String,
 	description: Schema.String,
 	ownerTeam: Schema.NullOr(Schema.String),
+	okfVersion: Schema.NullOr(Schema.String),
 	conceptCount: Schema.Finite,
 	sizeBytes: Schema.Finite,
+	registeredAt: Schema.DateTimeUtc,
+	updatedAt: Schema.DateTimeUtc,
+}) {}
+
+export class BundleFileSummary extends Schema.Class<
+	BundleFileSummary,
+	{ readonly brand: unique symbol }
+>("@opencap/api/BundleFileSummary")({
+	path: Schema.String,
+	sizeBytes: Schema.Finite,
+	etag: Schema.String,
+	updatedAt: Schema.DateTimeUtc,
+}) {}
+
+export class BundleFile extends Schema.Class<BundleFile, { readonly brand: unique symbol }>(
+	"@opencap/api/BundleFile",
+)({
+	path: Schema.String,
+	content: Schema.String,
+	sizeBytes: Schema.Finite,
+	etag: Schema.String,
 	updatedAt: Schema.DateTimeUtc,
 }) {}
 
 const Id = Schema.NonEmptyString;
 
 /** A bundle id such as `portfolio/cloud`, split into its two path segments. */
-const BundlePath = { group: Id, name: Id };
+const BundlePath = { group: BundleGroup, name: Id };
+
+const FileQuery = { path: Id };
 
 export class AuthGroup extends HttpApiGroup.make("auth")
 	.add(
@@ -129,9 +169,23 @@ export class AdminGroup extends HttpApiGroup.make("admin")
 			error: HttpApiError.NotFound,
 		}),
 		HttpApiEndpoint.get("listBundles", "/bundles", { success: Schema.Array(Bundle) }),
+		HttpApiEndpoint.put("putBundle", "/bundles/:group/:name", {
+			params: BundlePath,
+			payload: Schema.Struct({
+				title: Id,
+				description: Schema.String,
+				ownerTeam: Schema.optional(Schema.NullOr(Schema.String)),
+			}),
+			success: Bundle,
+			error: [HttpApiError.NotFound, HttpApiError.BadRequest],
+		}),
 		HttpApiEndpoint.patch("updateBundle", "/bundles/:group/:name", {
 			params: BundlePath,
-			payload: Schema.Struct({ ownerTeam: Schema.NullOr(Schema.String) }),
+			payload: Schema.Struct({
+				title: Schema.optional(Id),
+				description: Schema.optional(Schema.String),
+				ownerTeam: Schema.optional(Schema.NullOr(Schema.String)),
+			}),
 			success: Bundle,
 			error: HttpApiError.NotFound,
 		}),
@@ -143,5 +197,50 @@ export class AdminGroup extends HttpApiGroup.make("admin")
 	.middleware(AdminAuthorization)
 	.prefix("/api/admin") {}
 
-/** The platform's HTTP API: admin sign-in and management of teams, users and bundles. */
-export class PlatformApi extends HttpApi.make("platform").add(AuthGroup).add(AdminGroup) {}
+/**
+ * Bundle and file endpoints accessible to any signed-in user (admin or agent).
+ * Fine-grained write permissions will be layered on later.
+ */
+export class BundlesGroup extends HttpApiGroup.make("bundles")
+	.add(
+		HttpApiEndpoint.get("list", "/", { success: Schema.Array(Bundle) }),
+		HttpApiEndpoint.get("get", "/:group/:name", {
+			params: BundlePath,
+			success: Bundle,
+			error: HttpApiError.NotFound,
+		}),
+		HttpApiEndpoint.get("listFiles", "/:group/:name/files", {
+			params: BundlePath,
+			success: Schema.Array(BundleFileSummary),
+			error: HttpApiError.NotFound,
+		}),
+		HttpApiEndpoint.get("getFile", "/:group/:name/file", {
+			params: BundlePath,
+			query: FileQuery,
+			success: BundleFile,
+			error: [HttpApiError.NotFound, HttpApiError.BadRequest],
+		}),
+		HttpApiEndpoint.put("putFile", "/:group/:name/file", {
+			params: BundlePath,
+			query: FileQuery,
+			payload: Schema.Struct({
+				content: Schema.String,
+				createOnly: Schema.optional(Schema.Boolean),
+			}),
+			success: BundleFile,
+			error: [HttpApiError.NotFound, HttpApiError.BadRequest, HttpApiError.Conflict],
+		}),
+		HttpApiEndpoint.delete("deleteFile", "/:group/:name/file", {
+			params: BundlePath,
+			query: FileQuery,
+			error: [HttpApiError.NotFound, HttpApiError.BadRequest],
+		}),
+	)
+	.middleware(SessionAuthorization)
+	.prefix("/api/bundles") {}
+
+/** The platform's HTTP API: admin sign-in, admin management, and bundle/file operations. */
+export class PlatformApi extends HttpApi.make("platform")
+	.add(AuthGroup)
+	.add(AdminGroup)
+	.add(BundlesGroup) {}

@@ -1,7 +1,9 @@
 import { assert, layer } from "@effect/vitest";
+import { Bundle, BundleFile, BundleFileSummary, IssuedSession, User } from "@opencap/api";
 import { AuthSession } from "@opencap/auth";
-import { bundles, Db } from "@opencap/db";
+import { bundles, concepts, Db } from "@opencap/db";
 import { DbTest, LocalD1 } from "@opencap/db/testing";
+import { BundleStore } from "@opencap/storage";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -16,7 +18,6 @@ import * as HttpEffect from "effect/http/HttpEffect";
 import draftRfpResponse from "../skills/draft-rfp-response/SKILL.md?raw";
 import recommendBidStrategy from "../skills/recommend-bid-strategy/SKILL.md?raw";
 import selectKnowledgeBundles from "../skills/select-knowledge-bundles/SKILL.md?raw";
-import { Bundle, IssuedSession, User } from "../src/api/Api.ts";
 import { makeFetch } from "../src/App.ts";
 
 const origin = "http://platform.test";
@@ -32,7 +33,10 @@ const PlatformClient = Layer.effect(
 	HttpClient.HttpClient,
 	Effect.gen(function* () {
 		const d1 = yield* LocalD1;
-		const { fetch } = yield* makeFetch(Effect.succeed(d1)).pipe(
+		const { fetch } = yield* makeFetch(
+			Effect.succeed(d1),
+			Effect.succeed(BundleStore.layerMemory),
+		).pipe(
 			Effect.provideService(
 				ConfigProvider.ConfigProvider,
 				ConfigProvider.fromUnknown({ OPENCAP_ADMIN_PASSWORD: adminPassword }),
@@ -208,8 +212,13 @@ layer(TestLayer, { timeout: 60_000 })("Platform", (it) => {
 				const client = yield* mcpClient(issued.token);
 				const tools = yield* client.listTools();
 				assert.deepStrictEqual(tools.map((tool) => tool.name).toSorted(), [
+					"delete_bundle_file",
 					"hello",
+					"list_bundle_files",
+					"list_bundles",
+					"read_bundle_file",
 					"whoami",
+					"write_bundle_file",
 				]);
 				const whoami = tools.find((tool) => tool.name === "whoami");
 				assert.isDefined(whoami);
@@ -416,6 +425,165 @@ layer(TestLayer, { timeout: 60_000 })("Platform", (it) => {
 				204,
 			);
 		}),
+	);
+
+	it.effect("admins and MCP agents share R2-backed knowledge bundles and files", () =>
+		Effect.gen(function* () {
+			const db = yield* Db;
+			const adminToken = yield* login();
+			const sessions = yield* seedExamples(adminToken);
+
+			// Create a bundle via Admin HTTP API.
+			const created = yield* send(
+				request("PUT", "/api/admin/bundles/portfolio/cloud").pipe(
+					HttpClientRequest.bodyJsonUnsafe({
+						title: "3C.Cloud",
+						description: "Cloud portfolio",
+						ownerTeam: "ferrostahl",
+					}),
+				),
+				adminToken,
+			).pipe(Effect.flatMap(decode(Bundle)));
+			assert.strictEqual(created.id, "portfolio/cloud");
+
+			// Upload a file via HTTP API with createOnly, then verify duplicate create returns 409.
+			const uploaded = yield* send(
+				request(
+					"PUT",
+					"/api/bundles/portfolio/cloud/file?path=items%2Flanding-zone.md",
+				).pipe(
+					HttpClientRequest.bodyJsonUnsafe({
+						content: `---\ntitle: Landing Zone\nsensitivity: internal\ntags: [cloud]\n---\n\nInitial content.\n`,
+						createOnly: true,
+					}),
+				),
+				adminToken,
+			).pipe(Effect.flatMap(decode(BundleFile)));
+			assert.strictEqual(uploaded.path, "items/landing-zone.md");
+
+			assert.strictEqual(
+				yield* status(
+					request(
+						"PUT",
+						"/api/bundles/portfolio/cloud/file?path=items%2Flanding-zone.md",
+					).pipe(
+						HttpClientRequest.bodyJsonUnsafe({
+							content: "duplicate",
+							createOnly: true,
+						}),
+					),
+					sessions.delphine.token,
+				),
+				409,
+			);
+
+			// Signed-in agent sessions can read/write bundle files over HTTP; anonymous gets 401.
+			assert.strictEqual(
+				yield* status(
+					request(
+						"GET",
+						"/api/bundles/portfolio/cloud/file?path=items%2Flanding-zone.md",
+					),
+					sessions.delphine.token,
+				),
+				200,
+			);
+			assert.strictEqual(
+				yield* status(
+					request(
+						"GET",
+						"/api/bundles/portfolio/cloud/file?path=items%2Flanding-zone.md",
+					),
+				),
+				401,
+			);
+
+			// Path traversal is rejected with 400.
+			assert.strictEqual(
+				yield* status(
+					request("GET", "/api/bundles/portfolio/cloud/file?path=..%2Fsecret.md"),
+					adminToken,
+				),
+				400,
+			);
+
+			// MCP agent lists bundles, lists files, reads the file, and writes an update.
+			const client = yield* mcpClient(sessions.delphine.token);
+			const tools = yield* client.listTools();
+			const toolByName = (name: string) => {
+				const found = tools.find((tool) => tool.name === name);
+				assert.isDefined(found);
+				return found;
+			};
+
+			const listedBundles = yield* client.callTool({
+				tool: toolByName("list_bundles"),
+				arguments: {},
+			});
+			const decodedBundles = yield* Schema.decodeUnknownEffect(
+				Schema.toCodecJson(Schema.Struct({ bundles: Schema.Array(Bundle) })),
+			)(listedBundles.structuredContent);
+			assert.deepStrictEqual(
+				decodedBundles.bundles.map((bundle) => bundle.id),
+				["portfolio/cloud"],
+			);
+
+			const readResult = yield* client.callTool({
+				tool: toolByName("read_bundle_file"),
+				arguments: { bundleId: "portfolio/cloud", path: "items/landing-zone.md" },
+			});
+			const readFile = yield* Schema.decodeUnknownEffect(Schema.toCodecJson(BundleFile))(
+				readResult.structuredContent,
+			);
+			assert.include(readFile.content, "Initial content.");
+
+			yield* client.callTool({
+				tool: toolByName("write_bundle_file"),
+				arguments: {
+					bundleId: "portfolio/cloud",
+					path: "items/landing-zone.md",
+					content: `---\ntitle: Landing Zone v2\nsensitivity: public\ntags: [cloud, v2]\n---\n\nUpdated via MCP.\n`,
+				},
+			});
+
+			// HTTP API sees the MCP edit immediately (using an agent session token).
+			const afterMcpEdit = yield* send(
+				request("GET", "/api/bundles/portfolio/cloud/file?path=items%2Flanding-zone.md"),
+				sessions.delphine.token,
+			).pipe(Effect.flatMap(decode(BundleFile)));
+			assert.include(afterMcpEdit.content, "Updated via MCP.");
+
+			const files = yield* send(
+				request("GET", "/api/bundles/portfolio/cloud/files"),
+				sessions.delphine.token,
+			).pipe(Effect.flatMap(decode(Schema.Array(BundleFileSummary))));
+			assert.deepStrictEqual(
+				files.map((file) => file.path),
+				["items/landing-zone.md"],
+			);
+
+			// D1 concept row was updated in sync.
+			const indexed = yield* db.select().from(concepts);
+			assert.strictEqual(indexed.length, 1);
+			assert.strictEqual(indexed[0]?.title, "Landing Zone v2");
+			assert.strictEqual(indexed[0]?.sensitivity, "public");
+
+			// Delete via MCP and confirm 404 via HTTP API.
+			yield* client.callTool({
+				tool: toolByName("delete_bundle_file"),
+				arguments: { bundleId: "portfolio/cloud", path: "items/landing-zone.md" },
+			});
+			assert.strictEqual(
+				yield* status(
+					request(
+						"GET",
+						"/api/bundles/portfolio/cloud/file?path=items%2Flanding-zone.md",
+					),
+					sessions.delphine.token,
+				),
+				404,
+			);
+		}).pipe(Effect.scoped),
 	);
 });
 

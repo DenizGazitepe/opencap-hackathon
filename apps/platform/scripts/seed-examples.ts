@@ -22,7 +22,7 @@ import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
-import { IssuedSession } from "../src/api/Api.ts";
+import { IssuedSession } from "@opencap/api";
 import examplePersonas from "./example-personas.json" with { type: "json" };
 
 const Personas = Schema.Struct({

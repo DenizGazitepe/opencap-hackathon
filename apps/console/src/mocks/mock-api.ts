@@ -1,4 +1,4 @@
-import type { Bundle, BundleInput, BundleStatus } from "@/features/bundles/model";
+import type { Bundle, BundleFile, BundleInput, BundleStatus } from "@/features/bundles/model";
 import type { User, UserInput } from "@/features/users/model";
 import { ApiError, type ConsoleApi } from "@/shared/api/console-api";
 import { seedAccessRules, seedBundles, seedTeams, seedUsers } from "./fixtures";
@@ -79,6 +79,10 @@ function withOptions(api: ConsoleApi, options: MockOptions): ConsoleApi {
 		updateBundle: wrap("updateBundle", api.updateBundle),
 		setBundleEnabled: wrap("setBundleEnabled", api.setBundleEnabled),
 		syncBundle: wrap("syncBundle", api.syncBundle),
+		listBundleFiles: wrap("listBundleFiles", api.listBundleFiles),
+		getBundleFile: wrap("getBundleFile", api.getBundleFile),
+		putBundleFile: wrap("putBundleFile", api.putBundleFile),
+		deleteBundleFile: wrap("deleteBundleFile", api.deleteBundleFile),
 		listAccessRules: wrap("listAccessRules", api.listAccessRules),
 	};
 }
@@ -135,6 +139,45 @@ function createStore(): ConsoleApi {
 		const bundle = bundles.find((candidate) => candidate.id === id);
 		if (bundle === undefined) throw new ApiError(404, `Bundle ${id} not found`);
 		return bundle;
+	};
+
+	const encoder = new TextEncoder();
+	const makeFile = (path: string, content: string, updatedAt: Date): BundleFile => ({
+		path,
+		content,
+		sizeBytes: encoder.encode(content).byteLength,
+		etag: `mock-${path.length}-${content.length}`,
+		updatedAt,
+	});
+	const bundleFiles = new Map<string, Map<string, BundleFile>>();
+	for (const bundle of bundles) {
+		const files = new Map<string, BundleFile>();
+		files.set(
+			"index.md",
+			makeFile(
+				"index.md",
+				`---\nokf_version: "${bundle.okfVersion ?? "0.2"}"\n---\n\n# ${bundle.title}\n\n${bundle.description}\n`,
+				bundle.updatedAt,
+			),
+		);
+		files.set(
+			"overview/summary.md",
+			makeFile(
+				"overview/summary.md",
+				`---\ntype: Overview\ntitle: ${bundle.title} Overview\ndescription: ${bundle.description}\nsensitivity: internal\ntags: [${bundle.tags.join(", ")}]\n---\n\n# ${bundle.title}\n\n${bundle.description}\n`,
+				bundle.updatedAt,
+			),
+		);
+		bundleFiles.set(bundle.id, files);
+	}
+	const filesFor = (bundleId: string) => {
+		findBundle(bundleId);
+		let files = bundleFiles.get(bundleId);
+		if (files === undefined) {
+			files = new Map();
+			bundleFiles.set(bundleId, files);
+		}
+		return files;
 	};
 	return {
 		mode: "mock",
@@ -231,6 +274,44 @@ function createStore(): ConsoleApi {
 			const bundle = findBundle(id);
 			startSync(bundle);
 			return structuredClone(bundle);
+		},
+
+		listBundleFiles: async (bundleId) => {
+			await delay(LATENCY_MS);
+			const files = filesFor(bundleId);
+			return structuredClone(
+				Array.from(files.values())
+					.map(({ path, sizeBytes, etag, updatedAt }) => ({
+						path,
+						sizeBytes,
+						etag,
+						updatedAt,
+					}))
+					.toSorted((a, b) => a.path.localeCompare(b.path)),
+			);
+		},
+		getBundleFile: async (bundleId, path) => {
+			await delay(LATENCY_MS);
+			const file = filesFor(bundleId).get(path);
+			if (file === undefined) throw new ApiError(404, `File ${path} not found`);
+			return structuredClone(file);
+		},
+		putBundleFile: async (bundleId, path, content, options) => {
+			await delay(LATENCY_MS);
+			const files = filesFor(bundleId);
+			if (options?.createOnly === true && files.has(path)) {
+				throw new ApiError(409, `File ${path} already exists`);
+			}
+			const file = makeFile(path, content, new Date());
+			files.set(path, file);
+			const bundle = findBundle(bundleId);
+			Object.assign(bundle, { updatedAt: file.updatedAt });
+			return structuredClone(file);
+		},
+		deleteBundleFile: async (bundleId, path) => {
+			await delay(LATENCY_MS);
+			const files = filesFor(bundleId);
+			if (!files.delete(path)) throw new ApiError(404, `File ${path} not found`);
 		},
 
 		listAccessRules: async () => respond(rules),
