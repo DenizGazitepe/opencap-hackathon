@@ -14,4 +14,5 @@ export {
 	SessionAuthorization,
 	Team,
 	User,
+	UserFields,
 } from "./Api.ts";

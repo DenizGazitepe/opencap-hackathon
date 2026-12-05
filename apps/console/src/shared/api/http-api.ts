@@ -161,22 +161,12 @@ export function createHttpApi(baseUrl: string): ConsoleApi {
 		listUsers: () =>
 			run((client) => client.admin.listUsers({})).then((rows) => rows.map(mapUser)),
 
-		getUser: async (id) => {
-			const users = await run((client) => client.admin.listUsers({}));
-			const found = users.find((u) => u.id === id);
-			if (found === undefined) throw new ApiError(404, `User ${id} not found`);
-			return mapUser(found);
-		},
+		getUser: (id) =>
+			run((client) => client.admin.getUser({ params: { userId: id } })).then(mapUser),
 
-		createUser: (input: UserInput) => {
-			const id =
-				input.email
-					.split("@")[0]
-					?.toLowerCase()
-					.replaceAll(/[^a-z0-9-]/g, "-") || "user";
-			return run((client) =>
-				client.admin.putUser({
-					params: { userId: id },
+		createUser: (input: UserInput) =>
+			run((client) =>
+				client.admin.createUser({
 					payload: {
 						name: input.name,
 						role: input.role,
@@ -185,8 +175,7 @@ export function createHttpApi(baseUrl: string): ConsoleApi {
 						isAdmin: input.role === "admin",
 					},
 				}),
-			).then(mapUser);
-		},
+			).then(mapUser),
 
 		updateUser: (id: string, input: UserInput) =>
 			run((client) =>

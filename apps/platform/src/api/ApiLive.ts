@@ -10,6 +10,7 @@ import {
 	SessionAuthorization,
 	Team,
 	User,
+	type UserFields,
 } from "@opencap/api";
 import { Auth, CurrentSession, type IssuedSession as IssuedSessionWithSecret } from "@opencap/auth";
 import { accessLog, accessRules, Db, teams, users } from "@opencap/db";
@@ -26,6 +27,7 @@ import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as Random from "effect/Random";
 import * as Redacted from "effect/Redacted";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 import * as HttpApiError from "effect/http-api/HttpApiError";
@@ -90,6 +92,24 @@ const toRule = (row: typeof accessRules.$inferSelect) =>
 		effect: row.effect,
 		reason: row.reason,
 	});
+
+/**
+ * Ids to try, in order, for a new user without one: the name as a slug, such
+ * as `delphine-achterberg`, then the slug with a counter, then the slug with
+ * `randomSuffix` once the counter runs out (names without Latin letters all
+ * share the slug `user`).
+ */
+const userIdCandidates = (name: string, randomSuffix: string) => {
+	const slug =
+		name
+			.normalize("NFKD")
+			.replaceAll(/[\u0300-\u036f]/g, "")
+			.toLowerCase()
+			.replaceAll(/[^a-z0-9]+/g, "-")
+			.slice(0, 48)
+			.replaceAll(/^-+|-+$/g, "") || "user";
+	return [slug, ...Arr.makeBy(19, (i) => `${slug}-${i + 2}`), `${slug}-${randomSuffix}`];
+};
 
 /** Fails with an empty 404 when an update or delete matched no row. */
 const requireRow = (rows: ReadonlyArray<{ readonly id: string }>) =>
@@ -167,6 +187,51 @@ const AdminGroupLive = HttpApiBuilder.group(
 		const auth = yield* Auth;
 		const db = yield* Db;
 		const bundleService = yield* BundleService;
+
+		/**
+		 * Checks the fields an admin sets on the user `userId` (a new user when
+		 * undefined) and turns them into column values. Fails with NotFound for
+		 * an unknown team and Conflict for an email another user has. Drizzle
+		 * leaves fields that are undefined unchanged.
+		 */
+		const userChanges = Effect.fnUntraced(function* (
+			userId: string | undefined,
+			payload: UserFields,
+		) {
+			if (payload.teamId !== undefined && payload.teamId !== null) {
+				const team = yield* db.query.teams
+					.findFirst({ where: { id: payload.teamId }, columns: { id: true } })
+					.pipe(Effect.orDie);
+				if (team === undefined) {
+					return yield* new HttpApiError.NotFound();
+				}
+			}
+			const email =
+				payload.email === undefined || payload.email === null
+					? payload.email
+					: payload.email.trim().toLowerCase();
+			if (email !== undefined && email !== null) {
+				const owner = yield* db.query.users
+					.findFirst({ where: { email }, columns: { id: true } })
+					.pipe(Effect.orDie);
+				if (owner !== undefined && owner.id !== userId) {
+					return yield* new HttpApiError.Conflict();
+				}
+			}
+			const passwordHash =
+				payload.password === undefined
+					? undefined
+					: yield* auth.hashPassword(payload.password);
+			return {
+				name: payload.name,
+				role: payload.role,
+				teamId: payload.teamId,
+				email,
+				isAdmin: payload.isAdmin,
+				passwordHash,
+			};
+		});
+
 		return handlers
 			.handle("listTeams", () =>
 				db
@@ -228,41 +293,50 @@ const AdminGroupLive = HttpApiBuilder.group(
 					),
 			)
 			.handle(
+				"createUser",
+				Effect.fn("PlatformApi.createUser")(function* ({ payload }) {
+					const { id, ...fields } = payload;
+					const values = yield* userChanges(undefined, fields);
+					const candidates =
+						id === undefined
+							? userIdCandidates(
+									fields.name,
+									(yield* Random.nextIntBetween(0, 36 ** 6))
+										.toString(36)
+										.padStart(6, "0"),
+								)
+							: [id];
+					for (const candidate of candidates) {
+						// Skips a taken id (or an email taken since the check) instead of overwriting it.
+						const [row] = yield* db
+							.insert(users)
+							.values({ id: candidate, ...values })
+							.onConflictDoNothing()
+							.returning()
+							.pipe(Effect.orDie);
+						if (row !== undefined) {
+							return toUser(row);
+						}
+					}
+					return yield* new HttpApiError.Conflict();
+				}),
+			)
+			.handle(
+				"getUser",
+				Effect.fn("PlatformApi.getUser")(function* ({ params }) {
+					const row = yield* db.query.users
+						.findFirst({ where: { id: params.userId } })
+						.pipe(Effect.orDie);
+					if (row === undefined) {
+						return yield* new HttpApiError.NotFound();
+					}
+					return toUser(row);
+				}),
+			)
+			.handle(
 				"putUser",
 				Effect.fn("PlatformApi.putUser")(function* ({ params, payload }) {
-					if (payload.teamId !== undefined && payload.teamId !== null) {
-						const team = yield* db.query.teams
-							.findFirst({ where: { id: payload.teamId }, columns: { id: true } })
-							.pipe(Effect.orDie);
-						if (team === undefined) {
-							return yield* new HttpApiError.NotFound();
-						}
-					}
-					const email =
-						payload.email === undefined || payload.email === null
-							? payload.email
-							: payload.email.trim().toLowerCase();
-					if (email !== undefined && email !== null) {
-						const owner = yield* db.query.users
-							.findFirst({ where: { email }, columns: { id: true } })
-							.pipe(Effect.orDie);
-						if (owner !== undefined && owner.id !== params.userId) {
-							return yield* new HttpApiError.Conflict();
-						}
-					}
-					const passwordHash =
-						payload.password === undefined
-							? undefined
-							: yield* auth.hashPassword(payload.password);
-					// Drizzle leaves fields that are undefined unchanged.
-					const changes = {
-						name: payload.name,
-						role: payload.role,
-						teamId: payload.teamId,
-						email,
-						isAdmin: payload.isAdmin,
-						passwordHash,
-					};
+					const changes = yield* userChanges(params.userId, payload);
 					const [row] = yield* db
 						.insert(users)
 						.values({ id: params.userId, ...changes })
@@ -270,7 +344,7 @@ const AdminGroupLive = HttpApiBuilder.group(
 						.returning()
 						.pipe(Effect.orDie);
 					// A demoted admin, or one whose password changed, signs in again.
-					if (payload.isAdmin === false || passwordHash !== undefined) {
+					if (payload.isAdmin === false || changes.passwordHash !== undefined) {
 						yield* auth.revokeUserSessions(params.userId, "admin");
 					}
 					return toUser(row!);
@@ -284,6 +358,7 @@ const AdminGroupLive = HttpApiBuilder.group(
 						.where(eq(users.id, params.userId))
 						.returning({ id: users.id })
 						.pipe(Effect.orDie);
+					// A trigger deletes the access rules that name the user in the same statement.
 					yield* requireRow(rows);
 				}),
 			)

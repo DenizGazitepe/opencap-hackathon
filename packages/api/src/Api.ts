@@ -5,6 +5,7 @@ import * as HttpApiEndpoint from "effect/http-api/HttpApiEndpoint";
 import * as HttpApiError from "effect/http-api/HttpApiError";
 import * as HttpApiGroup from "effect/http-api/HttpApiGroup";
 import * as HttpApiMiddleware from "effect/http-api/HttpApiMiddleware";
+import * as HttpApiSchema from "effect/http-api/HttpApiSchema";
 import * as HttpApiSecurity from "effect/http-api/HttpApiSecurity";
 
 /**
@@ -133,6 +134,20 @@ export class AccessLogEntry extends Schema.Class<AccessLogEntry, { readonly bran
 	reason: Schema.String,
 }) {}
 
+/** A user id chosen by the admin: lowercase letters, digits and dashes, such as `delphine-achterberg`. */
+const UserId = Schema.String.check(Schema.isPattern(/^[a-z0-9][a-z0-9-]{0,63}$/));
+
+/** The fields an admin sets on a user. Omitted fields keep their value on update. */
+export const UserFields = Schema.Struct({
+	name: Id,
+	role: Schema.optional(Schema.NullOr(Schema.String)),
+	teamId: Schema.optional(Schema.NullOr(Schema.String)),
+	email: Schema.optional(Schema.NullOr(Schema.String)),
+	isAdmin: Schema.optional(Schema.Boolean),
+	password: Schema.optional(Schema.Redacted(Schema.String)),
+});
+export type UserFields = typeof UserFields.Type;
+
 /** A bundle id such as `portfolio/cloud`, split into its two path segments. */
 const BundlePath = { group: BundleGroup, name: Id };
 
@@ -170,16 +185,26 @@ export class AdminGroup extends HttpApiGroup.make("admin")
 			error: [HttpApiError.NotFound, HttpApiError.Conflict],
 		}),
 		HttpApiEndpoint.get("listUsers", "/users", { success: Schema.Array(User) }),
+		// Creates a user and never overwrites one. Without an id, the server
+		// derives one from the name. NotFound for an unknown team, Conflict for
+		// a taken id or email.
+		HttpApiEndpoint.post("createUser", "/users", {
+			payload: Schema.Struct({
+				id: Schema.optional(UserId),
+				...UserFields.fields,
+			}),
+			success: User.pipe(HttpApiSchema.status(201)),
+			error: [HttpApiError.NotFound, HttpApiError.Conflict],
+		}),
+		HttpApiEndpoint.get("getUser", "/users/:userId", {
+			params: { userId: Id },
+			success: User,
+			error: HttpApiError.NotFound,
+		}),
+		// Creates or updates the user with this id.
 		HttpApiEndpoint.put("putUser", "/users/:userId", {
 			params: { userId: Id },
-			payload: Schema.Struct({
-				name: Id,
-				role: Schema.optional(Schema.NullOr(Schema.String)),
-				teamId: Schema.optional(Schema.NullOr(Schema.String)),
-				email: Schema.optional(Schema.NullOr(Schema.String)),
-				isAdmin: Schema.optional(Schema.Boolean),
-				password: Schema.optional(Schema.Redacted(Schema.String)),
-			}),
+			payload: UserFields,
 			success: User,
 			error: [HttpApiError.NotFound, HttpApiError.Conflict],
 		}),
