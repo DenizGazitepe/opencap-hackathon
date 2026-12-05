@@ -229,17 +229,15 @@ export const sessionBundles = sqliteTable(
 );
 
 /**
- * One access decision per tool call and concept. Bundle and concept ids are
- * kept as plain text, without foreign keys, so the log survives a bundle
- * being re-registered or removed.
+ * One access decision per tool call and concept, for the audit trail. Session,
+ * user, bundle and concept ids are plain text without foreign keys, so the log
+ * survives deleting a session or user and re-registering or removing a bundle.
  */
 export const accessLog = sqliteTable(
 	"access_log",
 	{
 		id: integer("id").primaryKey({ autoIncrement: true }),
-		sessionId: text("session_id")
-			.notNull()
-			.references(() => sessions.id, { onDelete: "cascade" }),
+		sessionId: text("session_id").notNull(),
 		userId: text("user_id").notNull(),
 		action: text("action", { enum: accessActions }).notNull(),
 		bundleId: text("bundle_id"),

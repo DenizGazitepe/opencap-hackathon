@@ -10,7 +10,6 @@ CREATE TABLE `access_log` (
 	`rule_id` integer,
 	`reason` text NOT NULL,
 	`created_at` integer DEFAULT (cast(unixepoch('subsec') * 1000 as integer)) NOT NULL,
-	CONSTRAINT `fk_access_log_session_id_sessions_id_fk` FOREIGN KEY (`session_id`) REFERENCES `sessions`(`id`) ON DELETE CASCADE,
 	CONSTRAINT `fk_access_log_rule_id_access_rules_id_fk` FOREIGN KEY (`rule_id`) REFERENCES `access_rules`(`id`) ON DELETE SET NULL,
 	CONSTRAINT "access_log_action_check" CHECK(action in ('list_bundles', 'search', 'open', 'follow_link')),
 	CONSTRAINT "access_log_decision_check" CHECK(decision in ('allowed', 'denied'))

@@ -26,13 +26,21 @@ The platform database: a Cloudflare D1 (SQLite) database, modelled with [Drizzle
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import { Db } from "@opencap/db";
 import { D1Database } from "@opencap/db/D1Database";
+import * as Effect from "effect/Effect";
+import * as HttpServerResponse from "effect/http/HttpServerResponse";
+import * as Layer from "effect/Layer";
 
-// In the Worker's init effect (provide Cloudflare.D1.QueryDatabaseBinding):
-const d1 = yield * Cloudflare.D1.QueryDatabase(yield * D1Database);
-const DbLive = Layer.unwrap(Effect.map(d1.raw, Db.layerD1));
-
-// In a handler:
-const bundles = yield * Effect.flatMap(Db, (db) => db.query.bundles.findMany());
+// The Worker's init effect (provide Cloudflare.D1.QueryDatabaseBinding to it):
+Effect.gen(function* () {
+	const d1 = yield* Cloudflare.D1.QueryDatabase(yield* D1Database);
+	const DbLive = Layer.unwrap(Effect.map(d1.raw, Db.layerD1));
+	return {
+		fetch: Effect.gen(function* () {
+			const db = yield* Db;
+			return yield* HttpServerResponse.json(yield* db.query.bundles.findMany());
+		}).pipe(Effect.provide(DbLive), Effect.orDie),
+	};
+});
 ```
 
 ## Change the schema

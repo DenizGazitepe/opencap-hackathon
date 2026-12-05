@@ -1,7 +1,7 @@
 {
 	"version": "7",
 	"dialect": "sqlite",
-	"id": "56186d75-33f3-4920-aef5-d90af0ef8c11",
+	"id": "3be7c8b6-546e-4226-82d9-4e5a88787721",
 	"prevIds": ["00000000-0000-0000-0000-000000000000"],
 	"ddl": [
 		{
@@ -841,17 +841,6 @@
 			"where": null,
 			"origin": "manual",
 			"entityType": "indexes"
-		},
-		{
-			"table": "access_log",
-			"name": "fk_access_log_session_id_sessions_id_fk",
-			"columns": ["session_id"],
-			"tableTo": "sessions",
-			"columnsTo": ["id"],
-			"onUpdate": "NO ACTION",
-			"onDelete": "CASCADE",
-			"nameExplicit": false,
-			"entityType": "fks"
 		},
 		{
 			"table": "access_log",

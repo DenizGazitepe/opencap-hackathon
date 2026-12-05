@@ -198,7 +198,7 @@ layer(TestLayer, { timeout: 60_000 })("Db on local D1", (it) => {
 		}),
 	);
 
-	it.effect("deleting a bundle cascades to its concepts, links and selections", () =>
+	it.effect("deletes cascade, but the access log survives its bundle, session and user", () =>
 		Effect.gen(function* () {
 			const db = yield* Db;
 			yield* insertBundle("portfolio/sap");
@@ -262,6 +262,18 @@ layer(TestLayer, { timeout: 60_000 })("Db on local D1", (it) => {
 			assert.deepStrictEqual(links, []);
 			assert.deepStrictEqual(selections, []);
 			assert.strictEqual(log.length, 1);
+
+			yield* db.delete(schema.users).where(eq(schema.users.id, "delphine"));
+			const sessions = yield* db
+				.select()
+				.from(schema.sessions)
+				.where(eq(schema.sessions.id, "session-2"));
+			const logAfterUserDelete = yield* db
+				.select()
+				.from(schema.accessLog)
+				.where(eq(schema.accessLog.sessionId, "session-2"));
+			assert.deepStrictEqual(sessions, []);
+			assert.strictEqual(logAfterUserDelete.length, 1);
 		}),
 	);
 });
