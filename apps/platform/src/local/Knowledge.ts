@@ -69,7 +69,10 @@ export const makeLocalKnowledge = Effect.fnUntraced(function* (
 				const unique = [...new Set(bundleIds)];
 				const selected = unique.filter((id) => counts.has(id));
 				const rejected = unique.filter((id) => !counts.has(id));
-				return Ref.set(selection, new Set(selected)).pipe(
+				if (selected.length === 0 && rejected.length > 0) {
+					return Effect.succeed({ selected, rejected });
+				}
+				return Ref.set(selection, selected.length > 0 ? new Set(selected) : undefined).pipe(
 					Effect.as({ selected, rejected }),
 				);
 			},

@@ -22,6 +22,10 @@ const expectedConcept = Bun.env["MCP_SMOKE_CONCEPT"];
 const topic = Bun.env["MCP_SMOKE_TOPIC"];
 const markdownFile = Bun.env["MCP_SMOKE_MARKDOWN_FILE"];
 const url = remoteUrl ?? `http://127.0.0.1:${Bun.env["LOCAL_MCP_PORT"] ?? "4718"}/mcp`;
+assert.ok(
+	desktop || !remoteToken || new URL(url).protocol === "https:",
+	"MCP_SMOKE_TOKEN requires an HTTPS endpoint.",
+);
 const recoveryBundle = r2 ? "portfolio/cloud-delivery" : "cloud-delivery";
 const pricingBundle = r2 ? "portfolio/commercial" : "commercial";
 const clientInfo = {
@@ -187,9 +191,18 @@ const smoke = Effect.gen(function* () {
 
 	const confirmed = yield* client.callTool({
 		tool: confirm,
-		arguments: { bundles: [pricingBundle] },
+		arguments: { bundles: [pricingBundle, "unknown-bundle"] },
 	});
 	assert.equal(confirmed.isError, false);
+	assert.deepEqual(confirmed.structuredContent, {
+		selected: [pricingBundle],
+		rejected: ["unknown-bundle"],
+	});
+	const rejected = yield* client.callTool({
+		tool: confirm,
+		arguments: { bundles: ["unknown-bundle"] },
+	});
+	assert.deepEqual(rejected.structuredContent, { selected: [], rejected: ["unknown-bundle"] });
 	const scoped = yield* client.callTool({
 		tool: evidenceTool,
 		arguments: { topics: ["recovery", "pricing"], bundleIds: [recoveryBundle, pricingBundle] },
@@ -199,9 +212,16 @@ const smoke = Effect.gen(function* () {
 		concepts: [{ id: `${pricingBundle}/pricing`, bundleId: pricingBundle, markdown: pricing }],
 		uncoveredTopics: ["recovery"],
 	});
-	const restored = yield* client.callTool({ tool: choose, arguments: { task, picks } });
-	assert.equal(restored.isError, false);
-	console.log("PASS: Confirming the app selection restricted the next evidence call.");
+	const cleared = yield* client.callTool({ tool: confirm, arguments: { bundles: [] } });
+	assert.deepEqual(cleared.structuredContent, { selected: [], rejected: [] });
+	const restored = yield* client.callTool({
+		tool: evidenceTool,
+		arguments: { topics: ["recovery", "pricing"] },
+	});
+	assert.deepEqual(restored.structuredContent, evidence.structuredContent);
+	console.log(
+		"PASS: Confirmation reports accepted and rejected IDs, and clearing restores all bundles.",
+	);
 }).pipe(Effect.provide(clientLayer), Effect.timeout("15 seconds"));
 
 await Effect.runPromise(smoke).catch((error: unknown) => {

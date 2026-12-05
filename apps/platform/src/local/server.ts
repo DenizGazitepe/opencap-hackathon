@@ -6,6 +6,9 @@ import { makeLocalKnowledge } from "./Knowledge.ts";
 import { makeLocalMcpHttp } from "./McpHttp.ts";
 
 const port = Number(Bun.env["LOCAL_MCP_PORT"] ?? "4718");
+if (Bun.env["LOCAL_MCP_R2_BUCKET"] !== undefined) {
+	throw new Error("Use the stdio MCP server for private R2 bundles.");
+}
 if (!Number.isInteger(port) || port < 0 || port > 65535) {
 	throw new Error("LOCAL_MCP_PORT must be an integer between 0 and 65535.");
 }

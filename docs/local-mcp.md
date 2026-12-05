@@ -59,7 +59,7 @@ From the repository root, run `bun install` once, then:
 bun run dev:mcp
 ```
 
-Keep that terminal open. The MCP endpoint is `http://127.0.0.1:4718/mcp`. Press Ctrl+C to stop the server.
+Keep that terminal open. The MCP endpoint is `http://127.0.0.1:4718/mcp` and requires Streamable HTTP clients using MCP `2026-07-28`. Use the stdio entry point with MCP `2025-11-25` clients. Press Ctrl+C to stop the server.
 
 In a second terminal at the repository root, run:
 
@@ -106,7 +106,7 @@ Set `LOCAL_MCP_PORT` when you need a different port. Set the same value for the 
 
 ## Use a private Cloudflare R2 bucket
 
-Create an untracked `.env.r2.local` file with permissions `0600`. Use a Cloudflare API bearer token with R2 read access. The server lists and reads Markdown at startup, so restart it after the bucket contents change. The local MCP process can return the Markdown available to its token, so configure it only for bundles the tester can read. [Cloudflare R2 object API](https://developers.cloudflare.com/api/resources/r2/subresources/buckets/subresources/objects/)
+Use the stdio entry point for private R2 data so the corpus is available through the desktop client's child process. Create an untracked `.env.r2.local` file with permissions `0600`. Use a Cloudflare API bearer token with R2 read access. The server lists and reads Markdown at startup, so restart it after the bucket contents change. The local MCP process can return the Markdown available to its token, so configure it only for bundles the tester can read. [Cloudflare R2 object API](https://developers.cloudflare.com/api/resources/r2/subresources/buckets/subresources/objects/)
 
 ```dotenv
 CLOUDFLARE_ACCOUNT_ID=<account ID>
@@ -118,11 +118,7 @@ LOCAL_MCP_R2_PREFIX=<prefix>
 
 Omit `LOCAL_MCP_R2_PREFIX` when the bundles are at the bucket root. Set `LOCAL_MCP_R2_JURISDICTION` for a jurisdiction-specific bucket. Leave `LOCAL_MCP_BUNDLES` unset. Objects follow the platform's `<account|portfolio>/<bundle-name>/<file-path>.md` layout. For example, `portfolio/cloud/recovery.md` has bundle ID `portfolio/cloud` and concept ID `portfolio/cloud/recovery`. The server skips OKF index files and the bundle-level log. Startup fails if it finds no matching concepts.
 
-For desktop, add `--env-file=/absolute/path/to/.env.r2.local` before the `stdio.ts` argument in your MCP server configuration, then restart the connection. For HTTP, start the server from the repo root:
-
-```sh
-bun --env-file=.env.r2.local apps/platform/src/local/server.ts
-```
+For desktop, add `--env-file=/absolute/path/to/.env.r2.local` before the `stdio.ts` argument in your MCP server configuration, then restart the connection.
 
 To verify a known R2 document over the same stdio transport the desktop client uses, set a topic that matches the document, its concept ID, and the path to the Markdown you expect it to return:
 
@@ -133,7 +129,7 @@ MCP_SMOKE_MARKDOWN_FILE=/absolute/path/to/recovery.md \
   bun --env-file=.env.r2.local apps/platform/test/local-smoke.ts --stdio --r2
 ```
 
-The check reads all three proposal skills, calls `retrieve_proposal_evidence`, and compares the returned Markdown to your expected file by SHA-256. Drop `--stdio` to check a running local HTTP server. For an empty test bucket, upload the included [recovery fixture](../apps/platform/local-data/bundles/cloud-delivery/recovery.md) and [pricing fixture](../apps/platform/local-data/bundles/commercial/pricing.md) at `portfolio/cloud-delivery/recovery.md` and `portfolio/commercial/pricing.md` under a test prefix. With that prefix configured, `--r2` without the three `MCP_SMOKE_*` values verifies both documents and the bundle filter.
+The check reads all three proposal skills, calls `retrieve_proposal_evidence`, and compares the returned Markdown to your expected file by SHA-256. For an empty test bucket, upload the included [recovery fixture](../apps/platform/local-data/bundles/cloud-delivery/recovery.md) and [pricing fixture](../apps/platform/local-data/bundles/commercial/pricing.md) at `portfolio/cloud-delivery/recovery.md` and `portfolio/commercial/pricing.md` under a test prefix. With that prefix configured, `--r2` without the three `MCP_SMOKE_*` values verifies both documents and the bundle filter.
 
 ## Use the hosted MCP
 

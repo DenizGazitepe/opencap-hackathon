@@ -37,7 +37,8 @@ const ChooseKnowledge = Tool.make("choose_knowledge", {
 		"Apply the bundles you chose for the proposal or RfP and show them in the inline app. " +
 		"Use list_bundles to identify relevant bundles the user may read. Your picks take effect immediately. " +
 		"Continue with evidence and the draft in the same turn, even if the app is unavailable. " +
-		"If the user later changes the selection, use the new scope and discard evidence from removed bundles.",
+		"If the user later changes the selection, use the new scope and discard evidence from removed bundles. " +
+		"An empty selection resets the scope to all readable bundles.",
 	parameters: Schema.Struct({
 		task: Schema.String.annotate({
 			description: "The task in a few words, e.g. 'Angebot Ferrostahl SAP-Betrieb'",
@@ -70,13 +71,17 @@ const ChooseKnowledge = Tool.make("choose_knowledge", {
 const ConfirmKnowledge = Tool.make("confirm_knowledge", {
 	description:
 		"Replaces this session's bundle selection. The choose_knowledge view calls it when the user " +
-		"changes the selection; call it yourself only when the user asks you to change it.",
+		"changes the selection; call it yourself only when the user asks you to change it. " +
+		"An empty list resets the scope to all readable bundles.",
 	parameters: Schema.Struct({
 		bundles: Schema.Array(Schema.String).annotate({
 			description: "Bundle IDs the user kept or added",
 		}),
 	}),
-	success: Schema.String,
+	success: Schema.Struct({
+		selected: Schema.Array(Schema.String),
+		rejected: Schema.Array(Schema.String),
+	}),
 	dependencies: [CurrentSession],
 })
 	.annotate(Tool.Destructive, false)
@@ -129,13 +134,7 @@ export const makeChooseKnowledgeHandlers = <R>(
 				confirm_knowledge: ({ bundles }) =>
 					Effect.gen(function* () {
 						const session = yield* CurrentSession;
-						const { selected, rejected } = yield* knowledge.select(session, bundles);
-						return (
-							`Selection saved: ${selected.join(", ") || "none"}.` +
-							(rejected.length > 0
-								? ` Not available to you or not registered: ${rejected.join(", ")}.`
-								: "")
-						);
+						return yield* knowledge.select(session, bundles);
 					}),
 			};
 		}),

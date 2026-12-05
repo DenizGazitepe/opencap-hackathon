@@ -118,10 +118,20 @@ export const chooseKnowledgeView = /* html */ `<!doctype html>
 (function () {
 	var nextId = 1, pending = {};
 	function send(msg) { window.parent.postMessage(msg, "*"); }
-	function request(method, params) {
+	function request(method, params, timeout) {
 		var id = nextId++;
+		var response = new Promise(function (resolve, reject) {
+			var timer = timeout && setTimeout(function () {
+				delete pending[id];
+				reject(new Error("Host response timed out"));
+			}, timeout);
+			pending[id] = {
+				resolve: function (value) { clearTimeout(timer); resolve(value); },
+				reject: function (error) { clearTimeout(timer); reject(error); }
+			};
+		});
 		send({ jsonrpc: "2.0", id: id, method: method, params: params });
-		return new Promise(function (resolve, reject) { pending[id] = { resolve: resolve, reject: reject }; });
+		return response;
 	}
 	function notify(method, params) { send({ jsonrpc: "2.0", method: method, params: params }); }
 
@@ -192,8 +202,8 @@ export const chooseKnowledgeView = /* html */ `<!doctype html>
 
 	function hint() {
 		var n = chosen().length;
+		if (saveError) return saveError;
 		if (confirmed) return "Ich arbeite nur mit " + (n === 1 ? "diesem Bundle" : "diesen " + n + " Bundles") + ".";
-		if (saveError) return "Die Auswahl konnte nicht gespeichert werden. Versuche es erneut.";
 		if (binding) return "Speichere deine Änderungen, wenn sie für die weitere Arbeit gelten sollen.";
 		return "Das Angebot wird mit dieser Auswahl erstellt. Du kannst sie bei Bedarf ändern.";
 	}
@@ -246,16 +256,32 @@ export const chooseKnowledgeView = /* html */ `<!doctype html>
 
 	function confirm() {
 		if (!binding || saving || confirmed || !state) return;
+		var savingState = state;
 		saving = true; saveError = false; render();
 		var ids = chosen().map(function (b) { return b.id; });
-		var names = chosen().map(function (b) { return b.name; }).join(", ");
-		var out = Object.keys(removed).map(function (id) { return byId(id).name; });
-		request("tools/call", { name: "confirm_knowledge", arguments: { bundles: ids } }).then(function (result) {
-			if (!result || result.isError) throw new Error("Selection could not be saved");
+		var out = Object.keys(removed);
+		request("tools/call", { name: "confirm_knowledge", arguments: { bundles: ids } }, 15000).then(function (result) {
+			if (state !== savingState) return;
+			var saved = result && !result.isError && result.structuredContent;
+			if (!saved || !Array.isArray(saved.selected) || !Array.isArray(saved.rejected)) {
+				throw new Error("Selection could not be confirmed");
+			}
+			if (!saved.selected.length) {
+				saveError = "Keines der gewählten Bundles ist verfügbar. Wähle andere Bundles.";
+				return;
+			}
+			selected = Object.fromEntries(saved.selected.map(function (id) { return [id, true]; }));
+			var names = chosen().map(function (b) { return b.name; }).join(", ");
+			var removedNames = out.concat(saved.rejected).map(function (id) { return byId(id).name; });
+			if (saved.rejected.length) saveError = "Einige Bundles waren nicht verfügbar. Die übrigen wurden gespeichert.";
 			confirmed = true;
-			return sendMessage("Auswahl geändert: " + names + "." + (out.length ? " Rausgenommen: " + out.join(", ") + "." : "")
-				+ " Nutze ab jetzt nur diese Bundles (" + ids.join(", ") + ").").catch(function () {});
-		}).catch(function () { saveError = true; }).finally(function () { saving = false; render(); });
+			void sendMessage("Auswahl geändert: " + names + "." + (removedNames.length ? " Rausgenommen: " + removedNames.join(", ") + "." : "")
+				+ " Nutze ab jetzt nur diese Bundles (" + saved.selected.join(", ") + ").").catch(function () {});
+		}).catch(function () {
+			if (state === savingState) saveError = "Das Speichern wurde nicht bestätigt. Versuche es erneut.";
+		}).finally(function () {
+			if (state === savingState) { saving = false; render(); }
+		});
 	}
 
 	function load(result) {
