@@ -1,4 +1,4 @@
-import { Bundle, BundleFile, BundleFileSummary, Sensitivity } from "@opencap/api";
+import { BundleFile, BundleFileSummary } from "@opencap/api";
 import { CurrentSession } from "@opencap/auth";
 import type {
 	BundleFileAlreadyExists,
@@ -12,7 +12,7 @@ import * as Schema from "effect/Schema";
 import * as Tool from "effect/ai/Tool";
 import * as Toolkit from "effect/ai/Toolkit";
 import { BundleAccess, type WriteDenied } from "../access/BundleAccess.ts";
-import { toBundle, toBundleFile, toBundleFileSummary } from "../api/convert.ts";
+import { toBundleFile, toBundleFileSummary } from "../api/convert.ts";
 
 class BundleToolError extends Schema.TaggedError<
 	BundleToolError,
@@ -20,33 +20,6 @@ class BundleToolError extends Schema.TaggedError<
 >()("BundleToolError", {
 	message: Schema.String,
 }) {}
-
-/** A bundle this session may use, and how. */
-const EligibleBundle = Schema.Struct({
-	bundle: Bundle,
-	selected: Schema.Boolean,
-	readableSensitivities: Schema.Array(Sensitivity),
-	writable: Schema.Boolean,
-});
-
-const ListBundles = Tool.make("list_bundles", {
-	description:
-		"Lists the knowledge bundles this user may use: description, owner, size, freshness, which sensitivity levels they may read, whether they may edit it, and whether it is selected for this session. Only selected bundles can be read; use select_bundles to change the selection.",
-	parameters: Tool.EmptyParams,
-	success: Schema.Struct({ bundles: Schema.Array(EligibleBundle) }),
-	dependencies: [CurrentSession],
-});
-
-const SelectBundles = Tool.make("select_bundles", {
-	description:
-		"Sets the knowledge bundles this session works with, replacing the previous selection (an empty list clears it). Only bundles from list_bundles can be selected. The file tools only serve selected bundles, and the change applies from the next call.",
-	parameters: Schema.Struct({
-		bundleIds: Schema.Array(Schema.NonEmptyString),
-	}),
-	success: Schema.Struct({ selected: Schema.Array(Schema.String) }),
-	failure: BundleToolError,
-	dependencies: [CurrentSession],
-});
 
 const ListBundleFiles = Tool.make("list_bundle_files", {
 	description:
@@ -103,8 +76,6 @@ const DeleteBundleFile = Tool.make("delete_bundle_file", {
 });
 
 export const BundlesToolkit = Toolkit.make(
-	ListBundles,
-	SelectBundles,
 	ListBundleFiles,
 	ReadBundleFile,
 	WriteBundleFile,
@@ -134,7 +105,7 @@ const mapErrors = <A, R>(
 		Effect.catchTags({
 			BundleNotFound: (error) =>
 				toolError(
-					`Bundle not found or not selected: ${error.bundleId}. Use list_bundles and select_bundles.`,
+					`Bundle not found or not selected: ${error.bundleId}. Use list_bundles and choose_knowledge.`,
 				),
 			BundleFileNotFound: (error) =>
 				toolError(`File not found in ${error.bundleId}: ${error.path}`),
@@ -155,23 +126,6 @@ export const BundlesHandlers = BundlesToolkit.toLayer(
 	Effect.gen(function* () {
 		const access = yield* BundleAccess;
 		return {
-			list_bundles: Effect.fn("Mcp.list_bundles")(function* () {
-				const visible = yield* access.listBundles;
-				return {
-					bundles: visible.map((entry) => ({
-						bundle: toBundle(entry.row),
-						selected: entry.selected,
-						readableSensitivities: entry.readable,
-						writable: entry.writable,
-					})),
-				};
-			}),
-
-			select_bundles: Effect.fn("Mcp.select_bundles")(function* ({ bundleIds }) {
-				const selected = yield* mapErrors(access.selectBundles(bundleIds));
-				return { selected };
-			}),
-
 			list_bundle_files: Effect.fn("Mcp.list_bundle_files")(function* ({ bundleId }) {
 				const files = yield* mapErrors(access.listFiles(bundleId));
 				return { bundleId, files: files.map(toBundleFileSummary) };

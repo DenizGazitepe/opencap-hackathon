@@ -1,6 +1,6 @@
 # Access policy
 
-Who may see and change which sensitivity level of which knowledge bundle. The policy is data: each line below is a row in `access_rules`, seeded from [`example-personas.json`](../apps/platform/scripts/example-personas.json) by `bun run seed:examples` and changed through the admin API (`/api/admin/access-rules`). Adding a persona or changing a rule never needs a code change.
+Who may see and change which sensitivity level of which knowledge bundle. The policy is data: each line below is a row in `access_rules`, kept in [`config/access-policy.json`](../apps/platform/config/access-policy.json), applied with `bun run register:bundles` (or `--policy-only`) and replaced through the admin API (`PUT /api/admin/access-rules`). Adding a persona or changing a rule never needs a code change.
 
 ## Rules
 
@@ -36,6 +36,6 @@ Who may see and change which sensitivity level of which knowledge bundle. The po
 
 - **Every call is checked on the server.** All MCP tools and the `/api/bundles` routes go through one service, `BundleAccess`, which evaluates the rules for the session's user on each call. Nothing in a prompt can widen access: identity comes only from the session token, and the tools have no other route to storage.
 - **Default deny.** Access needs a matching allow rule and no matching deny rule.
-- **The selection limits the agent.** Content is served only from the bundles the session has selected (`select_bundles`). Changing the selection applies from the next call.
+- **The selection limits the agent.** Content is served only from the bundles the session has selected (`choose_knowledge` / `confirm_knowledge`). Changing the selection applies from the next call.
 - **Hidden looks the same as missing.** Bundles and files a session may not see fail exactly like ones that do not exist, so their ids, titles and paths never leak.
-- **Every decision is logged.** Each decision is written to `access_log` with the deciding rule and its reason, per session. Admins export the log from `/api/admin/access-log?sessionId=…`. Admin console sessions manage every bundle and are not bound by this policy.
+- **Every decision is logged.** Each decision is written to `access_log` with the deciding rule and its reason, per session. Admins export the log from `/api/admin/access-log?sessionId=…`, and an agent reads its own with the `access_log` tool. Admin console sessions manage every bundle and are not bound by this policy.

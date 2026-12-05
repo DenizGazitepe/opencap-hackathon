@@ -100,51 +100,40 @@ export class BundleFile extends Schema.Class<BundleFile, { readonly brand: uniqu
 	updatedAt: Schema.DateTimeUtc,
 }) {}
 
-export const Sensitivity = Schema.Literals(["public", "internal", "confidential"]);
-export type Sensitivity = typeof Sensitivity.Type;
+const Id = Schema.NonEmptyString;
 
-export const SubjectKind = Schema.Literals(["user", "team", "role", "everyone"]);
-export const RuleEffect = Schema.Literals(["allow", "deny"]);
-export const RulePermission = Schema.Literals(["read", "write"]);
+const Level = Schema.Literals(["public", "internal", "confidential"]);
 
-/**
- * One rule of the access policy. It matches a subject (a user, a team, a
- * role, or everyone when `subjectId` is null), a bundle pattern (an exact id,
- * `prefix/*` or `*`) and one sensitivity, or every level when null. Access
- * needs a matching allow rule and no matching deny rule; `write` on an allow
- * rule also grants changing content.
- */
-export class AccessRule extends Schema.Class<AccessRule, { readonly brand: unique symbol }>(
-	"@opencap/api/AccessRule",
-)({
-	id: Schema.Int,
-	subjectKind: SubjectKind,
+export const AccessRuleInput = Schema.Struct({
+	subjectKind: Schema.Literals(["user", "team", "role", "everyone"]),
 	subjectId: Schema.NullOr(Schema.String),
 	bundlePattern: Schema.String,
-	sensitivity: Schema.NullOr(Sensitivity),
-	effect: RuleEffect,
-	permission: RulePermission,
+	sensitivity: Schema.NullOr(Level),
+	effect: Schema.Literals(["allow", "deny"]),
+	/** `write` on an allow rule also grants changing content; `read` when omitted. */
+	permission: Schema.optional(Schema.Literals(["read", "write"])),
 	reason: Schema.String,
-	createdAt: Schema.DateTimeUtc,
-}) {}
+});
 
-/** One access decision of an agent session, for the audit trail. */
+export class AccessRule extends Schema.Class<AccessRule, { readonly brand: unique symbol }>(
+	"@opencap/platform/AccessRule",
+)({ id: Schema.Finite, ...AccessRuleInput.fields }) {}
+
 export class AccessLogEntry extends Schema.Class<AccessLogEntry, { readonly brand: unique symbol }>(
-	"@opencap/api/AccessLogEntry",
+	"@opencap/platform/AccessLogEntry",
 )({
-	id: Schema.Int,
+	id: Schema.Finite,
+	at: Schema.String,
 	sessionId: Schema.String,
 	userId: Schema.String,
 	action: Schema.String,
 	bundleId: Schema.NullOr(Schema.String),
 	conceptId: Schema.NullOr(Schema.String),
-	decision: Schema.Literals(["allowed", "denied"]),
-	ruleId: Schema.NullOr(Schema.Int),
+	query: Schema.NullOr(Schema.String),
+	decision: Schema.String,
+	ruleId: Schema.NullOr(Schema.Finite),
 	reason: Schema.String,
-	createdAt: Schema.DateTimeUtc,
 }) {}
-
-const Id = Schema.NonEmptyString;
 
 /**
  * A bundle id such as `portfolio/cloud`, split into its two path segments.
@@ -215,35 +204,6 @@ export class AdminGroup extends HttpApiGroup.make("admin")
 			params: { sessionId: Id },
 			error: HttpApiError.NotFound,
 		}),
-		HttpApiEndpoint.get("listAccessRules", "/access-rules", {
-			success: Schema.Array(AccessRule),
-		}),
-		HttpApiEndpoint.post("createAccessRule", "/access-rules", {
-			payload: Schema.Struct({
-				subjectKind: SubjectKind,
-				// Null exactly when the subject is everyone.
-				subjectId: Schema.NullOr(Id),
-				// `*`, a prefix such as `portfolio/*`, or an exact id such as `portfolio/cloud`.
-				bundlePattern: Id.check(Schema.isPattern(/^(?:\*|[^*]+\/\*|[^*]+)$/)),
-				sensitivity: Schema.NullOr(Sensitivity),
-				effect: RuleEffect,
-				permission: Schema.optional(RulePermission),
-				reason: Id,
-			}),
-			success: AccessRule,
-			error: HttpApiError.BadRequest,
-		}),
-		HttpApiEndpoint.delete("deleteAccessRule", "/access-rules/:ruleId", {
-			params: { ruleId: Schema.FiniteFromString.check(Schema.isInt()) },
-			error: HttpApiError.NotFound,
-		}),
-		HttpApiEndpoint.get("listAccessLog", "/access-log", {
-			query: {
-				sessionId: Schema.optional(Id),
-				userId: Schema.optional(Id),
-			},
-			success: Schema.Array(AccessLogEntry),
-		}),
 		HttpApiEndpoint.get("listBundles", "/bundles", { success: Schema.Array(Bundle) }),
 		HttpApiEndpoint.put("putBundle", "/bundles/:group/:name", {
 			params: BundlePath,
@@ -269,13 +229,27 @@ export class AdminGroup extends HttpApiGroup.make("admin")
 			params: BundlePath,
 			error: HttpApiError.NotFound,
 		}),
+		HttpApiEndpoint.get("listAccessRules", "/access-rules", {
+			success: Schema.Array(AccessRule),
+		}),
+		HttpApiEndpoint.put("putAccessRules", "/access-rules", {
+			payload: Schema.Struct({ rules: Schema.Array(AccessRuleInput) }),
+			success: Schema.Array(AccessRule),
+		}),
+		HttpApiEndpoint.get("listAccessLog", "/access-log", {
+			query: {
+				sessionId: Schema.optional(Schema.String),
+				limit: Schema.optional(Schema.FiniteFromString),
+			},
+			success: Schema.Array(AccessLogEntry),
+		}),
 	)
 	.middleware(AdminAuthorization)
 	.prefix("/api/admin") {}
 
 /**
  * Bundle and file endpoints for any signed-in session. Admin sessions manage
- * every bundle; agent sessions get exactly what their MCP tools get: the
+ * every bundle; agent sessions get exactly what their MCP file tools get: the
  * bundles the access policy lets them read, content only from the bundles
  * they have selected, and 403 on a change they may not make. Hidden bundles
  * and files are 404, like missing ones.

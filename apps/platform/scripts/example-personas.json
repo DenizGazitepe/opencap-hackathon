@@ -1,17 +1,8 @@
 {
 	"teams": [
-		{
-			"id": "ferrostahl",
-			"name": "Ferrostahl account team"
-		},
-		{
-			"id": "alutech",
-			"name": "AluTech account team"
-		},
-		{
-			"id": "sap-portfolio",
-			"name": "SAP portfolio team"
-		}
+		{ "id": "ferrostahl", "name": "Ferrostahl account team" },
+		{ "id": "alutech", "name": "AluTech account team" },
+		{ "id": "sap-portfolio", "name": "SAP portfolio team" }
 	],
 	"users": [
 		{
@@ -32,76 +23,6 @@
 			"role": "portfolio-lead",
 			"teamId": "sap-portfolio"
 		},
-		{
-			"id": "new-employee",
-			"name": "New Employee",
-			"role": null,
-			"teamId": null
-		}
-	],
-	"accessRules": [
-		{
-			"subjectKind": "everyone",
-			"subjectId": null,
-			"bundlePattern": "portfolio/*",
-			"sensitivity": null,
-			"effect": "allow",
-			"permission": "read",
-			"reason": "Portfolios describe what 3C sells and are open to every 3C employee."
-		},
-		{
-			"subjectKind": "everyone",
-			"subjectId": null,
-			"bundlePattern": "account/*",
-			"sensitivity": "public",
-			"effect": "allow",
-			"permission": "read",
-			"reason": "Public account facts (company profile, published strategy) are high-level and may be used by anyone."
-		},
-		{
-			"subjectKind": "team",
-			"subjectId": "ferrostahl",
-			"bundlePattern": "account/ferrostahl",
-			"sensitivity": null,
-			"effect": "allow",
-			"permission": "write",
-			"reason": "The Ferrostahl account team owns its account bundle and works with all of it."
-		},
-		{
-			"subjectKind": "team",
-			"subjectId": "alutech",
-			"bundlePattern": "account/alutech",
-			"sensitivity": null,
-			"effect": "allow",
-			"permission": "write",
-			"reason": "The AluTech account team owns its account bundle and works with all of it."
-		},
-		{
-			"subjectKind": "team",
-			"subjectId": "sap-portfolio",
-			"bundlePattern": "portfolio/sap",
-			"sensitivity": null,
-			"effect": "allow",
-			"permission": "write",
-			"reason": "The SAP portfolio team maintains its portfolio bundle."
-		},
-		{
-			"subjectKind": "team",
-			"subjectId": "alutech",
-			"bundlePattern": "account/ferrostahl",
-			"sensitivity": "confidential",
-			"effect": "deny",
-			"permission": "read",
-			"reason": "AluTech is Ferrostahl's competitor: its team never sees confidential Ferrostahl content, whatever other rules say."
-		},
-		{
-			"subjectKind": "team",
-			"subjectId": "ferrostahl",
-			"bundlePattern": "account/alutech",
-			"sensitivity": "confidential",
-			"effect": "deny",
-			"permission": "read",
-			"reason": "Ferrostahl is AluTech's competitor: its team never sees confidential AluTech content, whatever other rules say."
-		}
+		{ "id": "new-employee", "name": "New Employee", "role": null, "teamId": null }
 	]
 }

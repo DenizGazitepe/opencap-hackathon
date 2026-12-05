@@ -117,10 +117,6 @@ export class BundleAccess extends Context.Service<
 		readonly getBundle: (
 			bundleId: string,
 		) => Effect.Effect<BundleRow, BundleNotFound, CurrentSession>;
-		/** Replaces the session's selection; fails on a bundle it may not see. */
-		readonly selectBundles: (
-			bundleIds: ReadonlyArray<string>,
-		) => Effect.Effect<ReadonlyArray<string>, BundleNotFound, CurrentSession>;
 		/** The files of a selected bundle that the session may read. */
 		readonly listFiles: (
 			bundleId: string,
@@ -245,9 +241,7 @@ export class BundleAccess extends Context.Service<
 					return yield* deny(decide(access.rules, bundleId, "public", "read"));
 				}
 				if (needsSelection && !access.selected.has(bundleId)) {
-					return yield* deny(
-						deniedBy("The bundle is not selected in this session (select_bundles)."),
-					);
+					return yield* deny(deniedBy("The bundle is not selected in this session."));
 				}
 				return row;
 			});
@@ -356,41 +350,6 @@ export class BundleAccess extends Context.Service<
 						decision: allowedBy("Read the bundle's description."),
 					});
 					return row;
-				}),
-
-				selectBundles: Effect.fn("BundleAccess.selectBundles")(function* (
-					bundleIds: ReadonlyArray<string>,
-				) {
-					const access = yield* currentAccess;
-					const unique = Array.from(new Set(bundleIds)).toSorted();
-					for (const bundleId of unique) {
-						yield* requireBundle(access, bundleId, "select_bundles", false);
-					}
-					const sessionId = access.session.sessionId;
-					yield* db
-						.delete(sessionBundles)
-						.where(eq(sessionBundles.sessionId, sessionId))
-						.pipe(Effect.orDie);
-					yield* Effect.forEach(
-						unique,
-						(bundleId) =>
-							db
-								.insert(sessionBundles)
-								.values({ sessionId, bundleId })
-								.onConflictDoNothing()
-								.pipe(
-									Effect.orDie,
-									Effect.andThen(
-										record(access, {
-											action: "select_bundles",
-											bundleId,
-											decision: allowedBy("Selected for this session."),
-										}),
-									),
-								),
-						{ discard: true },
-					);
-					return unique;
 				}),
 
 				listFiles: Effect.fn("BundleAccess.listFiles")(function* (bundleId: string) {

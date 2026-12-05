@@ -1,7 +1,8 @@
 import { assert, describe, it } from "@effect/vitest";
-import { RuleEffect, RulePermission, Sensitivity, SubjectKind } from "@opencap/api";
+import { AccessRuleInput } from "@opencap/api";
 import { Principal } from "@opencap/auth";
 import * as Schema from "effect/Schema";
+import accessPolicy from "../config/access-policy.json" with { type: "json" };
 import examplePersonas from "../scripts/example-personas.json" with { type: "json" };
 import {
 	type AccessRule,
@@ -11,22 +12,12 @@ import {
 	rulesFor,
 } from "../src/access/Policy.ts";
 
-const SeedRules = Schema.Array(
-	Schema.Struct({
-		subjectKind: SubjectKind,
-		subjectId: Schema.NullOr(Schema.String),
-		bundlePattern: Schema.String,
-		sensitivity: Schema.NullOr(Sensitivity),
-		effect: RuleEffect,
-		permission: RulePermission,
-		reason: Schema.String,
-	}),
+/** The policy of `config/access-policy.json`, as stored rows. */
+const policy: ReadonlyArray<AccessRule> = Schema.decodeUnknownSync(Schema.Array(AccessRuleInput))(
+	accessPolicy.rules,
+).map((rule, index) =>
+	Object.assign({ id: index + 1 }, rule, { permission: rule.permission ?? "read" }),
 );
-
-/** The example policy of `example-personas.json`, as stored rows. */
-const policy: ReadonlyArray<AccessRule> = Schema.decodeUnknownSync(SeedRules)(
-	examplePersonas.accessRules,
-).map((rule, index) => Object.assign({ id: index + 1 }, rule));
 
 const persona = (userId: string) => {
 	const user = examplePersonas.users.find((candidate) => candidate.id === userId);
@@ -47,7 +38,7 @@ const newcomer = rulesFor(policy, persona("new-employee"));
 
 const all = ["public", "internal", "confidential"] as const;
 
-describe("the example access policy", () => {
+describe("the access policy", () => {
 	it("gives account teams all of their own account and only public facts of the other", () => {
 		assert.deepStrictEqual(readableLevels(delphine, "account/ferrostahl"), all);
 		assert.deepStrictEqual(readableLevels(delphine, "account/alutech"), ["public"]);
@@ -97,8 +88,7 @@ describe("the example access policy", () => {
 		assert.isTrue(decideAllLevels(delphine, "account/ferrostahl", "write").allowed);
 		assert.isFalse(decideAllLevels(delphine, "account/alutech", "write").allowed);
 		assert.isFalse(decideAllLevels(delphine, "portfolio/sap", "write").allowed);
-		assert.isTrue(decideAllLevels(claudia, "portfolio/sap", "write").allowed);
-		assert.isFalse(decideAllLevels(claudia, "portfolio/cloud", "write").allowed);
+		assert.isFalse(decideAllLevels(claudia, "portfolio/sap", "write").allowed);
 		assert.isFalse(decideAllLevels(newcomer, "portfolio/sap", "write").allowed);
 	});
 
