@@ -1,6 +1,4 @@
 <template>
-	<div class="oc-brand">
-		<span class="oc-brand-mark" />
-		<span>OpenCap</span>
-	</div>
+	<span class="oc-corner oc-corner-left oc-brand-mark" />
+	<span class="oc-corner oc-corner-right">OpenCap</span>
 </template>

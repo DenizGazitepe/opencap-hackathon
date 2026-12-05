@@ -40,19 +40,30 @@
 	position: absolute;
 }
 
-.oc-brand {
+.oc-corner {
 	position: absolute;
 	top: 20px;
+	height: 36px;
+	color: var(--oc-navy);
+}
+
+.oc-corner-left {
+	left: 31px;
+}
+
+.oc-corner-right {
 	right: 31px;
 	display: flex;
-	gap: 9px;
 	align-items: center;
-	color: var(--oc-navy);
 	font: 700 15px/1 var(--oc-display);
 }
 
-.slidev-page:has(.oc-dark) .oc-brand {
+.slidev-page:has(.oc-dark) .oc-corner {
 	color: #fff;
+}
+
+.slidev-page-1 .oc-corner {
+	display: none;
 }
 
 .oc-brand-mark,
