@@ -1,0 +1,40 @@
+# Agent guide
+
+Our solution to the Proposal Intelligence challenge (see `README.md`). A Bun workspace monorepo: TypeScript, Effect 4, and Alchemy 2 on Cloudflare.
+
+## Layout
+
+- `apps/*`: deployable workspaces (Cloudflare Workers, websites).
+- `packages/*`: shared library workspaces.
+- `alchemy.run.ts`: the single Alchemy stack that deploys every app.
+- `vendor/proposal-intelligence/`: upstream challenge repo (git submodule). Read-only; never edit it.
+- `.agents/skills/`: agent skills. `.claude` is a symlink to `.agents`, and `CLAUDE.md` is a symlink to this file.
+
+## Commands
+
+Use Bun for everything: `bun install`, `bun add`, `bunx`. Never use npm, pnpm, yarn or npx.
+
+- `bun check`: format check, lint and type check in parallel. Run it before you finish any change; CI runs the same.
+- `bun run fix`: lint fixes, then formatting.
+- `bun fmt`: formats (tabs, width 4, sorted `package.json`; see `oxfmt.config.ts`).
+- `bun run lint`: oxlint with the Effect rules (`oxlint.config.ts`).
+- `bun run typecheck`: `bun check -b` over every referenced workspace.
+- `bun run plan` / `deploy` / `destroy` / `dev`: Alchemy. `deploy` and `destroy` change the live Cloudflare account, so run them only when the user asks. `plan` and `dev` are safe once the state store exists; on an account without one, they deploy it first (see the `alchemy` skill).
+
+Inside package.json scripts, call `bun check` and `bun fmt` with `--no-script`, since both run a same-named script when one exists. Scripts that run several scripts use `bun run --parallel` or `bun run --sequential`.
+
+## Skills
+
+- `effect-ts`: before writing Effect code.
+- `alchemy`: before touching `alchemy.run.ts`, Workers or other Cloudflare resources.
+- `new-workspace`: when adding a workspace under `apps/` or `packages/`.
+
+# Learning more about Effect
+
+This repository uses the Effect Typescript library.
+
+Before writing any Effect code, first read `node_modules/effect/AGENTS.md`
+**completely**, and follow the links in the file when required.
+
+If you need to learn more about particular Effect apis and concepts that the
+guide doesn't cover, search through the source code in `node_modules/effect/src`.

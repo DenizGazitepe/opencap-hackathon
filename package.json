@@ -1,0 +1,50 @@
+{
+	"name": "opencap-hackathon",
+	"private": true,
+	"workspaces": {
+		"packages": [
+			"apps/*",
+			"packages/*"
+		],
+		"catalog": {
+			"@alchemy.run/cloudflare": "2.0.0-beta.88",
+			"@cloudflare/workers-types": "^5.20261203.1",
+			"@effect/platform-bun": "~4.2.0",
+			"@types/bun": "^1.4.5",
+			"alchemy": "2.0.0-beta.88",
+			"effect": "~4.2.0",
+			"typescript": "^7.0.2",
+			"@effect/platform-node": "~4.2.0"
+		}
+	},
+	"type": "module",
+	"scripts": {
+		"check": "bun run --parallel fmt:check lint typecheck",
+		"deploy": "alchemy deploy",
+		"destroy": "alchemy destroy",
+		"dev": "alchemy dev",
+		"fix": "bun run --sequential lint:fix fmt",
+		"fmt": "bun fmt --no-script",
+		"fmt:check": "bun fmt --no-script --check",
+		"lint": "effect-tsgo oxlint --type-aware",
+		"lint:fix": "effect-tsgo oxlint --type-aware --fix",
+		"plan": "alchemy plan",
+		"typecheck": "bun check --no-script -b"
+	},
+	"devDependencies": {
+		"@alchemy.run/cloudflare": "catalog:",
+		"@cloudflare/workers-types": "catalog:",
+		"@effect/platform-bun": "catalog:",
+		"@effect/platform-node": "catalog:",
+		"@effect/tsgo": "^0.76.0",
+		"@types/bun": "catalog:",
+		"alchemy": "catalog:",
+		"effect": "catalog:",
+		"oxfmt": "^0.81.0",
+		"oxlint": "^1.96.0",
+		"oxlint-plugin-effect": "^0.32.4",
+		"oxlint-tsgolint": "^7.0.2009",
+		"typescript": "catalog:"
+	},
+	"packageManager": "bun@1.4.5"
+}
