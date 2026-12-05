@@ -4,6 +4,9 @@
 	"references": [
 		{
 			"path": "./packages/db"
+		},
+		{
+			"path": "./apps/console"
 		}
 	],
 	"compilerOptions": {

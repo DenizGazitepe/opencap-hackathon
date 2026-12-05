@@ -1,0 +1,23 @@
+
+const CHECK='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const MAIL='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m3.5 7 8.5 6 8.5-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+const CHAT='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H8l-4 4V5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+const K=(()=>{const RM=matchMedia("(prefers-reduced-motion: reduce)").matches,cvs=[...document.querySelectorAll(".cv")],st=document.querySelector(".stage");let vis=true;
+const tpl=document.getElementById("tpl");cvs.forEach(c=>c.appendChild(tpl.content.cloneNode(true)));
+function fit(){const W=st.clientWidth||innerWidth,H=st.clientHeight||innerHeight;if(!W||!H)return;let best=cvs[0],bs=0,bb=0;for(const c of cvs){const s=Math.min(W/+c.dataset.w,H/+c.dataset.h),b=s*+(c.dataset.bias||1);if(b>bb+1e-4){bb=b;bs=s;best=c}}bs=Math.min(bs,1.6);const w=+best.dataset.w,h=+best.dataset.h;best.style.width=w+"px";best.style.height=h+"px";best.style.transform=`translate(${(W-w*bs)/2}px,${(H-h*bs)/2}px) scale(${bs})`;cvs.forEach(c=>c.classList.toggle("on",c===best))}
+addEventListener("resize",fit);if("ResizeObserver"in window)new ResizeObserver(fit).observe(st);fit();
+if("IntersectionObserver"in window)new IntersectionObserver(e=>{vis=e[0].isIntersecting}).observe(document.body);
+const wait=ms=>new Promise(r=>{let left=ms,last=performance.now();(function f(now){if(vis&&!document.hidden)left-=now-last;last=now;left<=0?r():requestAnimationFrame(f)})(last)});
+const $$=s=>document.querySelectorAll(s);
+return{RM,wait,$$,set:(s,f)=>$$(s).forEach(f),cls:(s,c,on=true)=>$$(s).forEach(e=>e.classList.toggle(c,on)),txt:(s,t)=>$$(s).forEach(e=>e.textContent=t),html:(s,t)=>$$(s).forEach(e=>e.innerHTML=t),
+run:(play,still)=>{still&&still();if(RM)return;(async()=>{await wait(900);for(;;)await play()})()},
+env:async()=>{K.cls(".env","go",false);await wait(40);K.cls(".env","go")}}})();
+const SC=[{t:"Invoice · IT services",r:"NL → DE",a:"$2,480.00",c:[["Mandatory invoice fields (DE)",1],["Supplier VAT ID valid",1],["Tax code: reverse charge",1],["Reverse charge note on invoice",1]]},
+{t:"Invoice · Office supplies",r:"DE → DE",a:"$212.90",c:[["Supplier master data",1],["Tax rate 19 % and tax code",1],["Mandatory invoice fields (DE)",0,"Tax number missing"]]}];
+let s=0;
+function setup(S){K.txt(".it",S.t);K.txt(".rt",S.r);K.txt(".amt .v",S.a);K.html(".checks",S.c.map((c,i)=>`<div class="ck" data-k="${i}"><span class="st"></span><span class="lb">${c[0]}</span><span class="dt"></span></div>`).join(""));K.cls(".foot","show",false)}
+function result(bad){K.set(".res",e=>{e.className="tag res "+(bad?"wait":"ok");e.innerHTML=bad?"Rejected · reason sent to supplier":CHECK+"All checks passed · on to matching"});K.cls(".foot","show")}
+K.run(async()=>{const S=SC[s%2];s++;K.cls(".panel","fade");await K.wait(320);setup(S);K.cls(".panel","fade",false);await K.wait(600);let bad=false;
+for(let i=0;i<S.c.length;i++){const q=`.ck[data-k="${i}"]`;K.cls(q,"run");await K.wait(560);K.cls(q,"run",false);if(S.c[i][1]){K.cls(q,"ok");K.html(q+" .st",CHECK)}else{bad=true;K.cls(q,"bad");K.txt(q+" .st","!");K.txt(q+" .dt",S.c[i][2])}await K.wait(240)}
+await K.wait(250);result(bad);if(bad)K.env();await K.wait(2600)},
+()=>{setup(SC[0]);SC[0].c.forEach((c,i)=>{K.cls(`.ck[data-k="${i}"]`,"ok");K.html(`.ck[data-k="${i}"] .st`,CHECK)});result(false)});

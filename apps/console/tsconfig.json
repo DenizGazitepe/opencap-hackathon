@@ -1,0 +1,20 @@
+{
+	"extends": "../../tsconfig.base.json",
+	"include": ["src", "e2e", "scripts", "vite.config.ts", "playwright.config.ts"],
+	"compilerOptions": {
+		"composite": true,
+		"emitDeclarationOnly": true,
+		"outDir": "lib",
+		"lib": ["ESNext", "DOM", "DOM.Iterable"],
+		"jsx": "react-jsx",
+		"types": ["bun", "vite/client"],
+		"paths": {
+			"@/*": ["./src/*"]
+		}
+	},
+	"references": [
+		{
+			"path": "../../packages/db"
+		}
+	]
+}

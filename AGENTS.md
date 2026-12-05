@@ -1,3 +1,18 @@
+<!-- intent-skills:start -->
+
+## Skill Loading
+
+Use the repository’s installed Intent. If it is unavailable, report the missing dependency instead of downloading a replacement.
+Before editing files for a substantial task:
+
+- Run `bunx --no-install --package @tanstack/intent intent list` from the workspace root to see available local skills.
+- If a listed skill matches the task, run `bunx --no-install --package @tanstack/intent intent load <package>#<skill>` before changing files.
+- Use the loaded `SKILL.md` guidance while making the change.
+- Monorepos: when working across packages, run the skill check from the workspace root and prefer the local skill for the package being changed.
+- Multiple matches: prefer the most specific local skill for the package or concern you are changing; load additional skills only when the task spans multiple packages or concerns.
+
+<!-- intent-skills:end -->
+
 # Agent guide
 
 Our solution to the Proposal Intelligence challenge (see `README.md`). A Bun workspace monorepo: TypeScript, Effect 4, and Alchemy 2 on Cloudflare.
@@ -27,6 +42,7 @@ Inside package.json scripts, call `bun check` and `bun fmt` with `--no-script`, 
 
 ## Skills
 
+- `reference-to-code`: whenever you implement or modify frontend components, styles or animations in `apps/console`.
 - `effect-ts`: before writing Effect code.
 - `alchemy`: before touching `alchemy.run.ts`, Workers or other Cloudflare resources.
 - `new-workspace`: when adding a workspace under `apps/` or `packages/`.

@@ -1,0 +1,72 @@
+{
+	"url": "https://www.lio.ai/product/invoice-agents",
+	"capturedAt": "2026-12-05T14:36:43.028Z",
+	"demos": [
+		{
+			"demo": 0,
+			"text": "With Invoice Agent Only the hard cases reach your team. ILLUSTRATION PDF Scan E-mail XRechnung ZUGFeRD Peppol cXML Freight Read Check Match Code Post Posted No touch AP team Only what needs a decision Rejected Reason sent to supplier Invoic",
+			"frames": [
+				"frames/demo0-t0000ms.jpg",
+				"frames/demo0-t0800ms.jpg",
+				"frames/demo0-t1800ms.jpg",
+				"frames/demo0-t3500ms.jpg",
+				"frames/demo0-t6000ms.jpg"
+			]
+		},
+		{
+			"demo": 1,
+			"text": "ILLUSTRATION AP inbox Invoice agent Scan Raw materials $18,300.00 Reading XRechnung Logistics provider $2,860.40 Read PDF Packaging supplier $4,120.00 Read PDF Packaging supplier $4,120.00 Read XRechnung Logistics provider $2,860.40 Read Sc",
+			"frames": [
+				"frames/demo1-t0000ms.jpg",
+				"frames/demo1-t0800ms.jpg",
+				"frames/demo1-t1800ms.jpg",
+				"frames/demo1-t3500ms.jpg",
+				"frames/demo1-t6000ms.jpg"
+			]
+		},
+		{
+			"demo": 2,
+			"text": "ILLUSTRATION Invoice · IT services NL → DE Total $2,480.00 Mandatory invoice fields (DE) Supplier VAT ID valid Tax code: reverse charge Reverse charge note on invoice All checks passed · on to matching",
+			"frames": [
+				"frames/demo2-t0000ms.jpg",
+				"frames/demo2-t0800ms.jpg",
+				"frames/demo2-t1800ms.jpg",
+				"frames/demo2-t3500ms.jpg",
+				"frames/demo2-t6000ms.jpg"
+			]
+		},
+		{
+			"demo": 3,
+			"text": "ILLUSTRATION Invoice · 3 lines Line-level match PO Confirm. Receipt Steel brackets 400 pcs · $2.10 Mounting rails 120 pcs · $12.40 ! Assembly service 1 job · $980.00 To the buyer in Teams: Mounting rails billed at $12.40, the PO says $11.90",
+			"frames": [
+				"frames/demo3-t0000ms.jpg",
+				"frames/demo3-t0800ms.jpg",
+				"frames/demo3-t1800ms.jpg",
+				"frames/demo3-t3500ms.jpg",
+				"frames/demo3-t6000ms.jpg"
+			]
+		},
+		{
+			"demo": 4,
+			"text": "ILLUSTRATION Forwarder invoice Shanghai → Hamburg → Munich Ocean freight, 2 × 40' HC $3,960.00 Bunker surcharge (BAF) $820.00 Terminal handling, Hamburg $570.00 Port storage, 9 days $810.00 Trucking to Munich, 18.4 t $846.40 Customs clearan",
+			"frames": [
+				"frames/demo4-t0000ms.jpg",
+				"frames/demo4-t0800ms.jpg",
+				"frames/demo4-t1800ms.jpg",
+				"frames/demo4-t3500ms.jpg",
+				"frames/demo4-t6000ms.jpg"
+			]
+		},
+		{
+			"demo": 5,
+			"text": "ILLUSTRATION Invoice · Facility services No PO G/L account 6300 · Maintenance Cost centre 4100 · Plant Munich Suggested from your past postings and rules Posted to SAP · document 5100004711 Rule proposal Your team coded this supplier's clea",
+			"frames": [
+				"frames/demo5-t0000ms.jpg",
+				"frames/demo5-t0800ms.jpg",
+				"frames/demo5-t1800ms.jpg",
+				"frames/demo5-t3500ms.jpg",
+				"frames/demo5-t6000ms.jpg"
+			]
+		}
+	]
+}

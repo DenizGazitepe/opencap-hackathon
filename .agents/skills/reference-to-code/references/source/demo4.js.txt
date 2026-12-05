@@ -1,0 +1,28 @@
+
+const CHECK='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const MAIL='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m3.5 7 8.5 6 8.5-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+const CHAT='<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H8l-4 4V5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+const K=(()=>{const RM=matchMedia("(prefers-reduced-motion: reduce)").matches,cvs=[...document.querySelectorAll(".cv")],st=document.querySelector(".stage");let vis=true;
+const tpl=document.getElementById("tpl");cvs.forEach(c=>c.appendChild(tpl.content.cloneNode(true)));
+function fit(){const W=st.clientWidth||innerWidth,H=st.clientHeight||innerHeight;if(!W||!H)return;let best=cvs[0],bs=0,bb=0;for(const c of cvs){const s=Math.min(W/+c.dataset.w,H/+c.dataset.h),b=s*+(c.dataset.bias||1);if(b>bb+1e-4){bb=b;bs=s;best=c}}bs=Math.min(bs,1.6);const w=+best.dataset.w,h=+best.dataset.h;best.style.width=w+"px";best.style.height=h+"px";best.style.transform=`translate(${(W-w*bs)/2}px,${(H-h*bs)/2}px) scale(${bs})`;cvs.forEach(c=>c.classList.toggle("on",c===best))}
+addEventListener("resize",fit);if("ResizeObserver"in window)new ResizeObserver(fit).observe(st);fit();
+if("IntersectionObserver"in window)new IntersectionObserver(e=>{vis=e[0].isIntersecting}).observe(document.body);
+const wait=ms=>new Promise(r=>{let left=ms,last=performance.now();(function f(now){if(vis&&!document.hidden)left-=now-last;last=now;left<=0?r():requestAnimationFrame(f)})(last)});
+const $$=s=>document.querySelectorAll(s);
+return{RM,wait,$$,set:(s,f)=>$$(s).forEach(f),cls:(s,c,on=true)=>$$(s).forEach(e=>e.classList.toggle(c,on)),txt:(s,t)=>$$(s).forEach(e=>e.textContent=t),html:(s,t)=>$$(s).forEach(e=>e.innerHTML=t),
+run:(play,still)=>{still&&still();if(RM)return;(async()=>{await wait(900);for(;;)await play()})()},
+env:async()=>{K.cls(".env","go",false);await wait(40);K.cls(".env","go")}}})();
+const L=[["Ocean freight, 2 × 40' HC","$3,960.00",0,"Ocean · Shanghai → Hamburg, 40' HC · $1,980 / box","2 × $1,980 = $3,960.00"],
+["Bunker surcharge (BAF)","$820.00",0,"BAF · Q4, per 40' · $410 / box","2 × $410 = $820.00"],
+["Terminal handling, Hamburg","$570.00",0,"THC · Hamburg · $285 / box","2 × $285 = $570.00"],
+["Port storage, 9 days","$810.00","+ $450.00","Storage · Hamburg · 5 free days, then $45 / day / box","9 days − 5 free = 4 × 2 × $45 = $360.00"],
+["Trucking to Munich, 18.4 t","$846.40","+ $147.20","Trucking · Hamburg → Munich, 15–20 t · $38 / t","18.4 t × $38 = $699.20"],
+["Customs clearance","$95.00",0,"Customs · clearance, flat fee · $95","Flat fee = $95.00"]];
+function reset(){K.html(".lines",L.map((l,i)=>`<div class="fl" data-i="${i}"><span class="nm">${l[0]}</span><span class="v mono">${l[1]}</span><span class="s"></span></div>`).join(""));K.txt(".rr","Searching 4 tabs of rates…");K.txt(".cc","");K.cls(".foot","show",false)}
+async function rate(r,c){K.cls(".rate","chg");await K.wait(220);K.txt(".rr",r);K.txt(".cc",c);K.cls(".rate","chg",false)}
+function fin(){K.set(".res",e=>{e.className="tag res wait";e.textContent="2 lines flagged · $597.20 overcharged"});K.cls(".foot","show")}
+K.run(async()=>{K.cls(".panel","fade");await K.wait(320);reset();K.cls(".panel","fade",false);await K.wait(800);
+for(let i=0;i<L.length;i++){const q=`.fl[data-i="${i}"]`,l=L[i];K.cls(q,"hl");await rate(l[3],l[4]);await K.wait(l[2]?1700:850);K.cls(q,"hl",false);
+K.set(q+" .s",e=>{if(l[2]){e.className="s bad mono";e.textContent=l[2]}else{e.className="s ok";e.innerHTML=CHECK+"<span>Match</span>"}});if(l[2])K.cls(q,"flag");await K.wait(180)}
+await rate("4 of 6 lines match the agreement","Billed $7,101.40 · agreed $6,504.20");fin();await K.wait(3200)},
+()=>{reset();L.forEach((l,i)=>{const q=`.fl[data-i="${i}"]`;K.set(q+" .s",e=>{if(l[2]){e.className="s bad mono";e.textContent=l[2]}else{e.className="s ok";e.innerHTML=CHECK+"<span>Match</span>"}});if(l[2])K.cls(q,"flag")});K.txt(".rr","4 of 6 lines match the agreement");K.txt(".cc","Billed $7,101.40 · agreed $6,504.20");fin()});

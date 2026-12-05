@@ -1,0 +1,207 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "./tokens.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Tailwind sees only the console's tokens: the default palette, type scale,
+ * radii and shadows are reset so components cannot drift from tokens.css.
+ */
+@theme {
+	--color-*: initial;
+	--text-*: initial;
+	--radius-*: initial;
+	--shadow-*: initial;
+	--font-*: initial;
+	--ease-*: initial;
+}
+
+@theme inline {
+	--font-sans: var(--font-sans);
+
+	--color-transparent: transparent;
+	--color-current: currentColor;
+	--color-ink: var(--ink);
+	--color-ink-2: var(--ink-2);
+	--color-ink-3: var(--ink-3);
+	--color-ink-4: var(--ink-4);
+	--color-on-light: var(--on-light);
+	--color-white: #fff;
+	--color-canvas: var(--canvas);
+	--color-canvas-sunken: var(--canvas-sunken);
+	--color-surface: var(--surface);
+	--color-surface-2: var(--surface-2);
+	--color-surface-3: var(--surface-3);
+	--color-rule: var(--rule);
+	--color-rule-strong: var(--rule-strong);
+	--color-rule-control: var(--rule-control);
+	--color-scrim: var(--scrim);
+	--color-accent: var(--accent);
+	--color-blue: var(--blue);
+	--color-blue-bg: var(--blue-bg);
+	--color-row-active: var(--row-active);
+	--color-ok: var(--ok);
+	--color-ok-bg: var(--ok-bg);
+	--color-wait: var(--wait);
+	--color-wait-bg: var(--wait-bg);
+	--color-danger: var(--danger);
+	--color-danger-bg: var(--danger-bg);
+
+	/* shadcn/ui variable names, mapped onto the console tokens. */
+	--color-background: var(--canvas);
+	--color-foreground: var(--ink);
+	--color-border: var(--rule);
+	--color-input: var(--rule-control);
+	--color-ring: var(--accent);
+	--color-sidebar: var(--canvas-sunken);
+	--color-sidebar-foreground: var(--ink-2);
+	--color-sidebar-accent: var(--surface-2);
+	--color-sidebar-accent-foreground: var(--ink);
+	--color-sidebar-border: var(--rule);
+	--color-sidebar-ring: var(--accent);
+
+	--text-eyebrow: var(--text-eyebrow);
+	--text-eyebrow--letter-spacing: var(--tracking-eyebrow);
+	--text-2xs: var(--text-2xs);
+	--text-2xs--line-height: 1.35;
+	--text-xs: var(--text-xs);
+	--text-xs--line-height: 1.35;
+	--text-sm: var(--text-sm);
+	--text-sm--line-height: 1.4;
+	--text-base: var(--text-base);
+	--text-base--line-height: 1.45;
+	--text-callout: var(--text-callout);
+	--text-callout--line-height: 1.35;
+	--text-md: var(--text-md);
+	--text-md--line-height: 1.35;
+	--text-lg: var(--text-lg);
+	--text-lg--line-height: 1.3;
+	--text-metric: var(--text-metric);
+	--text-metric--line-height: 1.2;
+	--text-metric--letter-spacing: var(--tracking-metric);
+
+	--radius-xs: var(--radius-xs);
+	--radius-sm: var(--radius-sm);
+	--radius-callout: var(--radius-callout);
+	--radius-md: var(--radius-md);
+	--radius-lg: var(--radius-lg);
+	--radius-full: var(--radius-pill);
+
+	--shadow-panel: var(--shadow-panel);
+	--shadow-hairline: var(--shadow-hairline);
+	--shadow-focus: var(--ring-focus);
+
+	--ease-standard: var(--ease);
+	--ease-out: var(--ease-out);
+	--ease-in-out: var(--ease-in-out);
+
+	/* Overlay motion (motion-guidelines): fade + 4px rise, 300ms ease; exit is quicker. */
+	--animate-overlay-in: overlay-in var(--dur-ui) var(--ease) both;
+	--animate-overlay-out: overlay-out var(--dur-fast) var(--ease) both;
+	--animate-scrim-in: scrim-in var(--dur-ui) var(--ease) both;
+	--animate-scrim-out: scrim-in var(--dur-fast) var(--ease) reverse both;
+	--animate-sheet-in: sheet-in var(--dur-ui) var(--ease) both;
+	--animate-sheet-out: sheet-in var(--dur-fast) var(--ease) reverse both;
+
+	@keyframes overlay-in {
+		from {
+			opacity: 0;
+			transform: translateY(4px);
+		}
+	}
+	@keyframes overlay-out {
+		to {
+			opacity: 0;
+			transform: translateY(4px);
+		}
+	}
+	@keyframes scrim-in {
+		from {
+			opacity: 0;
+		}
+	}
+	@keyframes sheet-in {
+		from {
+			opacity: 0;
+			transform: translateX(10px);
+		}
+	}
+}
+
+@utility glass {
+	background: var(--glass);
+	backdrop-filter: var(--glass-blur);
+	-webkit-backdrop-filter: var(--glass-blur);
+	border: 1px solid var(--rule-strong);
+	box-shadow: var(--shadow-panel);
+}
+
+@utility eyebrow {
+	font-size: var(--text-eyebrow);
+	letter-spacing: var(--tracking-eyebrow);
+	text-transform: uppercase;
+	color: var(--ink-3);
+}
+
+@utility duration-press {
+	transition-duration: var(--dur-press);
+}
+@utility duration-fast {
+	transition-duration: var(--dur-fast);
+}
+@utility duration-base {
+	transition-duration: var(--dur-base);
+}
+@utility duration-ui {
+	transition-duration: var(--dur-ui);
+}
+@utility duration-reveal {
+	transition-duration: var(--dur-reveal);
+}
+
+@layer base {
+	* {
+		border-color: var(--rule);
+	}
+	html,
+	body,
+	#root {
+		height: 100%;
+	}
+	body {
+		margin: 0;
+		background: var(--canvas);
+		color: var(--ink);
+		font-family: var(--font-sans);
+		font-size: var(--text-base);
+		line-height: 1.45;
+		letter-spacing: var(--tracking-body);
+		font-feature-settings: "ss01", "cv11";
+		-webkit-font-smoothing: antialiased;
+		-moz-osx-font-smoothing: grayscale;
+	}
+	::selection {
+		background: var(--blue-bg);
+	}
+	:focus-visible {
+		outline: none;
+	}
+}
+
+@keyframes pulse-soft {
+	from {
+		opacity: 0.6;
+	}
+	to {
+		opacity: 1;
+	}
+}
+
+@keyframes pulse-ring {
+	to {
+		box-shadow:
+			inset 0 0 0 1.5px var(--accent),
+			0 0 0 7px rgba(77, 132, 255, 0.06);
+	}
+}

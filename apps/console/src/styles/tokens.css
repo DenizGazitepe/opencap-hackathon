@@ -1,0 +1,111 @@
+/*
+ * Design tokens: the single source for every color, type size, radius, shadow,
+ * size and duration in the console. Values and their origin (extracted from the
+ * Lio product demos or derived) are documented in
+ * .agents/skills/reference-to-code/references/design-tokens.md.
+ */
+:root {
+	color-scheme: dark;
+
+	/* Ink */
+	--ink: rgba(255, 255, 255, 0.96);
+	--ink-2: rgba(255, 255, 255, 0.74);
+	--ink-3: rgba(255, 255, 255, 0.52);
+	--ink-4: rgba(255, 255, 255, 0.42);
+	--on-light: #0e0f11;
+
+	/* Surfaces and lines */
+	--canvas: #101014;
+	--canvas-sunken: #0c0c0f;
+	--surface: rgba(255, 255, 255, 0.075);
+	--surface-2: rgba(255, 255, 255, 0.08);
+	--surface-3: rgba(255, 255, 255, 0.12);
+	--rule: rgba(255, 255, 255, 0.12);
+	--rule-strong: rgba(255, 255, 255, 0.16);
+	--rule-control: rgba(255, 255, 255, 0.14);
+	--glass:
+		linear-gradient(180deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.05)),
+		rgba(16, 16, 20, 0.5);
+	--glass-blur: blur(30px) saturate(180%);
+	--scrim: rgba(0, 0, 0, 0.5);
+
+	/* Semantic */
+	--accent: #4d84ff;
+	--blue: #a3c0ff;
+	--blue-bg: rgba(77, 132, 255, 0.22);
+	--row-active: rgba(77, 132, 255, 0.1);
+	--ok: #7ee2a4;
+	--ok-bg: rgba(48, 209, 88, 0.18);
+	--wait: #ffd27a;
+	--wait-bg: rgba(255, 184, 64, 0.18);
+	--danger: #ff9b8f;
+	--danger-bg: rgba(255, 99, 82, 0.18);
+
+	/* Typography */
+	--font-sans:
+		"Inter Variable", Inter, ui-sans-serif, system-ui, -apple-system, "Helvetica Neue", Arial,
+		sans-serif;
+	--tracking-body: -0.005em;
+	--tracking-eyebrow: 0.04em;
+	--tracking-metric: -0.02em;
+	--text-eyebrow: 10px;
+	--text-2xs: 10.5px;
+	--text-xs: 11px;
+	--text-sm: 12px;
+	--text-base: 12.5px;
+	--text-callout: 11.5px;
+	--text-md: 14px;
+	--text-lg: 17px;
+	--text-metric: 20px;
+
+	/* Radius */
+	--radius-xs: 6px;
+	--radius-sm: 8px;
+	--radius-callout: 10px;
+	--radius-md: 12px;
+	--radius-lg: 18px;
+	--radius-pill: 999px;
+
+	/* Shadow */
+	--shadow-panel:
+		inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 30px 70px -30px rgba(0, 0, 0, 0.6),
+		0 8px 20px -10px rgba(0, 0, 0, 0.35);
+	--shadow-hairline: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+	--ring-focus: 0 0 0 1.5px var(--accent), 0 0 0 4px rgba(77, 132, 255, 0.18);
+	--ring-running: inset 0 0 0 1.5px var(--accent), 0 0 0 4px rgba(77, 132, 255, 0.18);
+
+	/* Sizing */
+	--pad-x: 14px;
+	--h-tag: 20px;
+	--h-chip: 22px;
+	--h-control-sm: 26px;
+	--h-control: 30px;
+	--h-row: 36px;
+	--h-header: 48px;
+	--w-sidebar: 232px;
+	--w-sidebar-icon: 52px;
+
+	/* Motion */
+	--dur-press: 150ms;
+	--dur-fast: 200ms;
+	--dur-base: 250ms;
+	--dur-ui: 300ms;
+	--dur-reveal: 350ms;
+	--dur-row: 450ms;
+	--dur-slow: 600ms;
+	--ease: ease;
+	--ease-out: ease-out;
+	--ease-in-out: ease-in-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	:root {
+		--dur-press: 0ms;
+		--dur-fast: 0ms;
+		--dur-base: 0ms;
+		--dur-ui: 0ms;
+		--dur-reveal: 0ms;
+		--dur-row: 0ms;
+		--dur-slow: 0ms;
+	}
+}

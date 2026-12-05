@@ -1,0 +1,20 @@
+# Animation references
+
+Six product demos, each captured at 0, 800, 1800, 3500 and 6000 ms after scrolling into view (`frames/demo<N>-t<ms>ms.jpg`, 2x, JPEG q78). Source CSS and timelines: `source/demo<N>.css.txt|.js.txt`. The demos run on a visibility-paused clock and start with a 900 ms delay, so 0 ms and 800 ms usually show the initial ("still") state.
+
+| Demo | Shows                                                                                                                                                                   | Look at                                  | Patterns worth reusing                                                                                                                                    |
+| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0    | Hero: "Today every invoice waits for AP" → "Invoice Agent switched on". Format chips, Read/Check/Match/Code/Post lanes with flowing dots (canvas), three outcome cards. | `demo0-t3500ms.jpg`, `demo0-t6000ms.jpg` | Pill switch with accent glow (`.sw`, `ring` keyframe ×2), outcome cards fading in from 10px (600ms), colored highlight glow (`.card.h-ok/h-blue/h-wait`). |
+| 1    | "AP inbox": rows stream in, status Received → Reading → Read ✓; format chips in footer.                                                                                 | `demo1-t1800ms.jpg`, `demo1-t3500ms.jpg` | Row insert via max-height+opacity 450ms; status tag cross-fade 250ms; 4-column grid row (chip · name/amount · amount · status).                           |
+| 2    | "Invoice · …": total, then compliance checks run one by one; result footer "All checks passed" or "Rejected · reason sent to supplier".                                 | `demo2-t1800ms.jpg`, `demo2-t6000ms.jpg` | Running ring pulse (`pul`), check → ok/bad, dashed row dividers, panel fade swap (320ms).                                                                 |
+| 3    | "Invoice · 3 lines": line-level match grid (PO / Confirmation / Receipt), exception asks a buyer in Teams, reply resolves it.                                           | `demo3-t3500ms.jpg`                      | Matrix of 20px status boxes; highlighted row `rgba(77,132,255,.1)`; inline message callout.                                                               |
+| 4    | "Forwarder invoice": freight lines checked against a rate agreement; flagged line in amber.                                                                             | `demo4-t1800ms.jpg`, `demo4-t3500ms.jpg` | Right-aligned tabular amounts; row highlight .12; eyebrow-labelled inner callout.                                                                         |
+| 5    | Agent learns a booking rule: key-value fields fill with a typing caret, source link, proposed rule with white pill button → "done".                                     | `demo5-t3500ms.jpg`, `demo5-t6000ms.jpg` | Key-value rows with dashed dividers; caret `blink`; primary pill button press (.94) and done state (`--blue-bg`).                                         |
+
+`screens/page-hero.jpg` shows demo 0 in its page context; it is the only marketing-page capture and is not a style source.
+
+## How to compare
+
+1. Run the console (`bun run dev` in `apps/console`) and take a Playwright screenshot of the component at 2x.
+2. Open it next to the closest frame above. Check: text opacity steps, row height, tag geometry (h 20, r 6), divider strength, panel border/inset highlight, and that color appears only on state.
+3. For motion, record the change with Playwright (`page.screenshot` at 0/150/300/450 ms after the trigger) and compare against the durations in [motion-guidelines](motion-guidelines.md).

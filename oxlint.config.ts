@@ -29,4 +29,19 @@ export default defineConfig({
 		"effect/noNullish": "off",
 		"effect/noTernary": "off",
 	},
+	overrides: [
+		{
+			// The console is a React app on TanStack Query, not Effect code: the
+			// Effect style rules do not apply there. All other categories still do.
+			files: ["apps/console/**"],
+			rules: {
+				...Object.fromEntries(
+					Object.keys(effectRules)
+						.filter((name) => name.startsWith("effect/"))
+						.map((name) => [name, "off"]),
+				),
+				"import/no-unassigned-import": ["error", { allow: ["**/*.css"] }],
+			},
+		},
+	],
 });
