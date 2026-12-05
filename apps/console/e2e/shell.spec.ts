@@ -28,13 +28,10 @@ test("navigates with the sidebar and marks the active item", async ({ page }) =>
 	const sidebar = page.locator("[data-slot=sidebar]").first();
 	await sidebar.getByRole("link", { name: "Users" }).click();
 	await expect(page).toHaveURL(/\/users$/);
-	await expect(sidebar.getByRole("link", { name: "Users" })).toHaveAttribute(
+	// Base UI renders boolean state as a bare attribute: present when active, absent otherwise.
+	await expect(sidebar.getByRole("link", { name: "Users" })).toHaveAttribute("data-active");
+	await expect(sidebar.getByRole("link", { name: "Overview" })).not.toHaveAttribute(
 		"data-active",
-		"true",
-	);
-	await expect(sidebar.getByRole("link", { name: "Overview" })).toHaveAttribute(
-		"data-active",
-		"false",
 	);
 });
 

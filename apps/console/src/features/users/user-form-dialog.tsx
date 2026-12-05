@@ -55,6 +55,11 @@ function validate(input: UserInput) {
 	};
 }
 
+const statusItems = userStatuses.map((status) => ({
+	value: status,
+	label: userStatusLabel(status),
+}));
+
 const failed = (error: Error) =>
 	toast.error("Could not save the user", { description: error.message });
 
@@ -93,6 +98,10 @@ function UserForm({
 	const [input, setInput] = useState(() => toInput(user));
 	const [submitted, setSubmitted] = useState(false);
 	const teams = useQuery(teamsQuery());
+	const teamItems = [
+		{ value: NO_TEAM, label: "No team" },
+		...(teams.data ?? []).map((team) => ({ value: team.id, label: team.name })),
+	];
 	const create = useCreateUser();
 	const update = useUpdateUser();
 	const pending = create.isPending || update.isPending;
@@ -145,7 +154,8 @@ function UserForm({
 				<div className="grid grid-cols-2 gap-3">
 					<FormField id="user-role" label="Role">
 						<Select
-							value={isUserRole(input.role) ? input.role : ""}
+							items={roleLabels}
+							value={isUserRole(input.role) ? input.role : null}
 							onValueChange={(value) => {
 								if (isUserRole(value)) set("role", value);
 							}}
@@ -164,6 +174,7 @@ function UserForm({
 					</FormField>
 					<FormField id="user-team" label="Team">
 						<Select
+							items={teamItems}
 							value={input.teamId ?? NO_TEAM}
 							onValueChange={(value) =>
 								set("teamId", value === NO_TEAM ? null : value)
@@ -173,10 +184,9 @@ function UserForm({
 								<SelectValue />
 							</SelectTrigger>
 							<SelectContent>
-								<SelectItem value={NO_TEAM}>No team</SelectItem>
-								{(teams.data ?? []).map((team) => (
-									<SelectItem key={team.id} value={team.id}>
-										{team.name}
+								{teamItems.map((item) => (
+									<SelectItem key={item.value} value={item.value}>
+										{item.label}
 									</SelectItem>
 								))}
 							</SelectContent>
@@ -186,6 +196,7 @@ function UserForm({
 				{user === undefined ? null : (
 					<FormField id="user-status" label="Status">
 						<Select
+							items={statusItems}
 							value={input.status}
 							onValueChange={(value) => {
 								const next = userStatuses.find((status) => status === value);
@@ -196,9 +207,9 @@ function UserForm({
 								<SelectValue />
 							</SelectTrigger>
 							<SelectContent>
-								{userStatuses.map((status) => (
-									<SelectItem key={status} value={status}>
-										{userStatusLabel(status)}
+								{statusItems.map((item) => (
+									<SelectItem key={item.value} value={item.value}>
+										{item.label}
 									</SelectItem>
 								))}
 							</SelectContent>
