@@ -27,6 +27,7 @@ Bundles in dieser Session: `account/ferrostahl`, `portfolio/sap`, `portfolio/ope
 6. **R8 und TISAX:** Produktivdaten nur durch EU-ansässiges Personal (Kraków und Lisbon, `portfolio/operations/overview/delivery-network`). Pune und Monterrey arbeiten nur mit maskierten Daten und Code.
 
 **Reihenfolge und Abhängigkeiten:**
+
 - Die AVV muss vor M1 unterschrieben sein.
 - Die Virtualisierung von SEQ-Master (laufendes Projekt) sollte vor der Generalprobe 1 (2027-04-17) fertig sein, sonst gibt es einen Plan B mit Hardware-Fallback.
 - Die PI/PO-Übernahme von Integron (bis 2027-02) muss abgeschlossen sein, bevor wir das IDoc-Abgleichs-Setup bauen.
@@ -34,11 +35,11 @@ Bundles in dieser Session: `account/ferrostahl`, `portfolio/sap`, `portfolio/ope
 
 ## 3. Kommerzielle Logik und Annahmen
 
-| Lot | Angebot | Herleitung |
-|---|---|---|
-| A | EUR 1.690.000 fix, Korridor ±8 % bei G1 (Cap EUR 1.825.200) | 1.700 PT × Ø EUR 889 = EUR 1.511.300, plus 12 % Contingency (Band 8–15 %) |
-| B | EUR 80.000 pro Monat, 36 Monate, ±15 % Bonus/Malus ab Monat 7 | ca. 110 PT pro Monat, 25 % onshore à 1.050 und 75 % nearshore à 620 (Ø EUR 727,50) |
-| C | EUR 145.000 fix | ca. 150 PT onshore-lastig, abzüglich Wiederverwendung der M1-Baseline |
+| Lot | Angebot                                                       | Herleitung                                                                         |
+| --- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| A   | EUR 1.690.000 fix, Korridor ±8 % bei G1 (Cap EUR 1.825.200)   | 1.700 PT × Ø EUR 889 = EUR 1.511.300, plus 12 % Contingency (Band 8–15 %)          |
+| B   | EUR 80.000 pro Monat, 36 Monate, ±15 % Bonus/Malus ab Monat 7 | ca. 110 PT pro Monat, 25 % onshore à 1.050 und 75 % nearshore à 620 (Ø EUR 727,50) |
+| C   | EUR 145.000 fix                                               | ca. 150 PT onshore-lastig, abzüglich Wiederverwendung der M1-Baseline              |
 
 - **Raten** stammen aus der Rate Card des Accounts (`account/ferrostahl/commercial/commercial-terms`) und liegen alle in den 3C-Bändern (`portfolio/commercial-models/overview/commercial-principles`). Der Mischsatz von Lot A (889) liegt im Band 650–1.050.
 - **Gesamtvolumen (TCV)** ca. EUR 4,7 Mio. Das liegt über EUR 1 Mio., also prüft der Deal Desk. Freigabe durch den Deal-Desk-Lead (bis EUR 5 Mio.). Outcome-Baselines und Malus brauchen zusätzlich die Freigabe von Legal und Finance.
@@ -59,7 +60,7 @@ Bundles in dieser Session: `account/ferrostahl`, `portfolio/sap`, `portfolio/ope
 ## 5. Entscheidungen und Freigaben vor Abgabe
 
 1. **Client Partner (Ingolf Sartorius) und Deal Desk:** Wie positionieren wir EUR 1,69 Mio. gegenüber dem laufenden Vertrag über EUR 1,3 Mio.? Laut `commercial-terms` darf der Fehlbetrag vor dem ersten Milestone-Review nicht weitergegeben werden. **Empfehlung:** Den neuen Lot-A-Preis als Ersatz des laufenden Vertrags mit erweitertem Leistungsumfang anbieten (R2 ≥90 %, 3 Generalproben, 25 % des Honorars at risk, Wissensbasis) und bereits gezahlte Beträge anrechnen. Wie hoch die bereits fakturierten Beträge sind, steht nicht im Bundle.
-2. **SAP-Portfolio (Offering Owner Emeka Oyelaran, RISEPath):** Machbarkeit von ≤4 h Downtime für eine 3,8-TB-Migration von Oracle auf HANA bestätigen und Methode benennen. *Lücke: Dazu gibt es keine Evidenz im Bundle.*
+2. **SAP-Portfolio (Offering Owner Emeka Oyelaran, RISEPath):** Machbarkeit von ≤4 h Downtime für eine 3,8-TB-Migration von Oracle auf HANA bestätigen und Methode benennen. _Lücke: Dazu gibt es keine Evidenz im Bundle._
 3. **Operations (Vikram Choudhary, AppRun):** SLA-Abweichung und Bonus/Malus-Band für Lot B freigeben. Ebenso ein reines EU-Staffing für Produktivdaten mit Folgen für den Preis.
 4. **Legal und Finance:** Malus-Mechanik Lot A (EUR 422.500, gedeckelt) und Outcome-Baseline Lot B
 5. **Account-Team:** Exaktes Datum des Provider-Cut-overs (Sevda Aksoy). Lässt sich ein Vertrag für Wolfgang Krause nach dem Cut-over sichern? Die Freigabe von Hartmann steht aus.
