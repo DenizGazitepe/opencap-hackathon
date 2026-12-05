@@ -1,5 +1,12 @@
 import { assert, layer } from "@effect/vitest";
-import { Bundle, BundleFile, BundleFileSummary, IssuedSession, User } from "@opencap/api";
+import {
+	AccessRule,
+	Bundle,
+	BundleFile,
+	BundleFileSummary,
+	IssuedSession,
+	User,
+} from "@opencap/api";
 import { AuthSession } from "@opencap/auth";
 import {
 	accessLog,
@@ -604,6 +611,31 @@ layer(TestLayer, { timeout: 60_000 })("Platform", (it) => {
 				(yield* create({ name: "Lost", teamId: "no-such-team" })).status,
 				404,
 			);
+			// Deleting a user removes the rules that name them, so a later user with the same id starts clean.
+			const allowAll = { bundlePattern: "*", sensitivity: null, effect: "allow" };
+			const putRules = request("PUT", "/api/admin/access-rules").pipe(
+				HttpClientRequest.bodyJsonUnsafe({
+					rules: [
+						{ ...allowAll, subjectKind: "user", subjectId: "zb", reason: "user rule" },
+						{
+							...allowAll,
+							subjectKind: "team",
+							subjectId: "ferrostahl",
+							reason: "team rule",
+						},
+					],
+				}),
+			);
+			assert.strictEqual(yield* status(putRules, token), 200);
+			assert.strictEqual(yield* status(request("DELETE", "/api/admin/users/zb"), token), 204);
+			const rules = yield* send(request("GET", "/api/admin/access-rules"), token).pipe(
+				Effect.flatMap(decode(Schema.Array(AccessRule))),
+			);
+			assert.deepStrictEqual(
+				rules.map((r) => r.reason),
+				["team rule"],
+			);
+
 			assert.strictEqual((yield* create({ id: "Not An Id", name: "Bad" })).status, 400);
 			assert.strictEqual((yield* create({ name: "" })).status, 400);
 			assert.strictEqual(yield* status(createUserRequest({ name: "Anonymous" })), 401);

@@ -20,7 +20,7 @@ import {
 	type BundleRow,
 	BundleService,
 } from "@opencap/storage";
-import { asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
@@ -359,6 +359,16 @@ const AdminGroupLive = HttpApiBuilder.group(
 						.returning({ id: users.id })
 						.pipe(Effect.orDie);
 					yield* requireRow(rows);
+					// Rules naming the user would otherwise apply to the next user given this id.
+					yield* db
+						.delete(accessRules)
+						.where(
+							and(
+								eq(accessRules.subjectKind, "user"),
+								eq(accessRules.subjectId, params.userId),
+							),
+						)
+						.pipe(Effect.orDie);
 				}),
 			)
 			.handle("issueSession", ({ params, payload }) =>
