@@ -22,6 +22,7 @@
 		"plugins": [
 			{
 				"name": "@effect/language-service",
+				"allowedExperimentalApis": ["effect/ai/McpClient"],
 				"allowedUnstableApis": [
 					"effect/ai",
 					"effect/http",
