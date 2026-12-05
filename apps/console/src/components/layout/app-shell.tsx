@@ -1,6 +1,7 @@
 import { useRouterState } from "@tanstack/react-router";
 import { motion } from "motion/react";
 import type * as React from "react";
+import { ClaudeCodeInstall } from "@/components/claude-code-install";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
@@ -43,6 +44,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 								</TooltipContent>
 							</Tooltip>
 						) : null}
+						<ClaudeCodeInstall />
 						<ThemeToggle />
 					</div>
 				</header>

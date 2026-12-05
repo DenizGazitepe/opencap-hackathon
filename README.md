@@ -2,7 +2,7 @@
 
 Our solution to the **Proposal Intelligence** challenge of the AI Hackathon by START Stuttgart at Capgemini (5 December 2026).
 
-[![Install OpenCap in Claude Code](https://img.shields.io/badge/Claude%20Code-Install%20OpenCap-D97757)](#install-opencap-in-claude-code)
+[![Install OpenCap in Claude Code](https://img.shields.io/badge/Claude%20Code-Install%20OpenCap-D97757)](https://opencaphackathon-console-live-deniz-gk2glnnf6iz64tlo.dg102-88f.workers.dev/login)
 
 The problem statement, knowledge bundles and example RfP live in the upstream repository, vendored here as a git submodule:
 
@@ -14,7 +14,9 @@ vendor/proposal-intelligence   →   git@github.com:cgkblan/proposal-intelligenc
 
 ## Install OpenCap in Claude Code
 
-Run this in your terminal with Claude Code 2.1.337 or newer:
+Select **Install in Claude Code** on the console sign-in screen, then **Open in Claude Code**. Review the prefilled prompt and press Enter.
+
+You can also run this in your terminal with Claude Code 2.1.337 or newer:
 
 ```sh
 claude plugin install opencap --marketplace https://github.com/DenizGazitepe/opencap-hackathon.git
