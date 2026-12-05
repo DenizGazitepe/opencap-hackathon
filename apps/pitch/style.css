@@ -608,27 +608,17 @@
 
 .oc-stack {
 	position: absolute;
-	top: 490px;
+	top: 482px;
 	left: 64px;
 	display: flex;
-	gap: 7px;
+	gap: 30px;
 	align-items: center;
-	color: var(--oc-mist);
-	font-size: 12px;
-}
-
-.oc-stack .oc-pill {
-	border: 1px solid var(--oc-slate-line);
-	background: var(--oc-slate);
 	color: #dce6f8;
-	font-size: 12px;
-	line-height: 18px;
 }
 
-.oc-stack .oc-pill em {
-	margin-left: 4px;
-	color: var(--oc-mist);
-	font-style: normal;
+.oc-stack-logo {
+	width: 28px;
+	height: 28px;
 }
 
 /* ---------- Slide transition: each slide runs over the previous one ---------- */

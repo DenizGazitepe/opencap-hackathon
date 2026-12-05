@@ -198,14 +198,13 @@ class: oc oc-dark
 <div class="oc-weak">3 · Kosten und Pricing sind noch offen.</div>
 </div>
 <div class="oc-stack oc-rise" style="--i: 13">
-<span>Stack</span>
-<span class="oc-pill">TypeScript</span>
-<span class="oc-pill">Effect-TS</span>
-<span class="oc-pill">Bun<em>· Monorepo</em></span>
-<span class="oc-pill">oxlint</span>
-<span class="oc-pill">Vitest</span>
-<span class="oc-pill">Alchemy<em>· IaC</em></span>
-<span class="oc-pill">Cloudflare</span>
+<simple-icons-typescript class="oc-stack-logo" role="img" aria-label="TypeScript" />
+<simple-icons-effect class="oc-stack-logo" role="img" aria-label="Effect-TS" />
+<simple-icons-bun class="oc-stack-logo" role="img" aria-label="Bun" />
+<simple-icons-oxc class="oc-stack-logo" role="img" aria-label="oxlint" />
+<simple-icons-vitest class="oc-stack-logo" role="img" aria-label="Vitest" />
+<lucide-flask-conical class="oc-stack-logo" role="img" aria-label="Alchemy" />
+<simple-icons-cloudflare class="oc-stack-logo" role="img" aria-label="Cloudflare" />
 </div>
 
 <!--
@@ -222,8 +221,7 @@ class: oc oc-dark
 <div class="oc-abs oc-hero oc-rise" style="--i: 1; top: 200px; left: 64px; width: 772px">Öfter gewinnen, mit dem Wissen, das schon da ist.</div>
 <div class="oc-abs oc-lead oc-rise" style="--i: 2; top: 319px; left: 64px; width: 721px">Wir ersetzen den Raum voller Experten durch eine Antwort, der alle vertrauen.</div>
 <div class="oc-footer oc-rise" style="--i: 4">
-<span>Proposal Intelligence · OpenCap</span>
-<span>Vielen Dank!</span>
+<span style="margin-left: auto">Vielen Dank!</span>
 </div>
 
 <!--
